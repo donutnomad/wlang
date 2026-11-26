@@ -119,6 +119,11 @@ func (e *Executor) InvokeClosure(cl *Closure, args []types.Value) (types.Value, 
 }
 
 func (e *Executor) invokePreparedFuncCall(call preparedFuncCall) (types.Value, error) {
+	if call.fn.Go() == nil && types.IsFuncType(call.fn.TypeName()) {
+		// Go panics calling a nil function value.
+		return types.Value{}, werr.New(werr.CodeRuntime,
+			"call of nil function").WithPath(call.path)
+	}
 	cl, ok := call.fn.Go().(*Closure)
 	if !ok || !strings.HasPrefix(call.fn.TypeName(), "func<") {
 		if e.registry != nil && isGoFunctionValue(call.fn) {

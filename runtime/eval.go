@@ -374,6 +374,9 @@ func zeroPrimitive(typeName, path string) (types.Value, error) {
 	case types.TNull:
 		return types.NewNull()
 	}
+	if types.IsFuncType(typeName) {
+		return types.NewValue(typeName, nil), nil
+	}
 	return types.Value{}, werr.Newf(werr.CodeSymbol,
 		"type %q not registered", typeName).WithPath(path)
 }

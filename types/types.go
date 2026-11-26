@@ -192,6 +192,11 @@ func FuncType(params, returns []string) string {
 	return "func<(" + strings.Join(params, ",") + ")->" + strings.Join(returns, ",") + ">"
 }
 
+// IsFuncType reports whether name is a function type name func<(P...)->R...>.
+func IsFuncType(name string) bool {
+	return strings.HasPrefix(name, "func<(") && strings.HasSuffix(name, ">")
+}
+
 // ArrayType returns the language type name array<T>.
 func ArrayType(elem string) string { return "array<" + elem + ">" }
 

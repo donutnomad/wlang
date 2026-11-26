@@ -592,6 +592,10 @@ func (r *Registry) ZeroValue(typeName, path string) (types.Value, error) {
 	if strings.HasPrefix(typeName, "array<") && strings.HasSuffix(typeName, ">") {
 		return types.NewNilArray(typeName[6 : len(typeName)-1]), nil
 	}
+	if types.IsFuncType(typeName) {
+		// The zero value of a function type is a nil function (Go `var f func(int) int`).
+		return types.NewValue(typeName, nil), nil
+	}
 	if k, v, ok := splitMapTypeName(typeName); ok {
 		kt, err := primitiveReflectType(k)
 		if err != nil {
