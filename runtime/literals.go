@@ -325,9 +325,12 @@ func mapGet(e *Executor, c *ast.Call) (types.Value, error) {
 	got := rv.MapIndex(rk)
 	if !got.IsValid() {
 		// Return tuple<V, boolean> with zero/false to mirror Go's `v, ok := m[k]`.
-		zero := reflect.Zero(rv.Type().Elem()).Interface()
+		zero, err := mapZero(e, rv, valType, c.Path())
+		if err != nil {
+			return types.Value{}, err
+		}
 		return types.NewValue(types.TupleType([]string{valType, types.TBoolean}),
-			[]any{zero, false}), nil
+			[]any{zero.Go(), false}), nil
 	}
 	return types.NewValue(types.TupleType([]string{valType, types.TBoolean}),
 		[]any{got.Interface(), true}), nil
@@ -352,9 +355,33 @@ func mapValue(e *Executor, c *ast.Call) (types.Value, error) {
 	}
 	got := rv.MapIndex(rk)
 	if !got.IsValid() {
-		return types.NewValue(valType, reflect.Zero(rv.Type().Elem()).Interface()), nil
+		return mapZero(e, rv, valType, c.Path())
 	}
 	return types.NewValue(valType, got.Interface()), nil
+}
+
+// mapZero is the value a missing key reads as: the zero value of the map's
+// language value type. A map whose carrier stores values as interface{} (the
+// registry builds map<string,int64> that way once a descriptor names it) has
+// a nil carrier zero, so the zero comes from the value type instead; Go's
+// `m[k] += 1` on a missing key then sees 0, not nil.
+func mapZero(e *Executor, rv reflect.Value, valType, path string) (types.Value, error) {
+	carrierZero := types.NewValue(valType, reflect.Zero(rv.Type().Elem()).Interface())
+	if rv.Type().Elem().Kind() != reflect.Interface || valType == types.TAny {
+		return carrierZero, nil
+	}
+	var zero types.Value
+	var err error
+	if e.registry == nil {
+		zero, err = zeroPrimitive(valType, path)
+	} else {
+		zero, err = e.registry.ZeroValue(valType, path)
+	}
+	if err != nil {
+		// Value types without a registered zero (error, func, chan) are nil.
+		return carrierZero, nil
+	}
+	return zero, nil
 }
 
 func mapSet(e *Executor, c *ast.Call) (types.Value, error) {
