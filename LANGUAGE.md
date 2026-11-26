@@ -1137,7 +1137,7 @@ session := engine.NewSession(wflang.SessionOptions{
 
 record（结构体）采用 Go 值语义：赋给变量、作为参数、存入数组、map 或其他 record 字段时复制，嵌套 record 一并复制，其中的数组、map 与指针仍然共享。
 
-`map.keys` 与 `map.values` 按 key 升序返回，同一个 map 每次得到相同顺序。`map.set` 写 nil map 返回运行时错误。整数运算支持 `%`（与 Go 相同，结果符号随被除数），除数为 0 返回运行时错误。
+`map.keys` 与 `map.values` 按 key 升序返回，同一个 map 每次得到相同顺序。`map.set` 写 nil map 返回运行时错误。整数运算支持 `%`（与 Go 相同，结果符号随被除数），整数除数为 0 返回运行时错误；浮点除法按 IEEE 754 计算，与 Go 相同，非零数除以 0 得到 ±Inf，0 除以 0 得到 NaN。
 
 ---
 

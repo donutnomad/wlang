@@ -866,9 +866,7 @@ func numF32(op string, a, b float32) (types.Value, error) {
 	case "*":
 		r = a * b
 	case "/":
-		if b == 0 {
-			return types.Value{}, werr.New(werr.CodeRuntime, "division by zero")
-		}
+		// IEEE 754 like Go: x/0 is ±Inf, 0/0 is NaN.
 		r = a / b
 	default:
 		return types.Value{}, werr.Newf(werr.CodeType, "bad float32 op %q", op)
@@ -885,9 +883,7 @@ func numF64(op string, a, b float64) (types.Value, error) {
 	case "*":
 		r = a * b
 	case "/":
-		if b == 0 {
-			return types.Value{}, werr.New(werr.CodeRuntime, "division by zero")
-		}
+		// IEEE 754 like Go: x/0 is ±Inf, 0/0 is NaN.
 		r = a / b
 	default:
 		return types.Value{}, werr.Newf(werr.CodeType, "bad float64 op %q", op)
