@@ -85,7 +85,7 @@ func Rule(req approvals.Request) int64 {
 `)
 	manifestPath := filepath.Join(tmp, "rule.imports.json")
 	cmd := exec.Command("go", "run", ".", "-func", "Rule", "-manifest", manifestPath, srcPath)
-	cmd.Env = append(os.Environ(), "GOROOT=", "GOTOOLCHAIN=", "GOCACHE=/private/tmp/wlang-gocache")
+	cmd.Env = append(os.Environ(), "GOROOT=", "GOTOOLCHAIN=")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("go2wl: %v\n%s", err, out)
@@ -121,7 +121,7 @@ func Rule(req approvals.Request) int64 {
 }
 `)
 	cmd := exec.Command("go", "run", ".", "-func", "Rule", "-embed-import-map", srcPath)
-	cmd.Env = append(os.Environ(), "GOROOT=", "GOTOOLCHAIN=", "GOCACHE=/private/tmp/wlang-gocache")
+	cmd.Env = append(os.Environ(), "GOROOT=", "GOTOOLCHAIN=")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("go2wl: %v\n%s", err, out)
@@ -155,7 +155,7 @@ func Rule(req approvals.Request) int64 {
 `)
 	manifestPath := filepath.Join(tmp, "missing", "rule.imports.json")
 	cmd := exec.Command("go", "run", ".", "-func", "Rule", "-manifest", manifestPath, srcPath)
-	cmd.Env = append(os.Environ(), "GOROOT=", "GOTOOLCHAIN=", "GOCACHE=/private/tmp/wlang-gocache")
+	cmd.Env = append(os.Environ(), "GOROOT=", "GOTOOLCHAIN=")
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("expected manifest write failure, got output:\n%s", out)
