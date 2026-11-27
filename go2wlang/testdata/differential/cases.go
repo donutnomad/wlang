@@ -777,6 +777,58 @@ func SliceMakeNegativeInt8() []int {
 	return make([]int, n)
 }
 
+func SliceIndexSmallInts() []int {
+	xs := []int{10, 20, 30, 40}
+	var i int32 = 1
+	var j uint8 = 3
+	var k int16 = 2
+	xs[k] = xs[i] + xs[j]
+	ys := xs[i:j]
+	var lo, hi uint32 = 0, 2
+	zs := ys[lo:hi]
+	return []int{xs[k], len(ys), zs[1]}
+}
+
+func SliceIndexNegativeInt8() int {
+	xs := []int{1, 2}
+	var i int8 = -1
+	return xs[i]
+}
+
+func SliceIndexOutOfRangeUint8() int {
+	xs := []int{1, 2}
+	var i uint8 = 2
+	return xs[i]
+}
+
+func SliceSliceBeyondCapInt32() int {
+	xs := make([]int, 1, 2)
+	var hi int32 = 3
+	return len(xs[:hi])
+}
+
+func RangeIntSmallTypes() (int32, uint8) {
+	var n int32 = 3
+	var m uint8 = 2
+	var sum int32
+	for i := range n {
+		sum += i * 10
+	}
+	var count uint8
+	for j := range m {
+		count += j + 1
+	}
+	return sum, count
+}
+
+func ChanBufferInt32() int {
+	var n int32 = 2
+	ch := make(chan int, n)
+	ch <- 1
+	ch <- 2
+	return len(ch) + cap(ch)
+}
+
 func SliceMakeCapBelowLen() []int {
 	n := 3
 	return make([]int, n, n-1)

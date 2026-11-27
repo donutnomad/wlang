@@ -80,7 +80,7 @@
 - 类型 switch，生成 `type.is` / `type.assert`
 - 三段式循环 `for i := from; cond; post { ... }`：每轮求值 `cond`，`post` 可以是任意简单语句，循环体对 `i` 的写入带入下一轮，闭包捕获每轮自己的 `i`
 - range 循环：`for i := range xs`（`i` 是下标）、`for i, item := range xs`、`for _, item := range xs`、`for range xs`；长度在开始时固定，元素在每轮开始时读取
-- `for i := range n`（`n` 为 `int`/`int64`）
+- `for i := range n`（`n` 为任意整数类型，`i` 与 `n` 同类型）
 - `for k, v := range m`：按 key 升序遍历；遍历中删除的未访问 key 被跳过
 - `break`、`continue`，包括带标签的形式和 `switch`/`select` 内的 `break`
 - `panic(expr)`
@@ -97,7 +97,7 @@
 
 - `goto`、`fallthrough`。
 - 省略 init 或 condition 的 `for`（`for {}`、`for cond {}`）；init 不是 `i := from`。
-- `range` 遍历 string、channel、函数、指针，或 `int64` 以外的整数类型；`for k, v = range`（用 `=`）。
+- `range` 遍历 string、channel、函数、指针；`for k, v = range`（用 `=`）。
 - `defer` 非调用表达式。
 - 读写包级变量（常量在使用处折叠）。
 - `recover`、`min`、`max`、`clear`、`print` 等未列出的内建函数。

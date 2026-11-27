@@ -767,7 +767,7 @@ typed literal 指定 `int64` 后只匹配 `int64` 或明确允许从 `int64` 转
 - `from` 是起始值，包含该值。
 - `to` 是结束值，默认排除该值，即 `[from, to)`。
 - `step` 默认由宿主配置决定，建议要求显式提供。
-- `from`、`to`、`step` 的类型必须一致，推荐 `int64`。
+- `from` 与 `to` 是同一种整数类型（`int8`…`int64`、`uint8`…`uint64`），循环变量也是这个类型；`step` 可以是任意整数类型。
 - `step` 为 0 返回诊断错误。
 - 循环每轮按顺序执行 `do` 语句。
 - 可选 `label` 给循环命名，供带标签的 `break` / `continue` 指向。
@@ -1131,6 +1131,8 @@ session := engine.NewSession(wflang.SessionOptions{
 | 长度 | `{ "arr.len": [ xs ] }` | 返回 `int64`；参数是 `string` 时返回字节数 |
 | 容量 | `{ "arr.cap": [ xs ] }` | 返回 `int64` |
 | 创建 | `{ "arr.make": [ "T", n, c ] }` | 返回 `array<T>`：`n` 个零值元素、容量 `c`（省略时为 `n`），同 Go `make([]T, n, c)`；`n`、`c` 可以是任意整数类型；`n < 0` 或 `c < n` 返回运行时错误，`c` 受 `Budget.MaxArrayLength` 约束；超出长度的部分经 `arr.slice` 读到时是元素类型的零值 |
+
+`arr.get`、`arr.set` 的下标与 `arr.slice` 的边界可以是任意整数类型，同 Go；负数或越界返回运行时错误。
 
 `arr.push` 的第一个参数必须是数组变量，追加后更新该变量。元素类型必须匹配 `array<T>` 的 `T`，数组长度受 `Budget.MaxArrayLength` 约束。
 

@@ -1326,9 +1326,6 @@ func (t *translator) rangeKind(e ast.Expr) string {
 		case u.Info()&gotypes.IsString != 0:
 			return "string"
 		case u.Info()&gotypes.IsInteger != 0:
-			if basicLiteralType(u) != "int64" {
-				return "integer type " + u.Name()
-			}
 			return "int"
 		}
 	}
@@ -1366,7 +1363,17 @@ func (t *translator) rangeInt(x *ast.RangeStmt, key string) ([]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	loop := map[string]any{"var": key, "from": lit("int64", "0"), "to": to}
+	// The index has n's type (int32, uint8, ...), like Go; untyped n and int
+	// are int64.
+	indexType := "int64"
+	if t.info != nil {
+		if typ := t.info.TypeOf(x.X); typ != nil {
+			if basic, ok := typ.Underlying().(*gotypes.Basic); ok && basic.Info()&gotypes.IsInteger != 0 {
+				indexType = basicLiteralType(basic)
+			}
+		}
+	}
+	loop := map[string]any{"var": key, "from": lit(indexType, "0"), "to": to}
 	if err := t.loopBody(x.Body, loop, key); err != nil {
 		return nil, err
 	}

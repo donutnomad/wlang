@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"math"
 	"reflect"
 	"strings"
 
@@ -89,11 +90,11 @@ func arrayIndex(e *Executor, c *ast.Call, op string, items reflect.Value) (int, 
 	if err != nil {
 		return 0, err
 	}
-	if idxV.TypeName() != types.TInt64 {
+	idx, ok := integerOperand(idxV)
+	if !ok {
 		return 0, werr.Newf(werr.CodeType,
-			"%s index must be int64, got %s", op, idxV.TypeName()).WithPath(c.Args[1].Path())
+			"%s index must be an integer, got %s", op, idxV.TypeName()).WithPath(c.Args[1].Path())
 	}
-	idx := idxV.Go().(int64)
 	if idx < 0 || idx >= int64(items.Len()) {
 		return 0, werr.Newf(werr.CodeRuntime,
 			"%s index %d out of range [0,%d)", op, idx, items.Len()).WithPath(c.Args[1].Path())
@@ -183,12 +184,12 @@ func arraySlice(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	if lowV.TypeName() != types.TInt64 || highV.TypeName() != types.TInt64 {
+	low, lowOK := integerOperand(lowV)
+	high, highOK := integerOperand(highV)
+	if !lowOK || !highOK {
 		return types.Value{}, werr.Newf(werr.CodeType,
-			"arr.slice indexes must be int64, got %s and %s", lowV.TypeName(), highV.TypeName()).WithPath(c.Path())
+			"arr.slice indexes must be integers, got %s and %s", lowV.TypeName(), highV.TypeName()).WithPath(c.Path())
 	}
-	low := lowV.Go().(int64)
-	high := highV.Go().(int64)
 	if low < 0 || high < low || high > int64(items.Cap()) {
 		return types.Value{}, werr.Newf(werr.CodeRuntime,
 			"arr.slice indexes [%d:%d] out of range [0:%d]", low, high, items.Cap()).WithPath(c.Path())
@@ -298,7 +299,7 @@ func arrayMake(e *Executor, c *ast.Call) (types.Value, error) {
 		if err != nil {
 			return types.Value{}, err
 		}
-		n, ok := integerSize(v)
+		n, ok := integerOperand(v)
 		if !ok {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"arr.make sizes must be integers, got %s", v.TypeName()).WithPath(arg.Path())
@@ -327,13 +328,15 @@ func arrayMake(e *Executor, c *ast.Call) (types.Value, error) {
 	return types.NewValue(types.ArrayType(elem), items.Interface()), nil
 }
 
-// maxSliceLen bounds make's sizes before the budget check, so a uint64 size
-// cannot wrap when converted; Go panics with the same messages.
+// maxSliceLen bounds make's sizes before the budget check; Go panics with the
+// same messages for sizes it cannot allocate.
 const maxSliceLen = 1<<62 - 1
 
-// integerSize is v as an int64 when v is any integer type. A uint64 above
-// MaxInt64 reports maxSliceLen+1, which make rejects as out of range.
-func integerSize(v types.Value) (int64, bool) {
+// integerOperand is v as an int64 when v has any integer type, so sizes,
+// indexes and loop bounds accept int8..int64 and uint8..uint64 like Go. A
+// uint64 above MaxInt64 reports MaxInt64: it is out of range for every
+// slice, make size and loop bound.
+func integerOperand(v types.Value) (int64, bool) {
 	switch n := v.Go().(type) {
 	case int8:
 		return int64(n), true
@@ -350,10 +353,31 @@ func integerSize(v types.Value) (int64, bool) {
 	case uint32:
 		return int64(n), true
 	case uint64:
-		if n > maxSliceLen {
-			return maxSliceLen + 1, true
+		if n > math.MaxInt64 {
+			return math.MaxInt64, true
 		}
 		return int64(n), true
 	}
 	return 0, false
+}
+
+// integerValue is n as a value of the integer type typ (n fits typ).
+func integerValue(typ string, n int64) types.Value {
+	switch typ {
+	case types.TInt8:
+		return types.NewValue(typ, int8(n))
+	case types.TInt16:
+		return types.NewValue(typ, int16(n))
+	case types.TInt32:
+		return types.NewValue(typ, int32(n))
+	case types.TUint8:
+		return types.NewValue(typ, uint8(n))
+	case types.TUint16:
+		return types.NewValue(typ, uint16(n))
+	case types.TUint32:
+		return types.NewValue(typ, uint32(n))
+	case types.TUint64:
+		return types.NewValue(typ, uint64(n))
+	}
+	return types.NewValue(types.TInt64, n)
 }

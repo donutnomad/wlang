@@ -198,10 +198,10 @@ func (e *Executor) evalChanLit(x *ast.ChanLit) (types.Value, error) {
 		if err != nil {
 			return types.Value{}, err
 		}
-		n, ok := bv.Go().(int64)
+		n, ok := integerOperand(bv)
 		if !ok {
 			return types.Value{}, werr.Newf(werr.CodeType,
-				"chan buffer must be int64, got %s", bv.TypeName()).WithPath(x.Path())
+				"chan buffer must be an integer, got %s", bv.TypeName()).WithPath(x.Path())
 		}
 		if n < 0 {
 			return types.Value{}, werr.Newf(werr.CodeRuntime,

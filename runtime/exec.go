@@ -659,23 +659,27 @@ func (e *Executor) execFori(x *ast.Fori) (types.Value, Signal, error) {
 			"fori from/to type mismatch %s vs %s",
 			fromV.TypeName(), toV.TypeName()).WithPath(x.Path())
 	}
-	if fromV.TypeName() != types.TInt64 {
+	// Bounds of any integer type (Go's `for i := range n` with n int32 or
+	// uint8); the loop variable keeps that type.
+	from, fromOK := integerOperand(fromV)
+	to, toOK := integerOperand(toV)
+	if !fromOK || !toOK {
 		return types.Value{}, sigNone, werr.Newf(werr.CodeType,
-			"fori currently requires int64 bounds, got %s", fromV.TypeName()).WithPath(x.Path())
+			"fori bounds must be integers, got %s", fromV.TypeName()).WithPath(x.Path())
 	}
-	from := fromV.Go().(int64)
-	to := toV.Go().(int64)
+	varType := fromV.TypeName()
 	var step int64 = 1
 	if x.Step != nil {
 		stV, err := e.Eval(x.Step)
 		if err != nil {
 			return types.Value{}, sigNone, err
 		}
-		if stV.TypeName() != types.TInt64 {
+		n, ok := integerOperand(stV)
+		if !ok {
 			return types.Value{}, sigNone, werr.Newf(werr.CodeType,
-				"fori step must be int64, got %s", stV.TypeName()).WithPath(x.Step.Path())
+				"fori step must be an integer, got %s", stV.TypeName()).WithPath(x.Step.Path())
 		}
-		step = stV.Go().(int64)
+		step = n
 	}
 	if step == 0 {
 		return types.Value{}, sigNone, werr.New(werr.CodeRuntime,
@@ -700,7 +704,7 @@ func (e *Executor) execFori(x *ast.Fori) (types.Value, Signal, error) {
 		e.scope = e.scope.Push()
 		iterScope := e.scope
 		if x.Var != "" {
-			e.scope.Let(x.Var, types.NewValue(types.TInt64, i), types.TInt64)
+			e.scope.Let(x.Var, integerValue(varType, i), varType)
 		}
 		v, sig, err := runStatements(e, x.Do)
 		e.scope = iterScope.Pop()
