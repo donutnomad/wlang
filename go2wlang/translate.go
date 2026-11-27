@@ -2071,8 +2071,13 @@ func (t *translator) functionFieldTypeName(expr ast.Expr) string {
 }
 
 func (t *translator) makeExpr(x *ast.CallExpr) (any, error) {
+	if len(x.Args) > 0 {
+		if elem, ok := t.makeSliceElem(x.Args[0]); ok {
+			return t.makeSlice(x, elem)
+		}
+	}
 	if len(x.Args) == 0 || len(x.Args) > 2 {
-		return nil, t.unsupported(x, "make supports only make(chan T[, n])", "")
+		return nil, t.unsupported(x, "make supports only make([]T, n[, c]) and make(chan T[, n])", "")
 	}
 	chType, ok := x.Args[0].(*ast.ChanType)
 	if !ok {
@@ -2091,6 +2096,48 @@ func (t *translator) makeExpr(x *ast.CallExpr) (any, error) {
 		args = append(args, buf)
 	}
 	return map[string]any{"chan": args}, nil
+}
+
+// makeSliceElem returns the element type name when typ is a slice type:
+// []T, or a named type whose underlying type is a slice.
+func (t *translator) makeSliceElem(typ ast.Expr) (string, bool) {
+	if array, ok := typ.(*ast.ArrayType); ok {
+		if array.Len != nil {
+			return "", false
+		}
+		elem := t.typeName(array.Elt)
+		return elem, elem != ""
+	}
+	if t.info == nil {
+		return "", false
+	}
+	resolved := t.info.TypeOf(typ)
+	if resolved == nil {
+		return "", false
+	}
+	slice, ok := resolved.Underlying().(*gotypes.Slice)
+	if !ok {
+		return "", false
+	}
+	elem := t.languageTypeName(slice.Elem())
+	return elem, elem != ""
+}
+
+// makeSlice translates make([]T, n[, c]) to arr.make: n zero elements with
+// capacity c, which cap, slicing past len and append observe like Go.
+func (t *translator) makeSlice(x *ast.CallExpr, elem string) (any, error) {
+	if len(x.Args) < 2 || len(x.Args) > 3 {
+		return nil, t.unsupported(x, "make([]T) requires a length", "")
+	}
+	args := []any{lit("string", elem)}
+	for _, size := range x.Args[1:] {
+		value, err := t.expr(size)
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, value)
+	}
+	return map[string]any{"arr.make": args}, nil
 }
 
 func (t *translator) hostCall(x *ast.CallExpr) (any, error) {

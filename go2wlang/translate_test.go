@@ -495,7 +495,7 @@ func Rule(xs []int64) {
 			name: "append item expression unsupported",
 			src: `package rules
 func Rule(xs []int64) {
-	xs = append(xs, make([]int64, 1)[0])
+	xs = append(xs, make(map[string]int64, 1)["k"])
 }
 `,
 			want: "make supports only channel types",

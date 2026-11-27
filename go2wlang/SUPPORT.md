@@ -169,6 +169,7 @@
 
 已支持的内建函数：
 
+- `make([]T, n)`、`make([]T, n, c)`（生成 `arr.make`，容量与 Go 相同）
 - `make(chan T)`
 - `make(chan T, n)`
 - `close(ch)`

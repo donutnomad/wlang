@@ -462,6 +462,7 @@ func init() {
 		"arr.slice":      arraySlice,
 		"arr.len":        arrayLen,
 		"arr.cap":        arrayCap,
+		"arr.make":       arrayMake,
 		"map.get":        mapGet,
 		"map.value":      mapValue,
 		"map.set":        mapSet,

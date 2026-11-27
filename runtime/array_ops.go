@@ -234,3 +234,73 @@ func arrayCap(e *Executor, c *ast.Call) (types.Value, error) {
 	}
 	return types.NewValue(types.TInt64, int64(items.Cap())), nil
 }
+
+// arrayMake is Go's make([]T, n, c): n zero elements backed by an array of
+// capacity c (c defaults to n). The spare capacity is reachable through
+// arr.slice and reused by arr.push, like Go.
+func arrayMake(e *Executor, c *ast.Call) (types.Value, error) {
+	if len(c.Args) != 2 && len(c.Args) != 3 {
+		return types.Value{}, werr.Newf(werr.CodeASTShape,
+			"arr.make expects (elemType, len[, cap]), got %d args", len(c.Args)).WithPath(c.Path())
+	}
+	elemV, err := e.Eval(c.Args[0])
+	if err != nil {
+		return types.Value{}, err
+	}
+	elem, ok := elemV.Go().(string)
+	if !ok || elemV.TypeName() != types.TString || elem == "" {
+		return types.Value{}, werr.New(werr.CodeASTShape,
+			"arr.make element type must be a string literal").WithPath(c.Args[0].Path())
+	}
+	sizes := make([]int64, 0, 2)
+	for _, arg := range c.Args[1:] {
+		v, err := e.Eval(arg)
+		if err != nil {
+			return types.Value{}, err
+		}
+		n, ok := v.Go().(int64)
+		if !ok || v.TypeName() != types.TInt64 {
+			return types.Value{}, werr.Newf(werr.CodeType,
+				"arr.make sizes must be int64, got %s", v.TypeName()).WithPath(arg.Path())
+		}
+		sizes = append(sizes, n)
+	}
+	length, capacity := sizes[0], sizes[0]
+	if len(sizes) == 2 {
+		capacity = sizes[1]
+	}
+	if length < 0 {
+		return types.Value{}, werr.New(werr.CodeRuntime, "makeslice: len out of range").WithPath(c.Path())
+	}
+	if capacity < length {
+		return types.Value{}, werr.New(werr.CodeRuntime, "makeslice: cap out of range").WithPath(c.Path())
+	}
+	if e.budget.MaxArrayLength > 0 && capacity > int64(e.budget.MaxArrayLength) {
+		return types.Value{}, werr.Newf(werr.CodeBudget,
+			"MaxArrayLength exceeded (%d)", e.budget.MaxArrayLength).WithPath(c.Path())
+	}
+	carrier := reflect.TypeOf(types.NewNilArray(elem).Go())
+	items := reflect.MakeSlice(carrier, int(length), int(capacity))
+	if kind := carrier.Elem().Kind(); kind == reflect.Interface || kind == reflect.Pointer {
+		// Elements whose carrier is an interface or pointer (records, nested
+		// arrays and maps) get their own language zero value each.
+		for i := range int(length) {
+			var zero types.Value
+			if e.registry == nil {
+				zero, err = zeroPrimitive(elem, c.Path())
+			} else {
+				zero, err = e.registry.ZeroValue(elem, c.Path())
+			}
+			if err != nil {
+				return types.Value{}, err
+			}
+			stored, ok := carrierElement(zero, carrier.Elem())
+			if !ok {
+				return types.Value{}, werr.Newf(werr.CodeType,
+					"arr.make zero %s does not fit array<%s>", zero.TypeName(), elem).WithPath(c.Path())
+			}
+			items.Index(i).Set(stored)
+		}
+	}
+	return types.NewValue(types.ArrayType(elem), items.Interface()), nil
+}

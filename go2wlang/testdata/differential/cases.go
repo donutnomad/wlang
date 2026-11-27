@@ -705,6 +705,45 @@ func SliceFullExpression() int {
 	return cap(ys)
 }
 
+func SliceMakeLen() []int {
+	n := 3
+	xs := make([]int, n)
+	xs[1] = 5
+	return []int{len(xs), cap(xs), xs[1], xs[2]}
+}
+
+func SliceMakeCap() []int {
+	xs := make([]int, 2, 5)
+	ys := xs[:4]
+	ys[3] = 7
+	xs = append(xs, 1)
+	xs = append(xs, 2)
+	return []int{len(xs), cap(xs), len(ys), cap(ys), ys[2], ys[3], xs[3]}
+}
+
+func SliceMakeCapAlias() []int {
+	a := make([]int, 0, 4)
+	b := a
+	b = append(b, 1)
+	a = append(a, 2)
+	return []int{b[0], len(a), len(b), cap(a)}
+}
+
+func SliceMakeStructs() []Point {
+	ps := make([]Point, 2, 3)
+	p := ps[0]
+	p.X = 1
+	ps[0] = p
+	q := ps[1]
+	q.Y = 9
+	return ps
+}
+
+func SliceMakeCapBelowLen() []int {
+	n := 3
+	return make([]int, n, n-1)
+}
+
 func SliceAppendMany() []int {
 	xs := []int{}
 	xs = append(xs, 1, 2, 3)
