@@ -1130,7 +1130,7 @@ session := engine.NewSession(wflang.SessionOptions{
 | 切片 | `{ "arr.slice": [ xs, low, high ] }` | 返回 `xs[low:high]` |
 | 长度 | `{ "arr.len": [ xs ] }` | 返回 `int64`；参数是 `string` 时返回字节数 |
 | 容量 | `{ "arr.cap": [ xs ] }` | 返回 `int64` |
-| 创建 | `{ "arr.make": [ "T", n, c ] }` | 返回 `array<T>`：`n` 个零值元素、容量 `c`（省略时为 `n`），同 Go `make([]T, n, c)`；`n < 0` 或 `c < n` 返回运行时错误，`c` 受 `Budget.MaxArrayLength` 约束 |
+| 创建 | `{ "arr.make": [ "T", n, c ] }` | 返回 `array<T>`：`n` 个零值元素、容量 `c`（省略时为 `n`），同 Go `make([]T, n, c)`；`n`、`c` 可以是任意整数类型；`n < 0` 或 `c < n` 返回运行时错误，`c` 受 `Budget.MaxArrayLength` 约束；超出长度的部分经 `arr.slice` 读到时是元素类型的零值 |
 
 `arr.push` 的第一个参数必须是数组变量，追加后更新该变量。元素类型必须匹配 `array<T>` 的 `T`，数组长度受 `Budget.MaxArrayLength` 约束。
 

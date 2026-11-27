@@ -739,6 +739,44 @@ func SliceMakeStructs() []Point {
 	return ps
 }
 
+func SliceMakeStructSpareCapacity() []Point {
+	ps := make([]Point, 1, 4)
+	ys := ps[:3]
+	p := ys[2]
+	p.X = p.Y + 5
+	ys[1] = p
+	return ys
+}
+
+func SliceAppendStructSpareCapacity() int {
+	ps := []Point{{X: 1}}
+	ps = append(ps, Point{X: 2})
+	ps = append(ps, Point{X: 3})
+	all := ps[:cap(ps)]
+	last := all[len(all)-1]
+	return last.X + len(all)*10
+}
+
+func SliceMakeNestedSpareCapacity() int {
+	xs := make([][]int, 0, 2)
+	ys := xs[:2]
+	inner := ys[1]
+	inner = append(inner, 4)
+	return len(ys[0]) + inner[0]
+}
+
+func SliceMakeSmallIntSizes() []int {
+	var n int32 = 2
+	var c uint8 = 3
+	xs := make([]int, n, c)
+	return []int{len(xs), cap(xs)}
+}
+
+func SliceMakeNegativeInt8() []int {
+	var n int8 = -1
+	return make([]int, n)
+}
+
 func SliceMakeCapBelowLen() []int {
 	n := 3
 	return make([]int, n, n-1)

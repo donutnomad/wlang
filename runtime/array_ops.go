@@ -170,7 +170,7 @@ func arraySlice(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	items, _, ok := arrayCarrier(arrV)
+	items, elem, ok := arrayCarrier(arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.slice target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -193,7 +193,47 @@ func arraySlice(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, werr.Newf(werr.CodeRuntime,
 			"arr.slice indexes [%d:%d] out of range [0:%d]", low, high, items.Cap()).WithPath(c.Path())
 	}
+	if err := fillSpareZeros(e, items.Slice(0, int(high)), items.Len(), elem, c.Path()); err != nil {
+		return types.Value{}, err
+	}
 	return types.NewValue(arrV.TypeName(), items.Slice(int(low), int(high)).Interface()), nil
+}
+
+// fillSpareZeros gives the unset slots of items[from:] their language zero
+// value. Spare capacity (make's c, or what append over-allocates) holds Go
+// zero values; for elements carried as interface or pointer (records, nested
+// arrays and maps) that is nil, while Go reads a zero struct. Slots already
+// written through another slice of the same backing array are kept.
+func fillSpareZeros(e *Executor, items reflect.Value, from int, elem, path string) error {
+	if kind := items.Type().Elem().Kind(); kind != reflect.Interface && kind != reflect.Pointer {
+		return nil
+	}
+	if elem == types.TAny || strings.HasPrefix(elem, "*") || types.IsFuncType(elem) {
+		return nil // nil is the zero value
+	}
+	for i := from; i < items.Len(); i++ {
+		slot := items.Index(i)
+		if !slot.IsNil() {
+			continue
+		}
+		var zero types.Value
+		var err error
+		if e.registry == nil {
+			zero, err = zeroPrimitive(elem, path)
+		} else {
+			zero, err = e.registry.ZeroValue(elem, path)
+		}
+		if err != nil {
+			return err
+		}
+		stored, ok := carrierElement(zero, items.Type().Elem())
+		if !ok {
+			return werr.Newf(werr.CodeType,
+				"zero %s does not fit array<%s>", zero.TypeName(), elem).WithPath(path)
+		}
+		slot.Set(stored)
+	}
+	return nil
 }
 
 // arrayLen is Go's len for arrays and strings (bytes).
@@ -258,10 +298,10 @@ func arrayMake(e *Executor, c *ast.Call) (types.Value, error) {
 		if err != nil {
 			return types.Value{}, err
 		}
-		n, ok := v.Go().(int64)
-		if !ok || v.TypeName() != types.TInt64 {
+		n, ok := integerSize(v)
+		if !ok {
 			return types.Value{}, werr.Newf(werr.CodeType,
-				"arr.make sizes must be int64, got %s", v.TypeName()).WithPath(arg.Path())
+				"arr.make sizes must be integers, got %s", v.TypeName()).WithPath(arg.Path())
 		}
 		sizes = append(sizes, n)
 	}
@@ -269,10 +309,10 @@ func arrayMake(e *Executor, c *ast.Call) (types.Value, error) {
 	if len(sizes) == 2 {
 		capacity = sizes[1]
 	}
-	if length < 0 {
+	if length < 0 || length > maxSliceLen {
 		return types.Value{}, werr.New(werr.CodeRuntime, "makeslice: len out of range").WithPath(c.Path())
 	}
-	if capacity < length {
+	if capacity < length || capacity > maxSliceLen {
 		return types.Value{}, werr.New(werr.CodeRuntime, "makeslice: cap out of range").WithPath(c.Path())
 	}
 	if e.budget.MaxArrayLength > 0 && capacity > int64(e.budget.MaxArrayLength) {
@@ -281,26 +321,39 @@ func arrayMake(e *Executor, c *ast.Call) (types.Value, error) {
 	}
 	carrier := reflect.TypeOf(types.NewNilArray(elem).Go())
 	items := reflect.MakeSlice(carrier, int(length), int(capacity))
-	if kind := carrier.Elem().Kind(); kind == reflect.Interface || kind == reflect.Pointer {
-		// Elements whose carrier is an interface or pointer (records, nested
-		// arrays and maps) get their own language zero value each.
-		for i := range int(length) {
-			var zero types.Value
-			if e.registry == nil {
-				zero, err = zeroPrimitive(elem, c.Path())
-			} else {
-				zero, err = e.registry.ZeroValue(elem, c.Path())
-			}
-			if err != nil {
-				return types.Value{}, err
-			}
-			stored, ok := carrierElement(zero, carrier.Elem())
-			if !ok {
-				return types.Value{}, werr.Newf(werr.CodeType,
-					"arr.make zero %s does not fit array<%s>", zero.TypeName(), elem).WithPath(c.Path())
-			}
-			items.Index(i).Set(stored)
-		}
+	if err := fillSpareZeros(e, items, 0, elem, c.Path()); err != nil {
+		return types.Value{}, err
 	}
 	return types.NewValue(types.ArrayType(elem), items.Interface()), nil
+}
+
+// maxSliceLen bounds make's sizes before the budget check, so a uint64 size
+// cannot wrap when converted; Go panics with the same messages.
+const maxSliceLen = 1<<62 - 1
+
+// integerSize is v as an int64 when v is any integer type. A uint64 above
+// MaxInt64 reports maxSliceLen+1, which make rejects as out of range.
+func integerSize(v types.Value) (int64, bool) {
+	switch n := v.Go().(type) {
+	case int8:
+		return int64(n), true
+	case int16:
+		return int64(n), true
+	case int32:
+		return int64(n), true
+	case int64:
+		return n, true
+	case uint8:
+		return int64(n), true
+	case uint16:
+		return int64(n), true
+	case uint32:
+		return int64(n), true
+	case uint64:
+		if n > maxSliceLen {
+			return maxSliceLen + 1, true
+		}
+		return int64(n), true
+	}
+	return 0, false
 }
