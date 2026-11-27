@@ -1945,8 +1945,16 @@ func (p *preparedOutArg) valueForTarget(target reflect.Type) (reflect.Value, err
 		"out %q pointer %s cannot satisfy %s", p.arg.Name, p.ptr.Type(), target)
 }
 
+var languageValueType = reflect.TypeOf(types.Value{})
+
 // coerce converts a typed Value into a reflect.Value of target type.
 func coerce(v types.Value, target reflect.Type) (reflect.Value, error) {
+	// A host parameter declared as types.Value receives the language value
+	// as is, with its type name (a value held in an `any` variable keeps
+	// its dynamic type).
+	if target == languageValueType {
+		return reflect.ValueOf(v), nil
+	}
 	// Null -> zero of target if allowed.
 	if v.IsNull() || v.Go() == nil {
 		if target.Kind() == reflect.Pointer || target.Kind() == reflect.Interface ||

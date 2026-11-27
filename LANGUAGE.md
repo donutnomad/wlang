@@ -1196,6 +1196,7 @@ registry.AutoBindType("address", reflect.TypeFor[common.Address]())
 - Go 方法返回的 `error` 映射为内置 `error` 类型。
 - `error` 和其他映射类型相同：wflang 类型名为 `error`，Go 类型为 `error`，可调用方法来自 Go 方法集。
 - Go `error` 作为普通值进入函数返回形态；语言诊断错误使用 `LangError` 中断执行。
+- 宿主函数的形参声明为 `types.Value` 时，实参原样传入，带着语言类型名（保存在 `any` 变量里的值保留动态类型）；其他形参收到 Go 载体。
 
 ### 4.2.2 自动宿主类型映射
 
