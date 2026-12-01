@@ -1,0 +1,233 @@
+{
+  "imports": [
+    "strconv"
+  ],
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": [
+        [
+          "i",
+          "err"
+        ],
+        {
+          "ParseInt": [
+            {
+              "pkg": "strconv"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "-ff"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "16"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "small",
+          "rangeErr"
+        ],
+        {
+          "ParseInt": [
+            {
+              "pkg": "strconv"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "300"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "10"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "8"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "f",
+          "ferr"
+        ],
+        {
+          "ParseFloat": [
+            {
+              "pkg": "strconv"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "1e-3"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "fbad"
+        ],
+        {
+          "ParseFloat": [
+            {
+              "pkg": "strconv"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "1.2.3"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "b",
+          "berr"
+        ],
+        {
+          "ParseBool": [
+            {
+              "pkg": "strconv"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "TRUE"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "bbad"
+        ],
+        {
+          "ParseBool": [
+            {
+              "pkg": "strconv"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "yes"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "i"
+            },
+            {
+              "iface.nil": [
+                {
+                  "var": "err"
+                }
+              ]
+            },
+            {
+              "var": "small"
+            },
+            {
+              "Error": [
+                {
+                  "var": "rangeErr"
+                }
+              ]
+            },
+            {
+              "var": "f"
+            },
+            {
+              "iface.nil": [
+                {
+                  "var": "ferr"
+                }
+              ]
+            },
+            {
+              "Error": [
+                {
+                  "var": "fbad"
+                }
+              ]
+            },
+            {
+              "var": "b"
+            },
+            {
+              "iface.nil": [
+                {
+                  "var": "berr"
+                }
+              ]
+            },
+            {
+              "Error": [
+                {
+                  "var": "bbad"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

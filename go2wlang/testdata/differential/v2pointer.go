@@ -75,3 +75,40 @@ func PointerDerefZero() []int {
 	q := p
 	return []int{*p, *q}
 }
+
+func AnyTypedNilIsNotNil() []bool {
+	var p *int
+	var x any = p
+	return []bool{x == nil, x != nil, p == nil}
+}
+
+func AnyNilPointersOfDifferentTypes() bool {
+	var p *int
+	var q *string
+	var x any = p
+	var y any = q
+	return x == y
+}
+
+func AnyNilInterfaceIsNil() []bool {
+	var x any
+	var y any = nil
+	return []bool{x == nil, nil == y, x != nil}
+}
+
+func SwitchAnyTypedNilCaseNil() string {
+	var p *int
+	var x any = p
+	switch x {
+	case nil:
+		return "nil"
+	default:
+		return "typed"
+	}
+}
+
+func AnyIncomparableComparePanics() bool {
+	var x any = []int{1}
+	var y any = []int{1}
+	return x == y
+}

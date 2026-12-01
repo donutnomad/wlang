@@ -5,7 +5,9 @@ import (
 	"reflect"
 	"strings"
 
+	"github.com/donutnomad/wlang/ast"
 	"github.com/donutnomad/wlang/capability"
+	werr "github.com/donutnomad/wlang/errors"
 	"github.com/donutnomad/wlang/types"
 )
 
@@ -26,7 +28,9 @@ func equalAt(level capability.Level, a, b types.Value) bool {
 //   - 其余值逐层比较，遇到类型名以 "*" 开头的字段或元素同样按地址比较。
 func equalValuesV2(a, b types.Value) bool {
 	if nilPointerLike(a) && nilPointerLike(b) {
-		return true
+		// 两个 nil：类型相同，或一侧是没有类型的 nil（静态指针与 nil 字面量比较）时相等；
+		// 不同类型的 nil 只能经 any 相遇（nil *int 与 nil *string），与 Go 一样不相等。
+		return a.TypeName() == b.TypeName() || untypedNil(a) || untypedNil(b)
 	}
 	if a.TypeName() != b.TypeName() {
 		return false
@@ -44,6 +48,32 @@ func equalValuesV2(a, b types.Value) bool {
 }
 
 func isPointerTypeName(name string) bool { return strings.HasPrefix(name, "*") }
+
+// untypedNil 是没有动态类型的 nil：nil 字面量与 nil 接口（类型名是 null、any、error 或其他
+// 接口名）。类型名是指针、slice、map、函数、channel 的 nil 带有动态类型（typed nil）。
+// 注意：具名 slice / map / 指针类型（P2d 之后保留具名）需要按 descriptor 判断种类，届时改这里。
+func untypedNil(v types.Value) bool {
+	return v.Go() == nil && !typedNilKind(v.TypeName())
+}
+
+func typedNilKind(name string) bool {
+	return strings.HasPrefix(name, "*") || strings.HasPrefix(name, "array<") || strings.HasPrefix(name, "map<") ||
+		strings.HasPrefix(name, "chan<") || types.IsFuncType(name)
+}
+
+// ifaceNil 是 {"iface.nil": [x]}：静态类型为接口的 x 与 nil 比较（wflang/v2 的翻译产生）。
+// 只有没有动态类型的 nil 接口为 true；装着带类型的 nil 指针、slice、map 的接口为 false。
+func ifaceNil(e *Executor, c *ast.Call) (types.Value, error) {
+	if len(c.Args) != 1 {
+		return types.Value{}, werr.Newf(werr.CodeASTShape,
+			"iface.nil expects (value), got %d args", len(c.Args)).WithPath(c.Path())
+	}
+	v, err := e.Eval(c.Args[0])
+	if err != nil {
+		return types.Value{}, err
+	}
+	return types.NewValue(types.TBoolean, untypedNil(v)), nil
+}
 
 // nilPointerLike 是 null、nil carrier 与带类型的 nil 指针。
 func nilPointerLike(v types.Value) bool {

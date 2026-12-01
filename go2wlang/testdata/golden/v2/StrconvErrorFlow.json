@@ -1,0 +1,73 @@
+{
+  "imports": [
+    "strconv"
+  ],
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": [
+        [
+          "_",
+          "err"
+        ],
+        {
+          "Atoi": [
+            {
+              "pkg": "strconv"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "nope"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "if": {
+        "cond": {
+          "!": [
+            {
+              "iface.nil": [
+                {
+                  "var": "err"
+                }
+              ]
+            }
+          ]
+        },
+        "then": [
+          {
+            "return": {
+              "+": [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "failed: "
+                  }
+                },
+                {
+                  "Error": [
+                    {
+                      "var": "err"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "literal": {
+          "type": "string",
+          "value": "ok"
+        }
+      }
+    }
+  ]
+}

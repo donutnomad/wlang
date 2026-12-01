@@ -168,6 +168,8 @@ var frozenIDs = []struct {
 	{"semantics.array-copy", LayerSemantics},
 	{"syntax.conversion.other", LayerSyntax},
 	{"builtin.num.convert", LayerBuiltin},
+	{"builtin.iface.nil", LayerBuiltin},
+	{"syntax.compare.incomparable", LayerSyntax},
 }
 
 func TestFeatureIDsAreAppendOnly(t *testing.T) {

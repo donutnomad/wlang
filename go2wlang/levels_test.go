@@ -83,6 +83,11 @@ var v1KnownCases = []v1KnownCase{
 	{fn: differential.PointerInMap, feature: "semantics.pointer-cell", v1: "failure", row: "P2b：v1 不支持 map<string,*int64>（E_TYPE）"},
 	{fn: differential.PointerStructFields, feature: "semantics.pointer-cell", v1: "[true,true,true]", row: "P2b"},
 	{fn: differential.PointerDerefZero, feature: "semantics.pointer-cell", v1: "[0,0]", row: "P2b（Go 一致）"},
+	{fn: differential.AnyTypedNilIsNotNil, feature: "semantics.pointer-cell", v1: "failure", row: "P2b any 里的带类型 nil：v1 没有 *int64 的零值"},
+	{fn: differential.AnyNilPointersOfDifferentTypes, feature: "semantics.pointer-cell", v1: "failure", row: "P2b any 里不同类型的 nil 指针：同上"},
+	{fn: differential.AnyNilInterfaceIsNil, feature: "semantics.pointer-cell", v1: "failure", row: "P2b nil 接口：v1 编译期拒绝 nil == y（E_NIL_RECEIVER）"},
+	{fn: differential.SwitchAnyTypedNilCaseNil, feature: "semantics.pointer-cell", v1: "failure", row: "P2b switch any 的 case nil：v1 没有 *int64 的零值"},
+	{fn: differential.AnyIncomparableComparePanics, feature: "semantics.interface-boxing", v1: "true", row: "P2e：any 中动态类型不可比较时 Go panic，v1/v2 按内容比较"},
 	{fn: differential.KnownBareBlockShadow, feature: "semantics.block-scope", v1: "2", row: "lower_typed.go 裸块 if true 包裹"},
 	{fn: differential.KnownBareBlockClosureCapture, feature: "semantics.block-scope", v1: "10", row: "裸块（Go 一致）"},
 	{fn: differential.KnownArrayAssignShares, feature: "semantics.array-copy", v1: "9", row: "go-subset 定长数组生成期拒绝"},
@@ -232,8 +237,8 @@ func assertRegisteredFeature(t *testing.T, err error) {
 		t.Fatalf("rejection %v is not a DiagnosticError", err)
 	}
 	f, ok := capability.Lookup(diag.Feature)
-	if !ok || f.V1 != capability.Rejected {
-		t.Fatalf("rejection %v carries feature %q, not a v1-rejected capability", err, diag.Feature)
+	if !ok || (f.V1 != capability.Rejected && f.V2 != capability.Rejected) {
+		t.Fatalf("rejection %v carries feature %q, not a rejected capability", err, diag.Feature)
 	}
 }
 
@@ -443,8 +448,8 @@ func TestRejectionPointsMatchCapabilityTable(t *testing.T) {
 		if strings.HasSuffix(id, "*") {
 			continue
 		}
-		if f, ok := capability.Lookup(id); !ok || f.V1 != capability.Rejected {
-			t.Errorf("rejection point uses %q, which is not a v1-rejected capability", id)
+		if f, ok := capability.Lookup(id); !ok || (f.V1 != capability.Rejected && f.V2 != capability.Rejected) {
+			t.Errorf("rejection point uses %q, which is not rejected at any level", id)
 		}
 	}
 	if !used["syntax.builtin.*"] {
@@ -461,13 +466,13 @@ func TestRejectionPointsMatchCapabilityTable(t *testing.T) {
 		}
 	}
 	for _, f := range capability.Features() {
-		if f.V1 != capability.Rejected || used[f.ID] {
+		if (f.V1 != capability.Rejected && f.V2 != capability.Rejected) || used[f.ID] {
 			continue
 		}
 		if strings.HasPrefix(f.ID, "syntax.builtin.") {
 			continue
 		}
-		t.Errorf("capability %s is v1-rejected but no rejection point uses it", f.ID)
+		t.Errorf("capability %s is rejected but no rejection point uses it", f.ID)
 	}
 }
 
@@ -710,5 +715,20 @@ func TestV2RejectsOverflowingConstantConversion(t *testing.T) {
 		if got := runTranslated(res.JSON); got.String() != "100" {
 			t.Fatalf("%s: got %s %s", level, got, got.detail)
 		}
+	}
+}
+
+// v2 拒绝静态类型不可比较的比较（只在类型检查有错误时可能出现）；v1 照常翻译（冻结）。
+func TestV2RejectsIncomparableComparison(t *testing.T) {
+	src := []byte("package p\nfunc F() bool {\n\txs := []int{1}\n\tys := []int{1}\n\treturn xs == ys\n}\nfunc G() bool {\n\tvar xs []int\n\treturn xs == nil\n}\n")
+	if _, err := go2wlang.TranslateFileDetailed(src, go2wlang.Options{FuncName: "F"}); err != nil {
+		t.Fatalf("v1: %v", err)
+	}
+	_, err := go2wlang.TranslateFileDetailed(src, go2wlang.Options{FuncName: "F", Lang: string(capability.V2)})
+	if diagFeature(err) != "syntax.compare.incomparable" || !strings.Contains(err.Error(), ".go:5:") && !strings.Contains(err.Error(), "input.go:5") {
+		t.Fatalf("v2: %v (%s)", err, diagFeature(err))
+	}
+	if _, err := go2wlang.TranslateFileDetailed(src, go2wlang.Options{FuncName: "G", Lang: string(capability.V2)}); err != nil {
+		t.Fatalf("v2 comparison with nil rejected: %v", err)
 	}
 }

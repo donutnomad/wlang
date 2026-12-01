@@ -1,0 +1,59 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "zero": "*int64"
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "p"
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "iface.nil": [
+                {
+                  "var": "x"
+                }
+              ]
+            },
+            {
+              "!": [
+                {
+                  "iface.nil": [
+                    {
+                      "var": "x"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "p"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

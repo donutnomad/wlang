@@ -1,0 +1,102 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "v": {
+          "literal": {
+            "type": "string",
+            "value": "x"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "s": {
+          "literal": {
+            "type": "string",
+            "value": ""
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "ok": {
+          "literal": {
+            "type": "boolean",
+            "value": "false"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "!": [
+            {
+              "iface.nil": [
+                {
+                  "var": "v"
+                }
+              ]
+            }
+          ]
+        },
+        "then": [
+          {
+            "let": [
+              [
+                "__wlang_tmp_1",
+                "__wlang_tmp_2"
+              ],
+              {
+                "type.assert.ok": [
+                  {
+                    "var": "v"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "string"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "set": {
+              "s": {
+                "var": "__wlang_tmp_1"
+              }
+            }
+          },
+          {
+            "set": {
+              "ok": {
+                "var": "__wlang_tmp_2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "s"
+            },
+            {
+              "var": "ok"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

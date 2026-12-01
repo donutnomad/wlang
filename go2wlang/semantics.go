@@ -410,3 +410,37 @@ func goScalarName(scalar string) string {
 	}
 	return scalar
 }
+
+// equalityV2 是 wflang/v2 下 x == y（以及 switch 的 tag 与 case）的翻译，返回 nil 时按通用的
+// "==" 翻译（v1 总是如此）：
+//   - 一侧是 nil、另一侧的静态类型是接口：生成 iface.nil，只有没有动态类型的 nil 接口才等于
+//     nil；装着带类型的 nil（var p *int; any(p)）的接口不等于 nil，与 Go 相同。
+//   - 两侧都不是 nil 且有一侧的静态类型不可比较（slice、map、函数、含它们的结构体）：拒绝。
+//     合法的 Go 不会出现这种比较，只在类型检查有错误时到达这里。
+func (t *translator) equalityV2(n ast.Node, x, y ast.Expr, l, r any) (any, error) {
+	if t.level != capability.V2 || t.info == nil || x == nil || y == nil {
+		return nil, nil
+	}
+	xNil, yNil := t.isNilExpr(x), t.isNilExpr(y)
+	xt, yt := t.info.TypeOf(x), t.info.TypeOf(y)
+	switch {
+	case yNil && xt != nil && gotypes.IsInterface(xt):
+		return map[string]any{"iface.nil": []any{l}}, nil
+	case xNil && yt != nil && gotypes.IsInterface(yt):
+		return map[string]any{"iface.nil": []any{r}}, nil
+	case xNil || yNil:
+		return nil, nil
+	}
+	for _, typ := range []gotypes.Type{xt, yt} {
+		if typ != nil && typ != gotypes.Typ[gotypes.Invalid] && !gotypes.Comparable(typ) {
+			return nil, t.unsupported("syntax.compare.incomparable", n, "comparison of incomparable type "+typ.String(), "compare the elements or fields one by one")
+		}
+	}
+	return nil, nil
+}
+
+// isNilExpr reports whether e is the predeclared nil.
+func (t *translator) isNilExpr(e ast.Expr) bool {
+	tv, ok := t.info.Types[e]
+	return ok && tv.IsNil()
+}

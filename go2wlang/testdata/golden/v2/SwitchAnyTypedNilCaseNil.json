@@ -1,0 +1,50 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "zero": "*int64"
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "p"
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "iface.nil": [
+            {
+              "var": "x"
+            }
+          ]
+        },
+        "else": [
+          {
+            "return": {
+              "literal": {
+                "type": "string",
+                "value": "typed"
+              }
+            }
+          }
+        ],
+        "then": [
+          {
+            "return": {
+              "literal": {
+                "type": "string",
+                "value": "nil"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "imports": [
+    "fmt",
+    "strconv"
+  ],
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": [
+        [
+          "_",
+          "err"
+        ],
+        {
+          "Atoi": [
+            {
+              "pkg": "strconv"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "x"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "wrapped": {
+          "Errorf": [
+            {
+              "pkg": "fmt"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "outer: %w"
+              }
+            },
+            {
+              "var": "err"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "Error": [
+                {
+                  "var": "wrapped"
+                }
+              ]
+            },
+            {
+              "!": [
+                {
+                  "iface.nil": [
+                    {
+                      "var": "wrapped"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

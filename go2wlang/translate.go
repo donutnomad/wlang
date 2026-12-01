@@ -852,7 +852,7 @@ func (t *translator) switchStmt(x *ast.SwitchStmt) ([]any, error) {
 				tag = varNode(name)
 			}
 		}
-		chain, err := t.switchCaseChain(x.Body.List, tag)
+		chain, err := t.switchCaseChain(x.Body.List, tag, x.Tag)
 		if err != nil {
 			return err
 		}
@@ -873,7 +873,7 @@ func (t *translator) isConstant(e ast.Expr) bool {
 	return ok && tv.Value != nil
 }
 
-func (t *translator) switchCaseChain(stmts []ast.Stmt, tag any) ([]any, error) {
+func (t *translator) switchCaseChain(stmts []ast.Stmt, tag any, tagExpr ast.Expr) ([]any, error) {
 	type branch struct {
 		cond any
 		body []any
@@ -897,7 +897,7 @@ func (t *translator) switchCaseChain(stmts []ast.Stmt, tag any) ([]any, error) {
 			defaultBody = body
 			continue
 		}
-		cond, err := t.caseCond(tag, cc.List)
+		cond, err := t.caseCond(tag, tagExpr, cc.List)
 		if err != nil {
 			return nil, err
 		}
@@ -917,7 +917,7 @@ func (t *translator) switchCaseChain(stmts []ast.Stmt, tag any) ([]any, error) {
 	return elseBody, nil
 }
 
-func (t *translator) caseCond(tag any, exprs []ast.Expr) (any, error) {
+func (t *translator) caseCond(tag any, tagExpr ast.Expr, exprs []ast.Expr) (any, error) {
 	var out any
 	for _, raw := range exprs {
 		ex, err := t.expr(raw)
@@ -926,7 +926,14 @@ func (t *translator) caseCond(tag any, exprs []ast.Expr) (any, error) {
 		}
 		cond := ex
 		if tag != nil {
-			cond = map[string]any{"==": []any{tag, ex}}
+			eq, err := t.equalityV2(raw, tagExpr, raw, tag, ex)
+			if err != nil {
+				return nil, err
+			}
+			if eq == nil {
+				eq = map[string]any{"==": []any{tag, ex}}
+			}
+			cond = eq
 		}
 		if out == nil {
 			out = cond
@@ -1663,6 +1670,18 @@ func (t *translator) expr(e ast.Expr) (any, error) {
 		r, err := t.expr(x.Y)
 		if err != nil {
 			return nil, err
+		}
+		if x.Op == token.EQL || x.Op == token.NEQ {
+			eq, err := t.equalityV2(x, x.X, x.Y, l, r)
+			if err != nil {
+				return nil, err
+			}
+			if eq != nil {
+				if x.Op == token.NEQ {
+					return map[string]any{"!": []any{eq}}, nil
+				}
+				return eq, nil
+			}
 		}
 		return map[string]any{op: []any{l, r}}, nil
 	case *ast.UnaryExpr:

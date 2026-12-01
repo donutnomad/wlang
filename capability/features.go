@@ -174,4 +174,7 @@ var table = []Feature{
 	// ---- P2a 追加 ----
 	{ID: "syntax.conversion.other", Layer: LayerSyntax, Summary: "v2 仍拒绝的转换：string 与 []byte、[]rune 互转，complex 等。v1 的这些拒绝归入 syntax.conversion.repr-change", V1: Rejected, V2: Rejected},
 	{ID: "builtin.num.convert", Layer: LayerBuiltin, Summary: "内建 num.convert：Go 数值转换（v2 翻译产生）", V1: Supported, V2: Supported},
+	// ---- P2b 追加 ----
+	{ID: "builtin.iface.nil", Layer: LayerBuiltin, Summary: "内建 iface.nil：静态类型为接口的值与 nil 比较，只有没有动态类型的 nil 为 true（v2 翻译产生）", V1: Supported, V2: Supported},
+	{ID: "syntax.compare.incomparable", Layer: LayerSyntax, Summary: "静态类型不可比较（slice、map、函数、含它们的结构体）的 ==、!=、switch case（与 nil 比较除外）。Go 类型检查已拒绝；v1 照常翻译、按内容比较，v2 翻译期拒绝", V1: Differs, V2: Rejected},
 }

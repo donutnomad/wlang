@@ -387,6 +387,7 @@ type Result struct {
 | `syntax.builtin.recover` | rejected | rejected | 内建函数 recover |
 | `syntax.call.form` | rejected | rejected | 被调用者不是选择器、标识符或函数值 |
 | `syntax.call.spread` | rejected | rejected | 可变参数展开 f(xs...)（append(xs, ys...) 除外） |
+| `syntax.compare.incomparable` | differs | rejected | 静态类型不可比较（slice、map、函数、含它们的结构体）的 ==、!=、switch case（与 nil 比较除外）。Go 类型检查已拒绝；v1 照常翻译、按内容比较，v2 翻译期拒绝 |
 | `syntax.composite.array-key` | rejected | rejected | 数组字面量的键不是整数常量 |
 | `syntax.composite.implied-type` | rejected | rejected | 此处无法推定类型的省略类型复合字面量 |
 | `syntax.composite.local-struct` | rejected | rejected | 当前包结构体字面量缺少包名（未设置 Options.LocalPackageName 且无类型信息） |
@@ -511,6 +512,7 @@ type Result struct {
 | `builtin.contains` | supported | supported | 内建 contains |
 | `builtin.copy` | supported | supported | 内建 copy |
 | `builtin.endsWith` | supported | supported | 内建 endsWith |
+| `builtin.iface.nil` | supported | supported | 内建 iface.nil：静态类型为接口的值与 nil 比较，只有没有动态类型的 nil 为 true（v2 翻译产生） |
 | `builtin.imag` | supported | supported | 内建 imag |
 | `builtin.m.del` | supported | supported | 内建 m.del |
 | `builtin.m.get` | supported | supported | 内建 m.get |

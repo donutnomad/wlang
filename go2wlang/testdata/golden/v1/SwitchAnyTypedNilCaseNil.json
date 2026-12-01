@@ -1,0 +1,56 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "zero": "*int64"
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "p"
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "==": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "null",
+                "value": null
+              }
+            }
+          ]
+        },
+        "else": [
+          {
+            "return": {
+              "literal": {
+                "type": "string",
+                "value": "typed"
+              }
+            }
+          }
+        ],
+        "then": [
+          {
+            "return": {
+              "literal": {
+                "type": "string",
+                "value": "nil"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

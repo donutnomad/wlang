@@ -494,6 +494,7 @@ func init() {
 		"type.is":        typeIs,
 		"bit.not":        bitNot,
 		"num.convert":    numConvert,
+		"iface.nil":      ifaceNil,
 		"copy":           copyBuiltin,
 		"complex":        complexBuiltin,
 		"real":           realBuiltin,

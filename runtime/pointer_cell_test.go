@@ -33,7 +33,9 @@ func TestEqualValuesV2PointerCells(t *testing.T) {
 	}{
 		{"same cell", p, pAlias, true, true},
 		{"distinct cells, same content", p, q, true, false},
+		// 静态指针类型与 nil 比较；any 里的带类型 nil 与 nil 比较由 go2wlang 翻译成 iface.nil。
 		{"typed nil pointer equals null", typedNil, null, false, true},
+		{"nil pointers of different types", untypedNil, types.NewValue("*string", nil), true, false},
 		{"nil pointer equals nil pointer", untypedNil, typedNil, false, true},
 		{"nil pointer vs cell", untypedNil, p, false, false},
 		{"struct values holding the same cell", holderPP, holderPP2, true, true},
