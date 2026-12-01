@@ -155,6 +155,8 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 
 ### 5. 具名类型身份保留（`semantics.named-type-identity`）
 
+- **P3 之前必须解决（P2b 复审登记）。** 载荷里的具名基础类型与字面量比较结果与 Go 不同：`type RStatus string`，载荷字段 `Sv RStatus`、`St *RStatus`，`*in.St == RStatus("s")`、`in.Sv == RStatus("s")`、`in.Sv == "s"` 在 Go 都为 true；v1 因 `*in.St` 解引用失败整体报错，v2（P2b 之后）三者都为 false——载荷解码保留具名类型名 `RStatus`，而字面量与转换按底层类型 `string` 打标签，类型名不同即不等。Tenuto 的 DTO 常写 `Status *OrderStatus` 这类可选字段，这是 v2 进入 P3 前的阻断项。差分用例 `PayloadNamedStatusCompare`（`v1PayloadCases`，特性 `semantics.named-type-identity`，带 v2 暂定值），本项完成时它必须等于 Go。
+
 - 现状：具名基础类型与具名 slice/map 的值按底层类型打标签（`Status("a")` 的类型名是 `string`），`any` 里与底层类型相等、互相断言成立（GD-2、GD-3）。
 - 改法：
   - go2wlang：v2 下具名基础类型与具名 slice/map 的转换、字面量、零值、descriptor 引用生成带具名类型名的值（新增 `{"type.retag":[x, "pkg.Status"]}` 内建，常量折叠直接生成 `{"literal":{"type":"pkg.Status",...}}`）；descriptor 已经登记具名类型（`kind: basic` 带 underlying），不改格式。
