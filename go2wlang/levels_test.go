@@ -2,6 +2,7 @@ package go2wlang_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -12,6 +13,7 @@ import (
 	"go/types"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -20,6 +22,7 @@ import (
 	"github.com/donutnomad/wlang/capability"
 	"github.com/donutnomad/wlang/go2wlang"
 	"github.com/donutnomad/wlang/go2wlang/testdata/differential"
+	"github.com/donutnomad/wlang/wflang"
 )
 
 // 本文件按语义级别分组：v1 冻结的已知差异、翻译输出 golden、能力表与翻译器拒绝点及
@@ -461,4 +464,98 @@ func TestV1ResultGolden(t *testing.T) {
 			checkGolden(t, filepath.Join(goldenDir, tc.name+".result.json"), append(got, '\n'))
 		})
 	}
+}
+
+// v1PayloadCase 是入参经 JSON 载荷解码（registry codec）的冻结用例，对应 Tenuto
+// go-subset.md 的 GD-6、GD-7、GD-8。row 里写「Go 一致」的用例 v1 与 Go 相同。
+type v1PayloadCase struct {
+	fn      any
+	feature string
+	v1      string
+	row     string
+}
+
+const v1Payload = `{"count":3,"other":3,"ref":{"items":["a"]},"ref2":{"items":["a"]}}`
+
+var v1PayloadCases = []v1PayloadCase{
+	{fn: differential.PayloadDerefCount, feature: "semantics.pointer-cell", v1: "failure", row: "GD-7：E_TYPE ptr.deref expects pointer"},
+	{fn: differential.PayloadPointerInAnyEqualsValue, feature: "semantics.pointer-cell", v1: "false", row: "GD-8（Go 一致）"},
+	{fn: differential.PayloadPointerInAnyAssertPointer, feature: "semantics.pointer-cell", v1: "true", row: "GD-8（Go 一致）"},
+	{fn: differential.PayloadPointerInAnyAssertInt, feature: "semantics.pointer-cell", v1: "true", row: "GD-8"},
+	{fn: differential.PayloadStructsWithPointerFieldsCompare, feature: "semantics.pointer-cell", v1: "true", row: "GD-6：含指针字段的结构体按内容比较"},
+	{fn: differential.PayloadAnyStructPointersWithSliceCompare, feature: "semantics.pointer-cell", v1: "true", row: "GD-6：纯 wlang 按内容比较为 true；Tenuto 的 workflow.Equal 在这里 panic"},
+}
+
+func TestV1FrozenPayloadResults(t *testing.T) {
+	for _, level := range capability.Levels() {
+		t.Run(string(level), func(t *testing.T) {
+			for _, tc := range v1PayloadCases {
+				name := funcName(tc.fn)
+				t.Run(name, func(t *testing.T) {
+					filename := funcFile(tc.fn)
+					src, err := os.ReadFile(filename)
+					if err != nil {
+						t.Fatal(err)
+					}
+					opts := differentialOptions(name, filename)
+					opts.Lang = string(level)
+					res, err := go2wlang.TranslateFileDetailed(src, opts)
+					if err != nil {
+						t.Fatal(err)
+					}
+					native := runNativePayload(tc.fn, v1Payload)
+					got := runTranslatedPayload(t, res, v1Payload)
+					want := tc.v1
+					if capability.Effective(level, tc.feature) == capability.Supported {
+						want = native.String()
+					}
+					if got.String() != want {
+						t.Fatalf("%s at %s: got %s %s, want %s (native %s)", tc.row, level, got, got.detail, want, native)
+					}
+					if level == capability.V1 && (tc.v1 == native.String()) != strings.Contains(tc.row, "Go 一致") {
+						t.Fatalf("%s: v1 %s vs native %s disagrees with the row note", tc.row, tc.v1, native)
+					}
+				})
+			}
+		})
+	}
+}
+
+func runNativePayload(fn any, payload string) (out outcome) {
+	defer func() {
+		if r := recover(); r != nil {
+			out = outcome{failed: true, detail: fmt.Sprint(r)}
+		}
+	}()
+	in := reflect.New(reflect.TypeOf(fn).In(1))
+	if err := json.Unmarshal([]byte(payload), in.Interface()); err != nil {
+		return outcome{failed: true, detail: err.Error()}
+	}
+	result := reflect.ValueOf(fn).Call([]reflect.Value{reflect.ValueOf(context.Background()), in.Elem()})[0].Interface()
+	raw, _ := json.Marshal(result)
+	return outcome{value: normalJSON(raw)}
+}
+
+func runTranslatedPayload(t *testing.T, res *go2wlang.Result, payload string) (out outcome) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != nil {
+			out = outcome{value: fmt.Sprintf("interpreter crash: %v", r)}
+		}
+	}()
+	reg := wflang.DefaultRegistry()
+	prog, err := wflang.NewEngine(wflang.EngineOptions{Registry: reg}).CompileJSON(res.JSON)
+	if err != nil {
+		return outcome{failed: true, detail: "compile: " + err.Error()}
+	}
+	in, err := reg.DecodeJSONValue(res.Entry.Input, json.RawMessage(payload))
+	if err != nil {
+		t.Fatalf("decode payload: %v", err)
+	}
+	value, err := prog.Run(context.Background(), wflang.RunOptions{Vars: map[string]any{res.Entry.InputVar: in}})
+	if err != nil {
+		return outcome{failed: true, detail: err.Error()}
+	}
+	raw, _ := json.Marshal(value.Go())
+	return outcome{value: normalJSON(raw)}
 }
