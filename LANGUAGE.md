@@ -2396,7 +2396,7 @@ Go 配置生成器目标：
 
 - 语义版本按 `v1`, `v2` 管理。
 - 同一大版本保持执行语义稳定。
-- 语义级别：封套的 `lang` 是程序的语义级别，`wflang/v1`（缺省）或 `wflang/v2`。runtime 在 `RunProgram` 时按 `capability.LevelOf(lang)` 选择语义：`wflang/v2` 是 v2，其余（含未声明与未识别的 `lang`）是 v1。会话里不带封套的片段按会话的 `lang` 执行。每个级别的执行结果冻结，升级模块版本不改变已有级别的结果。
+- 语义级别：封套的 `lang` 是程序的语义级别，`wflang/v1`（缺省）或 `wflang/v2`。runtime 在 `RunProgram` 时按 `capability.LevelOf(lang)` 选择语义：`wflang/v2` 是 v2，其余（含未声明与未识别的 `lang`）是 v1。会话里不带封套、以及封套没写 `lang` 的片段按会话的 `lang` 执行。宿主不经 `RunProgram` 直接驱动 Executor（`Exec`、`Eval`、`InvokeClosure`）时用 `Executor.SetLevel` 指定级别，`EvalAt` 按程序的 `lang` 设置。每个级别的执行结果冻结，升级模块版本不改变已有级别的结果。
 - 能力表：`capability` 包按级别导出 go2wlang 能翻译的语法形态、runtime 能执行的类型形态与内建函数、值语义特性，每行有稳定的特性 ID（例如 `syntax.operator.bitwise`、`builtin.arr.push`、`semantics.int-type`）。v2 下状态为 `planned` 的特性按 v1 执行。表格见 `go2wlang/SUPPORT.md`「语义级别与能力表」，v2 的实施设计见 `PLAN.md`。
 - 新函数加入标准库通过 minor 版本记录。
 - 废弃语法进入 deprecation 表。
