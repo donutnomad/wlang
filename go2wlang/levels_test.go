@@ -2,6 +2,7 @@ package go2wlang_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -403,5 +404,61 @@ func TestSupportCapabilityTable(t *testing.T) {
 	}
 }
 
-// resultGoldenNames 是冻结完整 Result（JSON、Imports、Entry、Types）的 golden 文件名。
-func resultGoldenNames() map[string]bool { return map[string]bool{} }
+// resultGoldenCase 冻结一次翻译的完整 Result（JSON、Imports、Entry、Types）：带结构体入参的
+// 入口、宿主包与导入别名、PackageAliases。
+type resultGoldenCase struct {
+	name string
+	path string
+	opts go2wlang.Options
+}
+
+var levelAppFlows = filepath.Join("testdata", "levelapp", "flows")
+
+func resultGoldenCases() []resultGoldenCase {
+	flows, _ := filepath.Abs(filepath.Join(levelAppFlows, "flows.go"))
+	alias, _ := filepath.Abs(filepath.Join(levelAppFlows, "alias.go.txt"))
+	host := []string{"example.com/levelapp/svc"}
+	return []resultGoldenCase{
+		{name: "TypedFlow", path: flows, opts: go2wlang.Options{FuncName: "TypedFlow", Filename: flows, Dir: filepath.Dir(flows),
+			TranslateHelpers: true, HostPackages: host, EmbedImportMap: true}},
+		{name: "MapFlow", path: flows, opts: go2wlang.Options{FuncName: "MapFlow", Filename: flows, Dir: filepath.Dir(flows),
+			TranslateHelpers: true, HostPackages: host}},
+		{name: "AliasFlow", path: alias, opts: go2wlang.Options{FuncName: "AliasFlow", Filename: "alias.go",
+			PackageAliases: map[string]string{"ext": "example.com/missing/ext"}, EmbedImportMap: true}},
+	}
+}
+
+// resultGoldenNames 是 resultGoldenCases 的 golden 文件名。
+func resultGoldenNames() map[string]bool {
+	out := map[string]bool{}
+	for _, tc := range resultGoldenCases() {
+		out[tc.name+".result.json"] = true
+	}
+	return out
+}
+
+func TestV1ResultGolden(t *testing.T) {
+	for _, tc := range resultGoldenCases() {
+		t.Run(tc.name, func(t *testing.T) {
+			src, err := os.ReadFile(tc.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res, err := go2wlang.TranslateFileDetailed(src, tc.opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := json.MarshalIndent(struct {
+				Program  json.RawMessage
+				Imports  map[string]string
+				FuncName string
+				Entry    go2wlang.EntrySignature
+				Types    any
+			}{res.JSON, res.Imports, res.FuncName, res.Entry, res.Types}, "", "  ")
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkGolden(t, filepath.Join(goldenDir, tc.name+".result.json"), append(got, '\n'))
+		})
+	}
+}

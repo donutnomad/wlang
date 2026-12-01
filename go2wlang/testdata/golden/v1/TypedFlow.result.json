@@ -1,0 +1,409 @@
+{
+  "Program": {
+    "importMap": {
+      "contract": "example.com/levelapp/contract",
+      "pay": "example.com/levelapp/svc",
+      "strings": "strings"
+    },
+    "imports": [
+      "contract",
+      "pay",
+      "strings"
+    ],
+    "lang": "wflang/v1",
+    "program": [
+      {
+        "let": {
+          "__wlang_func_total": {
+            "fn": {
+              "do": [
+                {
+                  "return": {
+                    "*": [
+                      {
+                        "var": "amount"
+                      },
+                      {
+                        "var": "n"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "params": [
+                [
+                  "amount",
+                  "int64"
+                ],
+                [
+                  "n",
+                  "int64"
+                ]
+              ],
+              "returns": [
+                "int64"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "cond": {
+            "==": [
+              {
+                "var": "in.Status"
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "cancelled"
+                }
+              }
+            ]
+          },
+          "then": [
+            {
+              "return": {
+                "tuple": [
+                  {
+                    "struct": [
+                      "contract.Output",
+                      {}
+                    ]
+                  },
+                  {
+                    "literal": {
+                      "type": "null",
+                      "value": null
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "let": {
+          "id": {
+            "ToUpper": [
+              {
+                "pkg": "strings"
+              },
+              {
+                "var": "in.OrderID"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "let": [
+          [
+            "reservation",
+            "err"
+          ],
+          {
+            "Reserve": [
+              {
+                "pkg": "pay"
+              },
+              {
+                "var": "ctx"
+              },
+              {
+                "var": "id"
+              },
+              {
+                "call": {
+                  "args": [
+                    {
+                      "var": "in.Amount"
+                    },
+                    {
+                      "arr.len": [
+                        {
+                          "var": "in.Tags"
+                        }
+                      ]
+                    }
+                  ],
+                  "fn": {
+                    "var": "__wlang_func_total"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "if": {
+          "cond": {
+            "!=": [
+              {
+                "var": "err"
+              },
+              {
+                "literal": {
+                  "type": "null",
+                  "value": null
+                }
+              }
+            ]
+          },
+          "then": [
+            {
+              "return": {
+                "tuple": [
+                  {
+                    "struct": [
+                      "contract.Output",
+                      {}
+                    ]
+                  },
+                  {
+                    "var": "err"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "let": {
+          "client": {
+            "struct": [
+              "pay.Client",
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "let": [
+          [
+            "charged",
+            "__wlang_tmp_1"
+          ],
+          {
+            "Charge": [
+              {
+                "var": "client"
+              },
+              {
+                "var": "ctx"
+              },
+              {
+                "var": "reservation"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "set": {
+          "err": {
+            "var": "__wlang_tmp_1"
+          }
+        }
+      },
+      {
+        "if": {
+          "cond": {
+            "!=": [
+              {
+                "var": "err"
+              },
+              {
+                "literal": {
+                  "type": "null",
+                  "value": null
+                }
+              }
+            ]
+          },
+          "then": [
+            {
+              "return": {
+                "tuple": [
+                  {
+                    "struct": [
+                      "contract.Output",
+                      {}
+                    ]
+                  },
+                  {
+                    "var": "err"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "return": {
+          "tuple": [
+            {
+              "struct": [
+                "contract.Output",
+                {
+                  "Charged": {
+                    "var": "charged"
+                  },
+                  "Reservation": {
+                    "var": "reservation"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "null",
+                "value": null
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "types": {
+      "[]string": {
+        "elem": "string",
+        "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+        "id": "[]string",
+        "kind": "slice",
+        "language_name": "array\u003cstring\u003e"
+      },
+      "example.com/levelapp/contract.Input": {
+        "fields": [
+          {
+            "go_name": "OrderID",
+            "json_name": "order_id",
+            "type_id": "string"
+          },
+          {
+            "go_name": "Amount",
+            "json_name": "amount",
+            "type_id": "int64"
+          },
+          {
+            "go_name": "Tags",
+            "json_name": "tags",
+            "type_id": "[]string"
+          },
+          {
+            "go_name": "Status",
+            "json_name": "status",
+            "type_id": "example.com/levelapp/contract.Status"
+          }
+        ],
+        "fingerprint": "2954446222b904ebab90ec9a7d7775583ab838f5fb0bd0eb9f9e28b609d6ba2f",
+        "id": "example.com/levelapp/contract.Input",
+        "kind": "record",
+        "language_name": "contract.Input"
+      },
+      "example.com/levelapp/contract.Output": {
+        "fields": [
+          {
+            "go_name": "Reservation",
+            "json_name": "reservation",
+            "type_id": "string"
+          },
+          {
+            "go_name": "Charged",
+            "json_name": "charged",
+            "type_id": "boolean"
+          }
+        ],
+        "fingerprint": "139121a6337482f64331ccd71fd3c19777b89108e4a1d1c6c33a9fcf82f2ff1d",
+        "id": "example.com/levelapp/contract.Output",
+        "kind": "record",
+        "language_name": "contract.Output"
+      },
+      "example.com/levelapp/contract.Status": {
+        "fingerprint": "90267f5cb7eb78c88f5a7520ba31f010b00d78b5f979b971ba58c245651ba788",
+        "id": "example.com/levelapp/contract.Status",
+        "kind": "alias",
+        "language_name": "contract.Status",
+        "underlying": "string"
+      }
+    }
+  },
+  "Imports": {
+    "contract": "example.com/levelapp/contract",
+    "pay": "example.com/levelapp/svc",
+    "strings": "strings"
+  },
+  "FuncName": "TypedFlow",
+  "Entry": {
+    "InputVar": "in",
+    "Input": "example.com/levelapp/contract.Input",
+    "Output": "example.com/levelapp/contract.Output"
+  },
+  "Types": {
+    "[]string": {
+      "id": "[]string",
+      "language_name": "array\u003cstring\u003e",
+      "kind": "slice",
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e"
+    },
+    "example.com/levelapp/contract.Input": {
+      "id": "example.com/levelapp/contract.Input",
+      "language_name": "contract.Input",
+      "kind": "record",
+      "fields": [
+        {
+          "go_name": "OrderID",
+          "json_name": "order_id",
+          "type_id": "string"
+        },
+        {
+          "go_name": "Amount",
+          "json_name": "amount",
+          "type_id": "int64"
+        },
+        {
+          "go_name": "Tags",
+          "json_name": "tags",
+          "type_id": "[]string"
+        },
+        {
+          "go_name": "Status",
+          "json_name": "status",
+          "type_id": "example.com/levelapp/contract.Status"
+        }
+      ],
+      "fingerprint": "2954446222b904ebab90ec9a7d7775583ab838f5fb0bd0eb9f9e28b609d6ba2f"
+    },
+    "example.com/levelapp/contract.Output": {
+      "id": "example.com/levelapp/contract.Output",
+      "language_name": "contract.Output",
+      "kind": "record",
+      "fields": [
+        {
+          "go_name": "Reservation",
+          "json_name": "reservation",
+          "type_id": "string"
+        },
+        {
+          "go_name": "Charged",
+          "json_name": "charged",
+          "type_id": "boolean"
+        }
+      ],
+      "fingerprint": "139121a6337482f64331ccd71fd3c19777b89108e4a1d1c6c33a9fcf82f2ff1d"
+    },
+    "example.com/levelapp/contract.Status": {
+      "id": "example.com/levelapp/contract.Status",
+      "language_name": "contract.Status",
+      "kind": "alias",
+      "underlying": "string",
+      "fingerprint": "90267f5cb7eb78c88f5a7520ba31f010b00d78b5f979b971ba58c245651ba788"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "Program": {
+    "importMap": {
+      "ext": "example.com/missing/ext"
+    },
+    "imports": [
+      "ext"
+    ],
+    "lang": "wflang/v1",
+    "program": [
+      {
+        "return": {
+          "Lookup": [
+            {
+              "pkg": "ext"
+            },
+            {
+              "var": "ctx"
+            },
+            {
+              "var": "id"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "Imports": {
+    "ext": "example.com/missing/ext"
+  },
+  "FuncName": "AliasFlow",
+  "Entry": {
+    "InputVar": "id",
+    "Input": "",
+    "Output": ""
+  },
+  "Types": {}
+}

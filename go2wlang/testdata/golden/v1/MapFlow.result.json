@@ -1,0 +1,75 @@
+{
+  "Program": {
+    "lang": "wflang/v1",
+    "program": [
+      {
+        "let": {
+          "out": {
+            "map": {
+              "entries": [
+                [
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "approved"
+                    }
+                  },
+                  {
+                    "==": [
+                      {
+                        "map.value": [
+                          {
+                            "var": "in"
+                          },
+                          {
+                            "literal": {
+                              "type": "string",
+                              "value": "amount"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "literal": {
+                          "type": "float64",
+                          "value": "3"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "type": [
+                "string",
+                "any"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "return": {
+          "tuple": [
+            {
+              "var": "out"
+            },
+            {
+              "literal": {
+                "type": "null",
+                "value": null
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "Imports": null,
+  "FuncName": "MapFlow",
+  "Entry": {
+    "InputVar": "in",
+    "Input": "",
+    "Output": ""
+  },
+  "Types": {}
+}
