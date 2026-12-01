@@ -42,10 +42,10 @@ func (r *Registry) EncodeJSONValue(value types.Value) (json.RawMessage, error) {
 	if !ok {
 		return nil, codecError("/", "type %q has no JSON descriptor", value.TypeName())
 	}
-	if err := r.validateValueByID(id, value, "/"); err != nil {
+	if err := r.validateValueByID(id, value, "/", map[*types.Record]bool{}); err != nil {
 		return nil, err
 	}
-	carrier, err := r.encodeCarrierByID(id, value.Go(), "/")
+	carrier, err := r.encodeCarrierByID(id, value.Go(), "/", map[*types.Record]bool{})
 	if err != nil {
 		return nil, err
 	}
@@ -63,10 +63,10 @@ func (r *Registry) ValidateValue(typeName string, value types.Value, path string
 	if !ok {
 		return codecError(path, "type %q has no descriptor", typeName)
 	}
-	return r.validateValueByID(id, value, path)
+	return r.validateValueByID(id, value, path, map[*types.Record]bool{})
 }
 
-func (r *Registry) validateValueByID(id string, value types.Value, path string) error {
+func (r *Registry) validateValueByID(id string, value types.Value, path string, seen map[*types.Record]bool) error {
 	if id == types.TAny {
 		// any holds a value of every type, as in Go.
 		return nil
@@ -81,7 +81,7 @@ func (r *Registry) validateValueByID(id string, value types.Value, path string) 
 	if value.TypeName() != expected && !r.assignableToNamed(id, value.TypeName()) {
 		return codecError(path, "expected %s, got %s", expected, value.TypeName())
 	}
-	return r.validateCarrierByID(id, value.Go(), path)
+	return r.validateCarrierByID(id, value.Go(), path, seen)
 }
 
 // assignableToNamed reports whether a value of the unnamed type typeName may
@@ -92,7 +92,9 @@ func (r *Registry) assignableToNamed(id, typeName string) bool {
 	return ok && descriptor.Kind == types.TypeKindAlias && r.languageNameForTypeID(descriptor.Underlying) == typeName
 }
 
-func (r *Registry) validateCarrierByID(id string, carrier any, path string) error {
+// seen 记录已经校验过的结构体（按 *types.Record 地址）。经指针相互引用或自环的结构体只校验
+// 一次，不会无限递归（Go 允许经指针成环，栈溢出会打崩宿主进程）。
+func (r *Registry) validateCarrierByID(id string, carrier any, path string, seen map[*types.Record]bool) error {
 	if isBuiltinTypeID(id) {
 		return validateBuiltinCarrier(id, carrier, path)
 	}
@@ -102,7 +104,7 @@ func (r *Registry) validateCarrierByID(id string, carrier any, path string) erro
 	}
 	switch descriptor.Kind {
 	case types.TypeKindAlias:
-		return r.validateCarrierByID(descriptor.Underlying, carrier, path)
+		return r.validateCarrierByID(descriptor.Underlying, carrier, path, seen)
 	case types.TypeKindPointer:
 		if carrier == nil {
 			return nil
@@ -113,7 +115,7 @@ func (r *Registry) validateCarrierByID(id string, carrier any, path string) erro
 		if carrier == nil {
 			return nil
 		}
-		return r.validateCarrierByID(descriptor.Elem, carrier, path)
+		return r.validateCarrierByID(descriptor.Elem, carrier, path, seen)
 	case types.TypeKindSlice, types.TypeKindArray:
 		carrier = indirectCarrier(carrier)
 		if carrier == nil {
@@ -130,7 +132,7 @@ func (r *Registry) validateCarrierByID(id string, carrier any, path string) erro
 			return codecError(path, "validate %s: array length %d, want %d", descriptor.LanguageName, value.Len(), descriptor.Length)
 		}
 		for i := 0; i < value.Len(); i++ {
-			if err := r.validateCarrierByID(descriptor.Elem, value.Index(i).Interface(), codecIndexPath(path, i)); err != nil {
+			if err := r.validateCarrierByID(descriptor.Elem, value.Index(i).Interface(), codecIndexPath(path, i), seen); err != nil {
 				return err
 			}
 		}
@@ -153,7 +155,7 @@ func (r *Registry) validateCarrierByID(id string, carrier any, path string) erro
 			if !key.IsValid() || key.Kind() != reflect.String {
 				return codecError(path, "validate %s: map key carrier must be string", descriptor.LanguageName)
 			}
-			if err := r.validateCarrierByID(descriptor.Elem, iter.Value().Interface(), codecFieldPath(path, key.String())); err != nil {
+			if err := r.validateCarrierByID(descriptor.Elem, iter.Value().Interface(), codecFieldPath(path, key.String()), seen); err != nil {
 				return err
 			}
 		}
@@ -166,6 +168,10 @@ func (r *Registry) validateCarrierByID(id string, carrier any, path string) erro
 		if record.TypeName() != descriptor.LanguageName {
 			return codecError(path, "validate %s: record carrier has type %s", descriptor.LanguageName, record.TypeName())
 		}
+		if seen[record] {
+			return nil
+		}
+		seen[record] = true
 		fields := record.Fields()
 		known := make(map[string]types.FieldDescriptor, len(descriptor.Fields))
 		for _, field := range descriptor.Fields {
@@ -174,7 +180,7 @@ func (r *Registry) validateCarrierByID(id string, carrier any, path string) erro
 			if !present {
 				return codecError(codecFieldPath(path, field.GoName), "record field is missing")
 			}
-			if err := r.validateValueByID(field.TypeID, fieldValue, codecFieldPath(path, field.GoName)); err != nil {
+			if err := r.validateValueByID(field.TypeID, fieldValue, codecFieldPath(path, field.GoName), seen); err != nil {
 				return err
 			}
 		}
@@ -645,13 +651,15 @@ func normalizeJSONAny(value any, path string) (any, error) {
 	}
 }
 
-func (r *Registry) encodeCarrierByID(id string, carrier any, path string) (any, error) {
+// active 是正在编码的结构体（当前路径上的祖先）。结构体经指针成环时返回错误，与
+// encoding/json 对环的处理一致，而不是无限递归。
+func (r *Registry) encodeCarrierByID(id string, carrier any, path string, active map[*types.Record]bool) (any, error) {
 	if isBuiltinTypeID(id) {
 		if id == types.TError {
 			return nil, codecError(path, "error is outside JSON payload values")
 		}
 		if id == types.TAny {
-			return r.encodeAnyCarrier(carrier, path)
+			return r.encodeAnyCarrier(carrier, path, active)
 		}
 		return carrier, nil
 	}
@@ -661,7 +669,7 @@ func (r *Registry) encodeCarrierByID(id string, carrier any, path string) (any, 
 	}
 	switch descriptor.Kind {
 	case types.TypeKindAlias:
-		return r.encodeCarrierByID(descriptor.Underlying, carrier, path)
+		return r.encodeCarrierByID(descriptor.Underlying, carrier, path, active)
 	case types.TypeKindPointer:
 		if carrier == nil {
 			return nil, nil
@@ -672,7 +680,7 @@ func (r *Registry) encodeCarrierByID(id string, carrier any, path string) (any, 
 		if carrier == nil {
 			return nil, nil
 		}
-		return r.encodeCarrierByID(descriptor.Elem, carrier, path)
+		return r.encodeCarrierByID(descriptor.Elem, carrier, path, active)
 	case types.TypeKindSlice, types.TypeKindArray:
 		carrier = indirectCarrier(carrier)
 		if carrier == nil {
@@ -691,7 +699,7 @@ func (r *Registry) encodeCarrierByID(id string, carrier any, path string) (any, 
 		}
 		out := make([]any, value.Len())
 		for i := 0; i < value.Len(); i++ {
-			item, err := r.encodeCarrierByID(descriptor.Elem, value.Index(i).Interface(), codecIndexPath(path, i))
+			item, err := r.encodeCarrierByID(descriptor.Elem, value.Index(i).Interface(), codecIndexPath(path, i), active)
 			if err != nil {
 				return nil, err
 			}
@@ -721,7 +729,7 @@ func (r *Registry) encodeCarrierByID(id string, carrier any, path string) (any, 
 				return nil, codecError(path, "encode %s: map key carrier %s is not string", descriptor.LanguageName, key.Type())
 			}
 			name := key.String()
-			item, err := r.encodeCarrierByID(descriptor.Elem, iter.Value().Interface(), codecFieldPath(path, name))
+			item, err := r.encodeCarrierByID(descriptor.Elem, iter.Value().Interface(), codecFieldPath(path, name), active)
 			if err != nil {
 				return nil, err
 			}
@@ -739,6 +747,11 @@ func (r *Registry) encodeCarrierByID(id string, carrier any, path string) (any, 
 		if !ok {
 			return nil, codecError(path, "encode %s: expected record carrier, got %T", descriptor.LanguageName, carrier)
 		}
+		if active[record] {
+			return nil, codecError(path, "encode %s: encountered a cycle", descriptor.LanguageName)
+		}
+		active[record] = true
+		defer delete(active, record)
 		out := make(map[string]any, len(descriptor.Fields))
 		for _, field := range descriptor.Fields {
 			if field.JSONName == "-" {
@@ -755,7 +768,7 @@ func (r *Registry) encodeCarrierByID(id string, carrier any, path string) (any, 
 			if name == "" {
 				name = field.GoName
 			}
-			encoded, err := r.encodeCarrierByID(field.TypeID, value.Go(), codecFieldPath(path, name))
+			encoded, err := r.encodeCarrierByID(field.TypeID, value.Go(), codecFieldPath(path, name), active)
 			if err != nil {
 				return nil, err
 			}
@@ -770,21 +783,21 @@ func (r *Registry) encodeCarrierByID(id string, carrier any, path string) (any, 
 // encodeAnyCarrier encodes the dynamic value an any holds. A record carries
 // its own type name and encodes through its descriptor, wherever it sits
 // inside the arrays and maps of the value.
-func (r *Registry) encodeAnyCarrier(carrier any, path string) (any, error) {
+func (r *Registry) encodeAnyCarrier(carrier any, path string, active map[*types.Record]bool) (any, error) {
 	switch current := carrier.(type) {
 	case *types.Record:
 		id, ok := r.resolveCodecType(current.TypeName())
 		if !ok {
 			return nil, codecError(path, "record type %q has no JSON descriptor", current.TypeName())
 		}
-		return r.encodeCarrierByID(id, current, path)
+		return r.encodeCarrierByID(id, current, path, active)
 	case []any:
 		if current == nil {
 			return nil, nil
 		}
 		out := make([]any, len(current))
 		for i, item := range current {
-			encoded, err := r.encodeAnyCarrier(item, codecIndexPath(path, i))
+			encoded, err := r.encodeAnyCarrier(item, codecIndexPath(path, i), active)
 			if err != nil {
 				return nil, err
 			}
@@ -797,7 +810,7 @@ func (r *Registry) encodeAnyCarrier(carrier any, path string) (any, error) {
 		}
 		out := make(map[string]any, len(current))
 		for key, item := range current {
-			encoded, err := r.encodeAnyCarrier(item, codecFieldPath(path, key))
+			encoded, err := r.encodeAnyCarrier(item, codecFieldPath(path, key), active)
 			if err != nil {
 				return nil, err
 			}

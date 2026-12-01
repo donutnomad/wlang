@@ -188,7 +188,7 @@ P2b 审查中发现，与语义级别无关，两个级别行为相同；修复�
 - 对载荷里指向结构体的指针解引用后读字段（`v := *in.Ref; v.Items`）报 not found：`ptr.deref` 对 `*types.Record` 返回 `types.Record` 结构体值，字段读取找不到路径。
 - 复合字面量取址 `&T{...}`、元素取址 `&xs[i]` 翻译期拒绝（`syntax.address-of`）。
 - nil slice / nil map 与 nil 比较（`xs == nil`）为 false（Go 为 true）：v1 的 `equalValues` 把 nil carrier 当作 null，但翻译后的零值 slice 是带元素类型的 nil 数组值，不是 nil carrier；Tenuto 用 `workflow.IsNil` 绕开。v2 可在 `equalityV2` 里对静态 slice / map 与 nil 的比较生成专门判断（与 `iface.nil` 同法）。
-- registry 值校验对自环结构体栈溢出，打崩宿主进程（Go 的栈溢出不可 recover）：复现——载荷里 `*Node`（`type Node struct{ Next *Node }`），程序执行 `n := in.Node; n.Next = n` 之后对 `n` 做任何经 `ValidateValue` 的赋值或编码（`validateCarrierByID` 沿指针递归，没有访问标记）。建议单独立项：校验与编码按 `*types.Record` 地址记录访问集合。
+- **已修（分支 `donutnomad/v2-p2b-followup`）。** registry 值校验对自环结构体栈溢出，打崩宿主进程：校验（`validateValueByID` / `validateCarrierByID`）按 `*types.Record` 地址记录已校验的结构体，经指针成环的结构体只校验一次；编码（`encodeCarrierByID`）记录当前路径上的祖先，成环时返回 E_TYPE `encode ...: encountered a cycle`（与 `encoding/json` 一致），共享同一指针的无环结构照常编码。两个级别相同；v1 原来是进程崩溃，改为校验通过或编码返回错误，不改变任何能正常结束的程序的结果。复现与回归用例：`go2wlang` 的 `PayloadSelfLoop`（载荷 `*LoopNode`，`n.Next = n` 后赋给结构体字段）与 `registry/cycle_test.go`。
 
 ## 实施顺序与分批
 

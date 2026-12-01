@@ -606,6 +606,8 @@ type v1PayloadCase struct {
 	// v2Pending 是特性在 v2 尚未支持、但 v2 结果已与 v1 不同（受其他已完成特性影响）时的 v2 结果。
 	v2Pending string
 	row       string
+	// payload 为空时用 v1Payload。
+	payload string
 }
 
 const v1Payload = `{"count":3,"other":3,"ref":{"items":["a"]},"ref2":{"items":["a"]},"h":{"p":{"items":["a"]}},"plain":{"n":3},"sp":["x","yz"],"ri":null,"rp":null,"st":"s","sv":"s"}`
@@ -626,6 +628,7 @@ var v1PayloadCases = []v1PayloadCase{
 	{fn: differential.PayloadSlicePointerDeref, feature: "semantics.pointer-cell", v1: "failure", row: "P2b *[]T 解引用后 len、下标、range：v1 E_TYPE ptr.deref expects pointer"},
 	{fn: differential.PayloadNamedNilInAny, feature: "semantics.pointer-cell", v1: "[true,true,true]", row: "P2b 复审：具名 slice / 指针类型的 nil 放进 any"},
 	{fn: differential.PayloadNamedStatusCompare, feature: "semantics.named-type-identity", v1: "failure", v2Pending: "[false,false,false]", row: "P2d 待修：载荷里的具名基础类型（含 *Status 解引用）与字面量比较；v1 解引用失败，v2 比较为 false"},
+	{fn: differential.PayloadSelfLoop, feature: "semantics.pointer-cell", v1: `"a"`, row: "自环结构体赋值经 registry 校验（Go 一致；修复前校验无限递归、栈溢出打崩进程）", payload: `{"node":{"name":"a"}}`},
 	{fn: differential.PayloadNilPointer, feature: "semantics.pointer-cell", v1: "[false,true]", row: "P2b nil 指针（Go 一致）"},
 }
 
@@ -646,8 +649,12 @@ func TestV1FrozenPayloadResults(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					native := runNativePayload(tc.fn, v1Payload)
-					got := runTranslatedPayload(t, level, res, v1Payload)
+					payload := v1Payload
+					if tc.payload != "" {
+						payload = tc.payload
+					}
+					native := runNativePayload(tc.fn, payload)
+					got := runTranslatedPayload(t, level, res, payload)
 					want := tc.v1
 					if capability.Effective(level, tc.feature) == capability.Supported {
 						want = native.String()

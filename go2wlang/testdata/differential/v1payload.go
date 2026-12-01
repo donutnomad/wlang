@@ -125,3 +125,25 @@ func PayloadNamedNilInAny(ctx context.Context, in PayloadIn) []bool {
 func PayloadNamedStatusCompare(ctx context.Context, in PayloadIn) []bool {
 	return []bool{*in.St == RStatus("s"), in.Sv == RStatus("s"), in.Sv == "s"}
 }
+
+type LoopNode struct {
+	Name string    `json:"name"`
+	Next *LoopNode `json:"next"`
+}
+
+type LoopIn struct {
+	Node *LoopNode `json:"node"`
+}
+
+func PayloadSelfLoop(ctx context.Context, in LoopIn) string {
+	n := in.Node
+	n.Next = n
+	b := LoopBox{}
+	b.N = n
+	c := LoopBox{N: b.N.Next}
+	return c.N.Next.Next.Name
+}
+
+type LoopBox struct {
+	N *LoopNode
+}
