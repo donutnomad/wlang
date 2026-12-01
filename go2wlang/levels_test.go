@@ -229,17 +229,16 @@ func diagFeature(err error) string {
 	return ""
 }
 
-// assertRegisteredFeature requires a translation rejection to carry a feature
-// ID registered in the capability table as rejected at v1.
-func assertRegisteredFeature(t *testing.T, err error) {
+// assertRegisteredFeature requires a translation rejection at level to carry
+// a feature ID that the capability table rejects at that level.
+func assertRegisteredFeature(t *testing.T, level capability.Level, err error) {
 	t.Helper()
 	var diag *go2wlang.DiagnosticError
 	if !errors.As(err, &diag) {
 		t.Fatalf("rejection %v is not a DiagnosticError", err)
 	}
-	f, ok := capability.Lookup(diag.Feature)
-	if !ok || (f.V1 != capability.Rejected && f.V2 != capability.Rejected) {
-		t.Fatalf("rejection %v carries feature %q, not a rejected capability", err, diag.Feature)
+	if _, ok := capability.Lookup(diag.Feature); !ok || capability.Effective(level, diag.Feature) != capability.Rejected {
+		t.Fatalf("rejection %v at %s carries feature %q, not rejected at this level", err, level, diag.Feature)
 	}
 }
 

@@ -286,10 +286,7 @@ func testDifferentialAtLevel(t *testing.T, level capability.Level) {
 			if tc.reject != "" && level != capability.V1 && capability.Effective(level, v1RejectionFeature(t, src, name, filename)) == capability.Supported {
 				// v1 拒绝的特性在本级别已支持：译出则按原生比较；仍被别的规则拒绝时诊断须带登记的特性。
 				if err != nil {
-					assertRegisteredFeature(t, err)
-					if f := diagFeature(err); capability.Effective(level, f) != capability.Rejected {
-						t.Fatalf("rejection %v at %s carries %s, which is not rejected at this level", err, level, f)
-					}
+					assertRegisteredFeature(t, level, err)
 					return
 				}
 			} else if tc.reject != "" {
@@ -299,7 +296,7 @@ func testDifferentialAtLevel(t *testing.T, level capability.Level) {
 				if !strings.Contains(err.Error(), tc.reject) || !strings.Contains(err.Error(), ".go:") {
 					t.Fatalf("rejection %q must mention %q and a source position", err, tc.reject)
 				}
-				assertRegisteredFeature(t, err)
+				assertRegisteredFeature(t, level, err)
 				return
 			}
 			if err != nil {
