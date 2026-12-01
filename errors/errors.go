@@ -125,6 +125,9 @@ func (l *List) Err() error {
 	return l
 }
 
+// List 不实现 Unwrap() []error：加上后 errors.Is / errors.As 会遍历全部元素，改变现有调用的
+// 结果（目前 errors.Is 对 List 只做相等比较，errors.As 只取第一个元素），属于行为变更，暂不加。
+//
 // As allows errors.As(err, *LangError) on the first element.
 func (l *List) As(target any) bool {
 	if len(l.Errors) == 0 {

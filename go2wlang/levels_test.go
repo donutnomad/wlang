@@ -326,8 +326,7 @@ func TestRejectionPointsMatchCapabilityTable(t *testing.T) {
 		t.Fatal("builtin rejection point not found")
 	}
 	// 翻译器不支持的 Go 内建函数各有一行 syntax.builtin.<名字>。
-	handled := map[string]bool{"append": true, "cap": true, "close": true, "complex": true, "copy": true,
-		"delete": true, "imag": true, "len": true, "make": true, "new": true, "panic": true, "real": true}
+	handled := go2wlang.SupportedBuiltins
 	for _, name := range types.Universe.Names() {
 		if _, ok := types.Universe.Lookup(name).(*types.Builtin); !ok || handled[name] {
 			continue

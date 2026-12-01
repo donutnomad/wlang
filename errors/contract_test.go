@@ -2,6 +2,11 @@ package errors
 
 import (
 	"errors"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -54,5 +59,44 @@ func TestSubclassSentinelsKeepCodeAndMessage(t *testing.T) {
 	}
 	if !errors.Is(err, New(CodeType, "")) {
 		t.Fatal("code match lost")
+	}
+}
+
+// 反向检查：errors.go 里每个 Code* 常量都在 Codes() 清单里。
+func TestEveryCodeConstantIsInContract(t *testing.T) {
+	file, err := parser.ParseFile(token.NewFileSet(), "errors.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := map[string]bool{}
+	for _, c := range Codes() {
+		listed[c.Code] = true
+	}
+	found := 0
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			vs := spec.(*ast.ValueSpec)
+			for i, name := range vs.Names {
+				if !strings.HasPrefix(name.Name, "Code") || i >= len(vs.Values) {
+					continue
+				}
+				lit, ok := vs.Values[i].(*ast.BasicLit)
+				if !ok {
+					continue
+				}
+				code, _ := strconv.Unquote(lit.Value)
+				found++
+				if !listed[code] {
+					t.Errorf("%s = %q is missing from Codes()", name.Name, code)
+				}
+			}
+		}
+	}
+	if found != len(Codes()) {
+		t.Fatalf("errors.go declares %d Code* constants, Codes() lists %d", found, len(Codes()))
 	}
 }
