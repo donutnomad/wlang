@@ -123,9 +123,16 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 ### 3. 非 struct 指针的指针单元（`semantics.pointer-cell`）
 
 - **已完成（P2b）。** 实现：`runtime/pointer_cell.go` 的 `equalAt`/`equalValuesV2`（类型名以 `*` 开头的值按单元地址比较，结构体指针按共享的 `*types.Record` 地址；结构体值逐字段比较，字段里的指针按地址；带类型的 nil 指针与 nil 相等），`==`、`!=` 与 `match` 走它；`registry.DecodeJSONValueAt(level, ...)`（v2 下指向非结构体的指针解码成新的 Go 指针单元，`DecodeJSONValue` 等于 v1）。偏离设计：
-  - `valueMatchesType` 不需要改：v2 的指针单元带 `*T` 类型名，`x.(*int)` 按类型名命中，`x.(int)` 的反射回退看到的是 Go 指针，不再命中。`any` 里的指针因此在本批就与 Go 一致，不必等第 6 项。
+  - `valueMatchesType` 不需要改：v2 的指针单元带 `*T` 类型名，`x.(*int)` 按类型名命中，`x.(int)` 的反射回退看到的是 Go 指针，不再命中。`any` 变量里的指针（断言、与同类指针比较）因此在本批就与 Go 一致；`any` 与 nil 的比较见下一条；容器（`[]any`、`map[string]any`）里取出的指针丢类型名、`any` 中动态类型不可比较时 Go panic 而 v2 按内容比较，这两点属于第 6 项。
   - 额外补了 v2 下 `*基础类型` 的零值（`var p *int` 得 nil 指针）与 `map<K,*基础类型>` 的值类型（含缺失键读出 nil 指针）：v1 在这两处报 E_SYMBOL / E_TYPE（冻结），没有它们 nil 指针与 map 里的指针无法进入差分。
   - 宿主侧：v2 程序的载荷必须用 `DecodeJSONValueAt(capability.V2, ...)` 解码（Tenuto P3 按 Program 的 lang 选择）。
+  - 审查后补充（同一分支的后续提交）：
+    - 结构体值按类型名与 `Fields()` 逐字段比较（字段的类型名决定比较方式，`*X` 字段按地址），字段别名不参与比较，自环结构体不递归。
+    - 静态类型为接口的值与 nil 比较由 go2wlang 翻译成新内建 `iface.nil`：只有没有动态类型的 nil 为 true，装着带类型 nil 的接口不等于 nil；运行期两个 nil 只有类型相同或一侧无类型时相等（nil `*int` 与 nil `*string` 经 any 不相等）。无类型 nil 的判定按类型名：`null`、`any`、`error` 与其他接口名是无类型，`*`、`array<`、`map<`、`chan<`、函数类型名是带类型；P2d 保留具名类型后，具名 slice / map / 指针要按 descriptor 判断种类，届时改 `untypedNil`。
+    - 静态类型不可比较的 `==`、`!=`、switch case（与 nil 比较除外）v2 翻译期拒绝，特性 `syntax.compare.incomparable`（合法 Go 不会出现，只在类型检查有错误时到达）。
+    - 解引用 v2 下带指针类型名去掉 `*` 的类型名（`*[]string` 解引用后是 `array<string>`）。
+    - 零值接入级别：`registry.ZeroValueAt(level, ...)`，runtime 经 `registryZero` 调用；`map<K,*T>` 的零值在 v2 可用。
+    - v2 下 `*T` 类型名的值 carrier 不是 Go 指针（宿主用 v1 解码了 v2 载荷）时，比较报 E_TYPE，不静默按内容比较。
 
 - 现状：`ptr.new` 已经返回真实的 Go 指针（`reflect.New`），但 `equalValues`（`runtime/eval.go`）用 `reflect.DeepEqual`，指针按内容比较（GD-5、GD-6）；载荷里的 `*int` 字段解码后不是指针，`ptr.deref` 报 E_TYPE（GD-7）；指针放进 `any` 后被当成指向的值（GD-8）。
 - 改法：
@@ -170,6 +177,16 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 - 文件：`runtime/literals.go`、`array_ops.go`、`eval.go`、`scope.go`、`type_ops.go`（约 300 行）、`registry/codec.go`、`registry/registry.go`（约 250 行，含参数自动拆箱与 `ExportGo`）、`types`（`Unbox` 约 60 行）。wlang 测试约 250 行。合计约 860 行；Tenuto interpreter 适配另计约 300 行（P3 之前做，属于本批的完成判据）。风险最高（所有 `any` 容器路径都要覆盖，遗漏的路径会把装箱值漏给宿主）。
 - 依赖：第 4、5 项（装箱保留的类型名要先能区分 `int`/`int64` 与具名类型）、第 3 项（`any` 里的指针）。
 - 防漏：在 registry 宿主调用入口加 v2 下的断言（拆箱后参数里仍出现 `types.Value` carrier 时报 E_TYPE 带路径），配合 Tenuto 语料库的 v2 三路径跑一遍。
+
+## 已知问题（v1、v2 相同，未排期）
+
+P2b 审查中发现，与语义级别无关，两个级别行为相同；修复前在这里登记：
+
+- `&local` 作为调用实参之外的值、`new(T)`（T 是本包结构体以外、翻译器接受的形态）在运行期报 `out is only valid as a call argument`：翻译器把取址统一生成 `out` 节点，只在调用实参位置有效。
+- 对载荷里指向结构体的指针解引用后读字段（`v := *in.Ref; v.Items`）报 not found：`ptr.deref` 对 `*types.Record` 返回 `types.Record` 结构体值，字段读取找不到路径。
+- 复合字面量取址 `&T{...}`、元素取址 `&xs[i]` 翻译期拒绝（`syntax.address-of`）。
+- nil slice / nil map 与 nil 比较（`xs == nil`）为 false（Go 为 true）：v1 的 `equalValues` 把 nil carrier 当作 null，但翻译后的零值 slice 是带元素类型的 nil 数组值，不是 nil carrier；Tenuto 用 `workflow.IsNil` 绕开。v2 可在 `equalityV2` 里对静态 slice / map 与 nil 的比较生成专门判断（与 `iface.nil` 同法）。
+- registry 值校验对自环结构体栈溢出，打崩宿主进程（Go 的栈溢出不可 recover）：复现——载荷里 `*Node`（`type Node struct{ Next *Node }`），程序执行 `n := in.Node; n.Next = n` 之后对 `n` 做任何经 `ValidateValue` 的赋值或编码（`validateCarrierByID` 沿指针递归，没有访问标记）。建议单独立项：校验与编码按 `*types.Record` 地址记录访问集合。
 
 ## 实施顺序与分批
 
