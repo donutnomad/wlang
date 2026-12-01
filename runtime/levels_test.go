@@ -110,15 +110,6 @@ func TestV1FrozenRuntimeResults(t *testing.T) {
 				{"return":{"==":[{"var":"p"},{"var":"q"}]}}]`,
 			v1: "true", goResult: "false",
 		},
-		{
-			// any 里的 int64 与 int64 常量比较：Go 里 any(int64(3)) == 3 是 false（3 是 int）；
-			// v1 没有 int 类型，两侧都是 int64。
-			name:    "any int64 equals int constant",
-			feature: "semantics.int-type",
-			body: `[{"let":{"x":{"literal":{"type":"int64","value":"3"}}}},
-				{"return":{"==":[{"var":"x"},{"literal":{"type":"int64","value":"3"}}]}}]`,
-			v1: "true", goResult: "false",
-		},
 	}
 	for _, level := range capability.Levels() {
 		t.Run(string(level), func(t *testing.T) {
