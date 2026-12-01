@@ -1,7 +1,11 @@
 package runtime
 
 import (
+	"errors"
+	"strings"
 	"testing"
+
+	werr "github.com/donutnomad/wlang/errors"
 
 	"github.com/donutnomad/wlang/capability"
 	"github.com/donutnomad/wlang/types"
@@ -45,10 +49,10 @@ func TestEqualValuesV2PointerCells(t *testing.T) {
 		{"struct pointers to equal records", ptrA, ptrB, true, false},
 	}
 	for _, tc := range cases {
-		if got := equalAt(capability.V1, tc.a, tc.b); got != tc.v1 {
+		if got, _ := equalAt(capability.V1, tc.a, tc.b); got != tc.v1 {
 			t.Errorf("%s: v1 = %v, want %v", tc.name, got, tc.v1)
 		}
-		if got := equalAt(capability.V2, tc.a, tc.b); got != tc.v2 {
+		if got, _ := equalAt(capability.V2, tc.a, tc.b); got != tc.v2 {
 			t.Errorf("%s: v2 = %v, want %v", tc.name, got, tc.v2)
 		}
 	}
@@ -76,19 +80,19 @@ func TestEqualValuesV2RecordFields(t *testing.T) {
 	holder := func(p types.Value) types.Value {
 		return types.NewRecord("p.Holder", map[string]types.Value{"P": types.NewValue("*p.Bag", p.Go())})
 	}
-	if equalAt(capability.V2, holder(b1), holder(b2)) {
+	if mustEqualAt(t, capability.V2, holder(b1), holder(b2)) {
 		t.Fatal("v2: holders of distinct struct pointers are equal")
 	}
-	if !equalAt(capability.V2, holder(b1), holder(b1)) {
+	if !mustEqualAt(t, capability.V2, holder(b1), holder(b1)) {
 		t.Fatal("v2: holders of one struct pointer differ")
 	}
-	if !equalAt(capability.V1, holder(b1), holder(b2)) {
+	if !mustEqualAt(t, capability.V1, holder(b1), holder(b2)) {
 		t.Fatal("v1 frozen result changed")
 	}
 
 	plain := types.NewRecord("p.Plain", map[string]types.Value{"N": types.NewValue(types.TInt64, int64(3))})
 	aliased := types.NewRecordWithAliases("p.Plain", map[string]types.Value{"N": types.NewValue(types.TInt64, int64(3))}, map[string]string{"n": "N"})
-	if !equalAt(capability.V2, plain, aliased) {
+	if !mustEqualAt(t, capability.V2, plain, aliased) {
 		t.Fatal("v2: field aliases take part in comparison")
 	}
 
@@ -99,10 +103,40 @@ func TestEqualValuesV2RecordFields(t *testing.T) {
 		return node
 	}
 	l1, l2 := loop(), loop()
-	if equalAt(capability.V2, l1, l2) {
+	if mustEqualAt(t, capability.V2, l1, l2) {
 		t.Fatal("v2: distinct self-referencing records are equal")
 	}
-	if !equalAt(capability.V2, l1, l1) {
+	if !mustEqualAt(t, capability.V2, l1, l1) {
 		t.Fatal("v2: a self-referencing record differs from itself")
+	}
+}
+
+func mustEqualAt(t *testing.T, level capability.Level, a, b types.Value) bool {
+	t.Helper()
+	eq, err := equalAt(level, a, b)
+	if err != nil {
+		t.Fatalf("equalAt: %v", err)
+	}
+	return eq
+}
+
+// v2 下指针类型名的值 carrier 不是 Go 指针（宿主用 v1 解码了 v2 载荷）时报 E_TYPE，
+// 不静默按内容比较；v1 照旧按内容比较。
+func TestV2NonCellPointerIsAnError(t *testing.T) {
+	a := types.NewValue("*int64", int64(3))
+	b := types.NewValue("*int64", int64(3))
+	if eq, err := equalAt(capability.V1, a, b); err != nil || !eq {
+		t.Fatalf("v1 = %v, %v", eq, err)
+	}
+	_, err := equalAt(capability.V2, a, b)
+	var le *werr.LangError
+	if !errors.As(err, &le) || le.Code != werr.CodeType || !strings.Contains(le.Message, "DecodeJSONValueAt") {
+		t.Fatalf("v2 err = %v", err)
+	}
+	holder := func(v types.Value) types.Value {
+		return types.NewRecord("p.Holder", map[string]types.Value{"P": v})
+	}
+	if _, err := equalAt(capability.V2, holder(a), holder(b)); err == nil {
+		t.Fatal("v2: non-cell pointer inside a struct compared silently")
 	}
 }

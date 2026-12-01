@@ -14,12 +14,29 @@ import (
 // 本文件是 wflang/v2 的指针单元语义（semantics.pointer-cell）：指针按地址比较。
 // v1 的比较（equalValues，reflect.DeepEqual 按内容）保持原样。
 
-// equalAt 按语义级别比较两个值。
-func equalAt(level capability.Level, a, b types.Value) bool {
+// equalAt 按语义级别比较两个值。v2 下遇到不是指针单元的指针 carrier（宿主用 v1 的
+// DecodeJSONValue 解码了 v2 程序的载荷）返回 E_TYPE，不静默退回按内容比较。
+func equalAt(level capability.Level, a, b types.Value) (eq bool, err error) {
 	if level != capability.V2 {
-		return equalValues(a, b)
+		return equalValues(a, b), nil
 	}
-	return equalValuesV2(a, b)
+	defer func() {
+		if r := recover(); r != nil {
+			bad, ok := r.(nonCellPointer)
+			if !ok {
+				panic(r)
+			}
+			eq, err = false, werr.Newf(werr.CodeType,
+				"pointer value of type %s carries %T, not a pointer cell; decode wflang/v2 payloads with registry.DecodeJSONValueAt", bad.typeName, bad.carrier)
+		}
+	}()
+	return equalValuesV2(a, b), nil
+}
+
+// nonCellPointer 在 equalValuesV2 的递归里报告非单元的指针 carrier，由 equalAt 转成错误。
+type nonCellPointer struct {
+	typeName string
+	carrier  any
 }
 
 // equalValuesV2 与 equalValues 的差别：
@@ -42,7 +59,7 @@ func equalValuesV2(a, b types.Value) bool {
 		return a.Go().(*big.Rat).Cmp(b.Go().(*big.Rat)) == 0
 	}
 	if isPointerTypeName(a.TypeName()) {
-		return sameCell(a.Go(), b.Go())
+		return sameCell(a.TypeName(), a.Go(), b.Go())
 	}
 	return deepEqualV2(reflect.ValueOf(a.Go()), reflect.ValueOf(b.Go()))
 }
@@ -84,15 +101,16 @@ func nilPointerLike(v types.Value) bool {
 	return rv.Kind() == reflect.Pointer && rv.IsNil()
 }
 
-// sameCell 比较两个指针 carrier 的地址。
-func sameCell(a, b any) bool {
+// sameCell 比较两个指针 carrier 的地址；carrier 不是 Go 指针时报告 nonCellPointer。
+func sameCell(typeName string, a, b any) bool {
 	ra, rb := reflect.ValueOf(a), reflect.ValueOf(b)
 	if !ra.IsValid() || !rb.IsValid() {
 		return ra.IsValid() == rb.IsValid()
 	}
-	if ra.Kind() != reflect.Pointer || rb.Kind() != reflect.Pointer {
-		// 不是 Go 指针的 carrier（v1 形态的解引用值）退回按内容比较。
-		return reflect.DeepEqual(a, b)
+	for _, v := range []reflect.Value{ra, rb} {
+		if v.Kind() != reflect.Pointer {
+			panic(nonCellPointer{typeName: typeName, carrier: v.Interface()})
+		}
 	}
 	return ra.Type() == rb.Type() && ra.Pointer() == rb.Pointer()
 }
