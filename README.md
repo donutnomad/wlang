@@ -10,6 +10,8 @@ go get github.com/donutnomad/wlang
 
 The language envelope is versioned as `wflang/v1`. The public Go package is `github.com/donutnomad/wlang/wflang`.
 
+The envelope `lang` is also the program's semantic level: `wflang/v1` (default, frozen) or `wflang/v2`. The `capability` package exports the per-level capability table (translatable Go forms, runtime types and builtins, value-semantics features) with stable feature IDs; see [go2wlang/SUPPORT.md](go2wlang/SUPPORT.md) and the v2 plan in [PLAN.md](PLAN.md).
+
 ## Why wlang
 
 wlang is useful when business logic needs to be stored, audited, generated, migrated, or edited outside the main Go binary while still running inside a Go-controlled security boundary.

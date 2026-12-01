@@ -2159,6 +2159,22 @@ type LangError struct {
 | `E_PANIC` | Go panic 或 wflang `panic` 操作符触发 | Execute |
 | `E_ROUTINE` | `routine` 启动或后台执行失败 | Execute |
 
+稳定的错误码契约在 `errors.Codes()`：每个错误码有一个分类（`errors.ClassOf`），宿主按分类处理失败，错误码字符串与分类不再改变，新增错误码只追加。
+
+| 分类 | 错误码 | 含义 |
+|------|--------|------|
+| `static` | `E_JSON_DECODE` `E_AST_SHAPE` `E_OPERATOR_NOT_FOUND` `E_AMBIGUOUS_OVERLOAD` `E_INVALID_CONTROL_FLOW` | 解析、编译、静态检查期，程序没有开始执行 |
+| `go-panic` | `E_RUNTIME` `E_PANIC` `E_NIL_RECEIVER` | 对应 Go 运行时 panic：越界、写 nil map、整数除以零、显式 `panic`、nil 接收者、宿主 panic（`E_RUNTIME` 也包括 context 取消） |
+| `program-defect` | `E_TYPE` `E_READONLY_VAR` `E_SYMBOL` | 程序违反自身类型系统或绑定规则；经过 Go 类型检查的翻译产物出现时来源是翻译或解释器缺陷（运行期 `E_SYMBOL` 也来自经 nil 指针取字段） |
+| `budget` | `E_BUDGET` | 执行预算或值大小上限 |
+| `host` | `E_CAPABILITY` `E_HOST` | 宿主侧拒绝 |
+| `session` | `E_LANG_VERSION_CONFLICT` `E_YIELD_TOKEN_MISMATCH` `E_ROUTINE` | 会话与协程协议 |
+
+`E_TYPE` 有两个可区分的子类，错误码与消息不变，`Cause` 是哨兵错误，用 `errors.Is` 判断：
+
+- `errors.ErrPayloadDecode`：JSON 载荷按声明类型解码失败（registry codec 的 `decode ...`、`empty JSON payload ...`），属于数据错误。
+- `errors.ErrTypeAssertion`：非 comma-ok 类型断言 `type.assert` 失败，对应 Go 的 panic。
+
 ### 9.4 错误定位
 
 错误定位目标：
@@ -2380,6 +2396,8 @@ Go 配置生成器目标：
 
 - 语义版本按 `v1`, `v2` 管理。
 - 同一大版本保持执行语义稳定。
+- 语义级别：封套的 `lang` 是程序的语义级别，`wflang/v1`（缺省）或 `wflang/v2`。runtime 在 `RunProgram` 时按 `capability.LevelOf(lang)` 选择语义：`wflang/v2` 是 v2，其余（含未声明与未识别的 `lang`）是 v1。会话里不带封套的片段按会话的 `lang` 执行。每个级别的执行结果冻结，升级模块版本不改变已有级别的结果。
+- 能力表：`capability` 包按级别导出 go2wlang 能翻译的语法形态、runtime 能执行的类型形态与内建函数、值语义特性，每行有稳定的特性 ID（例如 `syntax.operator.bitwise`、`builtin.arr.push`、`semantics.int-type`）。v2 下状态为 `planned` 的特性按 v1 执行。表格见 `go2wlang/SUPPORT.md`「语义级别与能力表」，v2 的实施设计见 `PLAN.md`。
 - 新函数加入标准库通过 minor 版本记录。
 - 废弃语法进入 deprecation 表。
 - 编译器提供迁移器，将旧语法 normalize 到当前 AST。
