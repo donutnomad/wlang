@@ -540,6 +540,10 @@ func (p *Program) EvalAt(ctx context.Context, path string, opts RunOptions) (Val
 	}
 	ctx = registry.WithCapabilities(ctx, p.engine.opts.Capabilities)
 	exec := runtime.NewExecutor(ctx, scope, reg, availablePkgNames(reg), p.engine.opts.Budget)
+	exec.SetLevel(p.Level())
+	if executorHook != nil {
+		defer executorHook(exec)
+	}
 	return exec.Eval(target)
 }
 

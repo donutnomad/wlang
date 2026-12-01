@@ -75,3 +75,20 @@ func TestSessionFragmentsUseSessionLevel(t *testing.T) {
 		t.Fatalf("v1 session levels %v", levels)
 	}
 }
+
+// EvalAt 不经 RunProgram，按程序的 lang 设置级别。
+func TestEvalAtUsesProgramLevel(t *testing.T) {
+	var got capability.Level
+	defer wflang.SetExecutorHookForTest(func(e *runtime.Executor) { got = e.Level() })()
+	eng := wflang.NewEngine(wflang.EngineOptions{Registry: wflang.DefaultRegistry()})
+	prog, err := eng.CompileJSON([]byte(`{"lang":"wflang/v2","program":[{"return":{"literal":{"type":"int64","value":"1"}}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := prog.EvalAt(context.Background(), "/program/0/return/literal", wflang.RunOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if got != capability.V2 {
+		t.Fatalf("EvalAt level %s, want v2", got)
+	}
+}

@@ -247,6 +247,10 @@ func (e *Executor) Level() capability.Level {
 	return e.level
 }
 
+// SetLevel 设置语义级别，供不经 RunProgram 的入口（宿主直接 Exec、Eval、InvokeClosure）
+// 指定级别。RunProgram 仍以程序的 lang 为准，覆盖这里的设置。
+func (e *Executor) SetLevel(level capability.Level) { e.level = level }
+
 // RoutineID returns the routine instance ID this Executor runs (0 = main line).
 func (e *Executor) RoutineID() uint64 { return e.routineID }
 

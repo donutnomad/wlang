@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/donutnomad/wlang/ast"
 	"github.com/donutnomad/wlang/capability"
 	"github.com/donutnomad/wlang/compiler"
 	werr "github.com/donutnomad/wlang/errors"
@@ -167,5 +168,27 @@ func TestTypeAssertionFailureIsErrTypeAssertion(t *testing.T) {
 	}
 	if errors.Is(err, werr.ErrTypeAssertion) || errors.Is(err, werr.ErrPayloadDecode) {
 		t.Fatalf("err = %v carries a subclass", err)
+	}
+}
+
+// 不经 RunProgram 的入口用 SetLevel 指定级别；RunProgram 仍以程序的 lang 为准。
+func TestSetLevelForDirectEntryPoints(t *testing.T) {
+	exec := NewExecutor(context.Background(), NewScope(), nil, nil, Budget{})
+	exec.SetLevel(capability.V2)
+	prog, err := compiler.ParseProgram([]byte(`[{"return":{"literal":{"type":"int64","value":"1"}}}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := exec.Eval(prog.Body[0].(*ast.Return).Expr); err != nil {
+		t.Fatal(err)
+	}
+	if exec.Level() != capability.V2 {
+		t.Fatalf("level after Eval = %s, want v2", exec.Level())
+	}
+	if _, err := exec.RunProgram(prog); err != nil {
+		t.Fatal(err)
+	}
+	if exec.Level() != capability.V1 {
+		t.Fatalf("RunProgram of a v1 program left level %s", exec.Level())
 	}
 }
