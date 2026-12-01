@@ -133,6 +133,10 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
     - 解引用 v2 下带指针类型名去掉 `*` 的类型名（`*[]string` 解引用后是 `array<string>`）。
     - 零值接入级别：`registry.ZeroValueAt(level, ...)`，runtime 经 `registryZero` 调用；`map<K,*T>` 的零值在 v2 可用。
     - v2 下 `*T` 类型名的值 carrier 不是 Go 指针（宿主用 v1 解码了 v2 载荷）时，比较报 E_TYPE，不静默按内容比较。
+  - 复审后补充（分支 `donutnomad/v2-p2b-followup`）：
+    - 一侧静态类型为接口、两侧都不是 nil 字面量的比较翻译成新内建 `iface.eq`：无类型 nil 只等于无类型 nil（`var p *int; any(p) == any(nil)` 为 false）。
+    - `iface.nil`、`iface.eq` 经注册表 descriptor 识别具名的 slice、map、指针类型（`type Items []string` 的 nil 放进 any 是带类型的 nil）。
+    - `match` 的比较错误带 case 的路径；拒绝特性按翻译级别核对（`capability.Effective(level, f) == rejected`）。
 
 - 现状：`ptr.new` 已经返回真实的 Go 指针（`reflect.New`），但 `equalValues`（`runtime/eval.go`）用 `reflect.DeepEqual`，指针按内容比较（GD-5、GD-6）；载荷里的 `*int` 字段解码后不是指针，`ptr.deref` 报 E_TYPE（GD-7）；指针放进 `any` 后被当成指向的值（GD-8）。
 - 改法：
