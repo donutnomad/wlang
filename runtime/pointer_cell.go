@@ -1,0 +1,178 @@
+package runtime
+
+import (
+	"math/big"
+	"reflect"
+	"strings"
+
+	"github.com/donutnomad/wlang/capability"
+	"github.com/donutnomad/wlang/types"
+)
+
+// 本文件是 wflang/v2 的指针单元语义（semantics.pointer-cell）：指针按地址比较。
+// v1 的比较（equalValues，reflect.DeepEqual 按内容）保持原样。
+
+// equalAt 按语义级别比较两个值。
+func equalAt(level capability.Level, a, b types.Value) bool {
+	if level != capability.V2 {
+		return equalValues(a, b)
+	}
+	return equalValuesV2(a, b)
+}
+
+// equalValuesV2 与 equalValues 的差别：
+//   - 类型名以 "*" 开头的值是指针：按单元身份比较（carrier 的地址；指向结构体的指针的
+//     carrier 是共享的 *types.Record，同样按地址）；nil 指针（含带类型的 nil）与 nil 相等。
+//   - 其余值逐层比较，遇到类型名以 "*" 开头的字段或元素同样按地址比较。
+func equalValuesV2(a, b types.Value) bool {
+	if nilPointerLike(a) && nilPointerLike(b) {
+		return true
+	}
+	if a.TypeName() != b.TypeName() {
+		return false
+	}
+	switch a.TypeName() {
+	case types.TBigInt:
+		return a.Go().(*big.Int).Cmp(b.Go().(*big.Int)) == 0
+	case types.TBigDecimal:
+		return a.Go().(*big.Rat).Cmp(b.Go().(*big.Rat)) == 0
+	}
+	if isPointerTypeName(a.TypeName()) {
+		return sameCell(a.Go(), b.Go())
+	}
+	return deepEqualV2(reflect.ValueOf(a.Go()), reflect.ValueOf(b.Go()))
+}
+
+func isPointerTypeName(name string) bool { return strings.HasPrefix(name, "*") }
+
+// nilPointerLike 是 null、nil carrier 与带类型的 nil 指针。
+func nilPointerLike(v types.Value) bool {
+	if nullLike(v) {
+		return true
+	}
+	rv := reflect.ValueOf(v.Go())
+	return rv.Kind() == reflect.Pointer && rv.IsNil()
+}
+
+// sameCell 比较两个指针 carrier 的地址。
+func sameCell(a, b any) bool {
+	ra, rb := reflect.ValueOf(a), reflect.ValueOf(b)
+	if !ra.IsValid() || !rb.IsValid() {
+		return ra.IsValid() == rb.IsValid()
+	}
+	if ra.Kind() != reflect.Pointer || rb.Kind() != reflect.Pointer {
+		// 不是 Go 指针的 carrier（v1 形态的解引用值）退回按内容比较。
+		return reflect.DeepEqual(a, b)
+	}
+	return ra.Type() == rb.Type() && ra.Pointer() == rb.Pointer()
+}
+
+var valueType = reflect.TypeOf(types.Value{})
+
+var recordPtrType = reflect.TypeOf((*types.Record)(nil))
+
+// deepEqualV2 与 reflect.DeepEqual 相同，只是：types.Value 按 equalValuesV2 比较（指针类型名
+// 按地址）；*types.Record 是结构体值的 carrier，按内容比较；其余 Go 指针按地址比较。
+// 只用 Kind 访问器读取叶子值，不调用 Interface，未导出字段也能比较。
+func deepEqualV2(a, b reflect.Value) bool {
+	if !a.IsValid() || !b.IsValid() {
+		return a.IsValid() == b.IsValid()
+	}
+	if a.Type() != b.Type() {
+		return false
+	}
+	if a.Type() == valueType && a.CanInterface() && b.CanInterface() {
+		return equalValuesV2(a.Interface().(types.Value), b.Interface().(types.Value))
+	}
+	switch a.Kind() {
+	case reflect.Bool:
+		return a.Bool() == b.Bool()
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return a.Int() == b.Int()
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return a.Uint() == b.Uint()
+	case reflect.Float32, reflect.Float64:
+		return a.Float() == b.Float()
+	case reflect.Complex64, reflect.Complex128:
+		return a.Complex() == b.Complex()
+	case reflect.String:
+		return a.String() == b.String()
+	case reflect.Pointer:
+		if a.Type() == recordPtrType {
+			if a.IsNil() || b.IsNil() {
+				return a.IsNil() == b.IsNil()
+			}
+			return a.Pointer() == b.Pointer() || deepEqualV2(a.Elem(), b.Elem())
+		}
+		return a.Pointer() == b.Pointer()
+	case reflect.Interface:
+		if a.IsNil() || b.IsNil() {
+			return a.IsNil() == b.IsNil()
+		}
+		return deepEqualV2(a.Elem(), b.Elem())
+	case reflect.Struct:
+		for i := 0; i < a.NumField(); i++ {
+			if !deepEqualV2(a.Field(i), b.Field(i)) {
+				return false
+			}
+		}
+		return true
+	case reflect.Array:
+		for i := 0; i < a.Len(); i++ {
+			if !deepEqualV2(a.Index(i), b.Index(i)) {
+				return false
+			}
+		}
+		return true
+	case reflect.Slice:
+		if a.IsNil() != b.IsNil() || a.Len() != b.Len() {
+			return false
+		}
+		for i := 0; i < a.Len(); i++ {
+			if !deepEqualV2(a.Index(i), b.Index(i)) {
+				return false
+			}
+		}
+		return true
+	case reflect.Map:
+		if a.IsNil() != b.IsNil() || a.Len() != b.Len() {
+			return false
+		}
+		iter := a.MapRange()
+		for iter.Next() {
+			bv := b.MapIndex(iter.Key())
+			if !bv.IsValid() || !deepEqualV2(iter.Value(), bv) {
+				return false
+			}
+		}
+		return true
+	case reflect.Func:
+		return a.IsNil() && b.IsNil()
+	case reflect.Chan, reflect.UnsafePointer:
+		return a.Pointer() == b.Pointer()
+	}
+	return false
+}
+
+// nilPointerZero 是 v2 下指向基础类型的指针（"*int64" 等）的零值：nil 指针。
+func nilPointerZero(level capability.Level, typeName string) (types.Value, bool) {
+	if level != capability.V2 || !isPointerTypeName(typeName) {
+		return types.Value{}, false
+	}
+	if _, err := goTypeForName(typeName[1:]); err != nil || typeName[1:] == types.TAny {
+		return types.Value{}, false
+	}
+	return types.NewValue(typeName, nil), true
+}
+
+// pointerReflectType 是 v2 下 "*基础类型" 的 Go 类型，用于 map 等容器的值类型。
+func pointerReflectType(level capability.Level, typeName string) (reflect.Type, bool) {
+	if level != capability.V2 || !isPointerTypeName(typeName) || typeName[1:] == types.TAny {
+		return nil, false
+	}
+	elem, err := goTypeForName(typeName[1:])
+	if err != nil {
+		return nil, false
+	}
+	return reflect.PointerTo(elem), true
+}

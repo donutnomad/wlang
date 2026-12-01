@@ -128,6 +128,9 @@ func (e *Executor) evalMethodValue(m *ast.MethodValue) (types.Value, error) {
 }
 
 func (e *Executor) evalZero(z *ast.Zero) (types.Value, error) {
+	if v, ok := nilPointerZero(e.Level(), z.TypeName); ok {
+		return v, nil
+	}
 	if e.registry == nil {
 		return zeroPrimitive(z.TypeName, z.Path())
 	}
@@ -198,7 +201,7 @@ func (e *Executor) evalMatch(m *ast.Match) (types.Value, error) {
 		if err != nil {
 			return types.Value{}, err
 		}
-		if equalValues(v, w) {
+		if equalAt(e.Level(), v, w) {
 			return e.evalBlock(c.Do)
 		}
 	}
@@ -1046,7 +1049,7 @@ func equalityOp(want bool) opHandler {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"equality expects 2 args").WithPath(c.Path())
 		}
-		eq := equalValues(vals[0], vals[1])
+		eq := equalAt(e.Level(), vals[0], vals[1])
 		return types.NewValue(types.TBoolean, eq == want), nil
 	}
 }

@@ -116,6 +116,9 @@ func (e *Executor) evalMapLit(x *ast.MapLit) (types.Value, error) {
 			WithPath(x.Path())
 	}
 	vt, err := goTypeForName(x.ValType)
+	if pt, ok := pointerReflectType(e.Level(), x.ValType); ok {
+		vt, err = pt, nil
+	}
 	if err != nil {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"map<%s,%s>: bad value type: %v", x.KeyType, x.ValType, err).
@@ -369,6 +372,9 @@ func mapZero(e *Executor, rv reflect.Value, valType, path string) (types.Value, 
 	carrierZero := types.NewValue(valType, reflect.Zero(rv.Type().Elem()).Interface())
 	if rv.Type().Elem().Kind() != reflect.Interface || valType == types.TAny {
 		return carrierZero, nil
+	}
+	if v, ok := nilPointerZero(e.Level(), valType); ok {
+		return v, nil
 	}
 	var zero types.Value
 	var err error

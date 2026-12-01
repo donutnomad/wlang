@@ -72,6 +72,17 @@ var v1KnownCases = []v1KnownCase{
 	{fn: differential.KnownAnyScalarPointerAssertPointer, feature: "semantics.pointer-cell", v1: "true", row: "GD-8（Go 一致；容器与载荷路径见 Tenuto 台账）"},
 	{fn: differential.KnownAnyScalarPointerEqualsZero, feature: "semantics.pointer-cell", v1: "false", row: "GD-8（Go 一致）"},
 	{fn: differential.KnownAnyScalarPointerAssertInt, feature: "semantics.pointer-cell", v1: "false", row: "GD-8（Go 一致）"},
+	// P2b：指针身份（v2pointer.go）。
+	{fn: differential.PointerNewDistinct, feature: "semantics.pointer-cell", v1: "true", row: "P2b"},
+	{fn: differential.PointerAliasSame, feature: "semantics.pointer-cell", v1: "true", row: "P2b（Go 一致）"},
+	{fn: differential.PointerAliasNotEqualOther, feature: "semantics.pointer-cell", v1: "[true,true,false]", row: "P2b"},
+	{fn: differential.PointerNilCompare, feature: "semantics.pointer-cell", v1: "failure", row: "P2b：v1 没有 *int64 的零值（E_SYMBOL）"},
+	{fn: differential.PointerNilBothEqual, feature: "semantics.pointer-cell", v1: "failure", row: "P2b：同上"},
+	{fn: differential.PointerInAnyCompare, feature: "semantics.pointer-cell", v1: "[true,true]", row: "P2b"},
+	{fn: differential.PointerInSlice, feature: "semantics.pointer-cell", v1: "[true,true]", row: "P2b"},
+	{fn: differential.PointerInMap, feature: "semantics.pointer-cell", v1: "failure", row: "P2b：v1 不支持 map<string,*int64>（E_TYPE）"},
+	{fn: differential.PointerStructFields, feature: "semantics.pointer-cell", v1: "[true,true,true]", row: "P2b"},
+	{fn: differential.PointerDerefZero, feature: "semantics.pointer-cell", v1: "[0,0]", row: "P2b（Go 一致）"},
 	{fn: differential.KnownBareBlockShadow, feature: "semantics.block-scope", v1: "2", row: "lower_typed.go 裸块 if true 包裹"},
 	{fn: differential.KnownBareBlockClosureCapture, feature: "semantics.block-scope", v1: "10", row: "裸块（Go 一致）"},
 	{fn: differential.KnownArrayAssignShares, feature: "semantics.array-copy", v1: "9", row: "go-subset 定长数组生成期拒绝"},
@@ -597,6 +608,11 @@ var v1PayloadCases = []v1PayloadCase{
 	{fn: differential.PayloadPointerInAnyAssertInt, feature: "semantics.pointer-cell", v1: "true", row: "GD-8"},
 	{fn: differential.PayloadStructsWithPointerFieldsCompare, feature: "semantics.pointer-cell", v1: "true", row: "GD-6：含指针字段的结构体按内容比较"},
 	{fn: differential.PayloadAnyStructPointersWithSliceCompare, feature: "semantics.pointer-cell", v1: "true", row: "GD-6：纯 wlang 按内容比较为 true；Tenuto 的 workflow.Equal 在这里 panic"},
+	// P2b：载荷里的指针单元。
+	{fn: differential.PayloadStructPointerAliasWrite, feature: "semantics.pointer-cell", v1: `["b"]`, row: "P2b 结构体指针别名写入（Go 一致）"},
+	{fn: differential.PayloadStructPointersCompare, feature: "semantics.pointer-cell", v1: "[true,true]", row: "P2b 结构体指针按内容比较"},
+	{fn: differential.PayloadScalarPointersCompare, feature: "semantics.pointer-cell", v1: "failure", row: "P2b 基础类型指针：v1 解引用失败"},
+	{fn: differential.PayloadNilPointer, feature: "semantics.pointer-cell", v1: "[false,true]", row: "P2b nil 指针（Go 一致）"},
 }
 
 func TestV1FrozenPayloadResults(t *testing.T) {
@@ -617,7 +633,7 @@ func TestV1FrozenPayloadResults(t *testing.T) {
 						t.Fatal(err)
 					}
 					native := runNativePayload(tc.fn, v1Payload)
-					got := runTranslatedPayload(t, res, v1Payload)
+					got := runTranslatedPayload(t, level, res, v1Payload)
 					want := tc.v1
 					if capability.Effective(level, tc.feature) == capability.Supported {
 						want = native.String()
@@ -649,7 +665,8 @@ func runNativePayload(fn any, payload string) (out outcome) {
 	return outcome{value: normalJSON(raw)}
 }
 
-func runTranslatedPayload(t *testing.T, res *go2wlang.Result, payload string) (out outcome) {
+// runTranslatedPayload 按程序的语义级别解码载荷（宿主的职责：v2 程序的载荷用 DecodeJSONValueAt(V2)）。
+func runTranslatedPayload(t *testing.T, level capability.Level, res *go2wlang.Result, payload string) (out outcome) {
 	t.Helper()
 	defer func() {
 		if r := recover(); r != nil {
@@ -661,7 +678,7 @@ func runTranslatedPayload(t *testing.T, res *go2wlang.Result, payload string) (o
 	if err != nil {
 		return outcome{failed: true, detail: "compile: " + err.Error()}
 	}
-	in, err := reg.DecodeJSONValue(res.Entry.Input, json.RawMessage(payload))
+	in, err := reg.DecodeJSONValueAt(level, res.Entry.Input, json.RawMessage(payload))
 	if err != nil {
 		t.Fatalf("decode payload: %v", err)
 	}

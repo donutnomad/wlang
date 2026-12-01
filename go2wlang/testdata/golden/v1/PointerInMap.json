@@ -1,0 +1,149 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "ptr.new": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "q": {
+          "ptr.new": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "m": {
+          "map": {
+            "entries": [
+              [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a"
+                  }
+                },
+                {
+                  "var": "p"
+                }
+              ],
+              [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "b"
+                  }
+                },
+                {
+                  "var": "q"
+                }
+              ],
+              [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "c"
+                  }
+                },
+                {
+                  "var": "p"
+                }
+              ]
+            ],
+            "type": [
+              "string",
+              "*int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "==": [
+                {
+                  "map.value": [
+                    {
+                      "var": "m"
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "a"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "map.value": [
+                    {
+                      "var": "m"
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "b"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "map.value": [
+                    {
+                      "var": "m"
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "a"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "map.value": [
+                    {
+                      "var": "m"
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "c"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

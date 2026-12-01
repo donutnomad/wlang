@@ -1,0 +1,77 @@
+package differential
+
+// 指针身份的差分用例（P2b）：原生 Go 运行一次，翻译后在解释器里按级别运行。v2 下结果与 Go 相同。
+
+type PtrPair struct {
+	A *int
+	B *int
+}
+
+func PointerNewDistinct() bool {
+	p := new(int)
+	q := new(int)
+	return p == q
+}
+
+func PointerAliasSame() bool {
+	p := new(int)
+	q := p
+	return p == q
+}
+
+func PointerAliasNotEqualOther() []bool {
+	p := new(int)
+	q := p
+	r := new(int)
+	return []bool{p == q, q == r, p != r}
+}
+
+func PointerNilCompare() []bool {
+	var p *int
+	q := new(int)
+	return []bool{p == nil, q == nil, q != nil}
+}
+
+func PointerNilBothEqual() bool {
+	var p *int
+	var q *int
+	return p == q
+}
+
+func PointerInAnyCompare() []bool {
+	p := new(int)
+	q := new(int)
+	var x any = p
+	var y any = q
+	var z any = p
+	return []bool{x == y, x == z}
+}
+
+func PointerInSlice() []bool {
+	p := new(int)
+	q := new(int)
+	xs := []*int{p, q, p}
+	return []bool{xs[0] == xs[1], xs[0] == xs[2]}
+}
+
+func PointerInMap() []bool {
+	p := new(int)
+	q := new(int)
+	m := map[string]*int{"a": p, "b": q, "c": p}
+	return []bool{m["a"] == m["b"], m["a"] == m["c"]}
+}
+
+func PointerStructFields() []bool {
+	p := new(int)
+	q := new(int)
+	a := PtrPair{A: p, B: q}
+	b := PtrPair{A: p, B: q}
+	c := PtrPair{A: q, B: p}
+	return []bool{a == b, a == c, a.A == b.A}
+}
+
+func PointerDerefZero() []int {
+	p := new(int)
+	q := p
+	return []int{*p, *q}
+}

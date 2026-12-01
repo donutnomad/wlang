@@ -1,0 +1,66 @@
+package runtime
+
+import (
+	"testing"
+
+	"github.com/donutnomad/wlang/capability"
+	"github.com/donutnomad/wlang/types"
+)
+
+func TestEqualValuesV2PointerCells(t *testing.T) {
+	one, two := int64(1), int64(1)
+	p := types.NewValue("*int64", &one)
+	pAlias := types.NewValue("*int64", &one)
+	q := types.NewValue("*int64", &two)
+	null, _ := types.NewNull()
+	typedNil := types.NewValue("*int64", (*int64)(nil))
+	untypedNil := types.NewValue("*int64", nil)
+
+	rec := func(name string, fields map[string]types.Value) types.Value { return types.NewRecord(name, fields) }
+	holderPP := rec("p.Holder", map[string]types.Value{"P": p})
+	holderPP2 := rec("p.Holder", map[string]types.Value{"P": pAlias})
+	holderPQ := rec("p.Holder", map[string]types.Value{"P": q})
+	bagA := rec("p.Bag", map[string]types.Value{"N": types.NewValue(types.TInt64, int64(1))})
+	bagB := rec("p.Bag", map[string]types.Value{"N": types.NewValue(types.TInt64, int64(1))})
+	ptrA := types.NewValue("*p.Bag", bagA.Go())
+	ptrA2 := types.NewValue("*p.Bag", bagA.Go())
+	ptrB := types.NewValue("*p.Bag", bagB.Go())
+
+	cases := []struct {
+		name   string
+		a, b   types.Value
+		v1, v2 bool
+	}{
+		{"same cell", p, pAlias, true, true},
+		{"distinct cells, same content", p, q, true, false},
+		{"typed nil pointer equals null", typedNil, null, false, true},
+		{"nil pointer equals nil pointer", untypedNil, typedNil, false, true},
+		{"nil pointer vs cell", untypedNil, p, false, false},
+		{"struct values holding the same cell", holderPP, holderPP2, true, true},
+		{"struct values holding distinct cells", holderPP, holderPQ, true, false},
+		{"struct values compare by content", bagA, bagB, true, true},
+		{"struct pointers to one record", ptrA, ptrA2, true, true},
+		{"struct pointers to equal records", ptrA, ptrB, true, false},
+	}
+	for _, tc := range cases {
+		if got := equalAt(capability.V1, tc.a, tc.b); got != tc.v1 {
+			t.Errorf("%s: v1 = %v, want %v", tc.name, got, tc.v1)
+		}
+		if got := equalAt(capability.V2, tc.a, tc.b); got != tc.v2 {
+			t.Errorf("%s: v2 = %v, want %v", tc.name, got, tc.v2)
+		}
+	}
+}
+
+func TestNilPointerZeroOnlyAtV2(t *testing.T) {
+	if _, ok := nilPointerZero(capability.V1, "*int64"); ok {
+		t.Fatal("v1 got a *int64 zero")
+	}
+	v, ok := nilPointerZero(capability.V2, "*int64")
+	if !ok || v.TypeName() != "*int64" || v.Go() != nil {
+		t.Fatalf("v2 zero = %v %v", v, ok)
+	}
+	if _, ok := nilPointerZero(capability.V2, "*p.Bag"); ok {
+		t.Fatal("struct pointer zero must come from the registry")
+	}
+}

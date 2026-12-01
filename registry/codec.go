@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/donutnomad/wlang/capability"
 	"reflect"
 	"strconv"
 	"strings"
@@ -14,7 +15,16 @@ import (
 
 // DecodeJSONValue decodes one persisted JSON payload through the registry's
 // descriptor graph. Integer widths and named DTO identity remain intact.
+//
+// DecodeJSONValue 按 wflang/v1 解码，等于 DecodeJSONValueAt(capability.V1, ...)。
 func (r *Registry) DecodeJSONValue(typeName string, raw json.RawMessage) (types.Value, error) {
+	return r.DecodeJSONValueAt(capability.V1, typeName, raw)
+}
+
+// DecodeJSONValueAt 按语义级别解码。v2 下指向非结构体的指针（*int、*Status、*[]T）解码成
+// 真实的指针单元（carrier 是 Go 指针），按地址比较、可以解引用；v1 解码成指向的值本身（冻结）。
+// 指向结构体的指针在两个级别都是共享的 *types.Record。
+func (r *Registry) DecodeJSONValueAt(level capability.Level, typeName string, raw json.RawMessage) (types.Value, error) {
 	if len(bytes.TrimSpace(raw)) == 0 {
 		return types.Value{}, decodeError("/", "empty JSON payload for %s", typeName)
 	}
@@ -22,7 +32,7 @@ func (r *Registry) DecodeJSONValue(typeName string, raw json.RawMessage) (types.
 	if !ok {
 		return types.Value{}, codecError("/", "type %q has no JSON descriptor", typeName)
 	}
-	return r.decodeJSONByID(id, raw, "/")
+	return r.decodeJSONByID(level, id, raw, "/")
 }
 
 // EncodeJSONValue encodes a runtime value through the same descriptor graph
@@ -393,7 +403,7 @@ func unwrapReflect(value reflect.Value) (reflect.Value, bool) {
 	return value, !value.IsValid()
 }
 
-func (r *Registry) decodeJSONByID(id string, raw json.RawMessage, path string) (types.Value, error) {
+func (r *Registry) decodeJSONByID(level capability.Level, id string, raw json.RawMessage, path string) (types.Value, error) {
 	if isBuiltinTypeID(id) {
 		return decodeJSONBuiltin(id, raw, path)
 	}
@@ -403,7 +413,7 @@ func (r *Registry) decodeJSONByID(id string, raw json.RawMessage, path string) (
 	}
 	switch descriptor.Kind {
 	case types.TypeKindAlias:
-		value, err := r.decodeJSONByID(descriptor.Underlying, raw, path)
+		value, err := r.decodeJSONByID(level, descriptor.Underlying, raw, path)
 		if err != nil {
 			return types.Value{}, err
 		}
@@ -412,9 +422,12 @@ func (r *Registry) decodeJSONByID(id string, raw json.RawMessage, path string) (
 		if isJSONNull(raw) {
 			return types.NewValue(descriptor.LanguageName, nil), nil
 		}
-		value, err := r.decodeJSONByID(descriptor.Elem, raw, path)
+		value, err := r.decodeJSONByID(level, descriptor.Elem, raw, path)
 		if err != nil {
 			return types.Value{}, err
+		}
+		if level == capability.V2 {
+			return types.NewValue(descriptor.LanguageName, pointerCell(value.Go())), nil
 		}
 		return types.NewValue(descriptor.LanguageName, value.Go()), nil
 	case types.TypeKindSlice:
@@ -427,7 +440,7 @@ func (r *Registry) decodeJSONByID(id string, raw json.RawMessage, path string) (
 		}
 		values := make([]types.Value, len(items))
 		for i, item := range items {
-			value, err := r.decodeJSONByID(descriptor.Elem, item, codecIndexPath(path, i))
+			value, err := r.decodeJSONByID(level, descriptor.Elem, item, codecIndexPath(path, i))
 			if err != nil {
 				return types.Value{}, err
 			}
@@ -448,7 +461,7 @@ func (r *Registry) decodeJSONByID(id string, raw json.RawMessage, path string) (
 		}
 		out := make([]any, len(items))
 		for i, item := range items {
-			value, err := r.decodeJSONByID(descriptor.Elem, item, codecIndexPath(path, i))
+			value, err := r.decodeJSONByID(level, descriptor.Elem, item, codecIndexPath(path, i))
 			if err != nil {
 				return types.Value{}, err
 			}
@@ -468,7 +481,7 @@ func (r *Registry) decodeJSONByID(id string, raw json.RawMessage, path string) (
 		}
 		values := make(map[string]types.Value, len(entries))
 		for key, item := range entries {
-			value, err := r.decodeJSONByID(descriptor.Elem, item, codecFieldPath(path, key))
+			value, err := r.decodeJSONByID(level, descriptor.Elem, item, codecFieldPath(path, key))
 			if err != nil {
 				return types.Value{}, err
 			}
@@ -503,7 +516,7 @@ func (r *Registry) decodeJSONByID(id string, raw json.RawMessage, path string) (
 			var value types.Value
 			var err error
 			if present {
-				value, err = r.decodeJSONByID(field.TypeID, fieldRaw, codecFieldPath(path, jsonName))
+				value, err = r.decodeJSONByID(level, field.TypeID, fieldRaw, codecFieldPath(path, jsonName))
 			} else {
 				value, err = r.zeroByID(field.TypeID, codecFieldPath(path, jsonName), map[string]bool{})
 			}
@@ -940,6 +953,20 @@ func codecFieldPath(path, field string) string {
 
 func codecIndexPath(path string, index int) string {
 	return codecFieldPath(path, fmt.Sprint(index))
+}
+
+// pointerCell 把解码出的指向值放进一个新的指针单元；结构体（*types.Record）本身就是共享的
+// 单元，原样返回。
+func pointerCell(carrier any) any {
+	if carrier == nil {
+		return nil
+	}
+	if _, ok := carrier.(*types.Record); ok {
+		return carrier
+	}
+	cell := reflect.New(reflect.TypeOf(carrier))
+	cell.Elem().Set(reflect.ValueOf(carrier))
+	return cell.Interface()
 }
 
 func codecError(path, format string, args ...any) error {

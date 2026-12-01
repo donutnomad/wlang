@@ -10,10 +10,11 @@ type Bag struct {
 }
 
 type PayloadIn struct {
-	Count *int `json:"count"`
-	Other *int `json:"other"`
-	Ref   *Bag `json:"ref"`
-	Ref2  *Bag `json:"ref2"`
+	Count   *int `json:"count"`
+	Other   *int `json:"other"`
+	Ref     *Bag `json:"ref"`
+	Ref2    *Bag `json:"ref2"`
+	Missing *int `json:"missing"`
 }
 
 type Holder struct {
@@ -51,4 +52,25 @@ func PayloadAnyStructPointersWithSliceCompare(ctx context.Context, in PayloadIn)
 	var x any = in.Ref
 	var y any = in.Ref2
 	return x == y
+}
+
+func PayloadStructPointerAliasWrite(ctx context.Context, in PayloadIn) []string {
+	p := in.Ref
+	q := p
+	q.Items = []string{"b"}
+	return p.Items
+}
+
+func PayloadStructPointersCompare(ctx context.Context, in PayloadIn) []bool {
+	p := in.Ref
+	return []bool{in.Ref == in.Ref2, in.Ref == p}
+}
+
+func PayloadScalarPointersCompare(ctx context.Context, in PayloadIn) []bool {
+	p := in.Count
+	return []bool{in.Count == in.Other, in.Count == p, *in.Count == *in.Other}
+}
+
+func PayloadNilPointer(ctx context.Context, in PayloadIn) []bool {
+	return []bool{in.Count == nil, in.Missing == nil}
 }

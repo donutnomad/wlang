@@ -1,0 +1,122 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "ptr.new": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "q": {
+          "ptr.new": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "*int64",
+            "items": [
+              {
+                "var": "p"
+              },
+              {
+                "var": "q"
+              },
+              {
+                "var": "p"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "==": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "0"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "0"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "2"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
