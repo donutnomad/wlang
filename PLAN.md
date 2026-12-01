@@ -100,7 +100,7 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 
 ## 各项设计
 
-状态：P2a（第 1、2 项）已完成（分支 `donutnomad/v2-p2a`），其余待做。
+状态：P2a（第 1、2 项）已完成并合入 main；P2b（第 3 项）已完成（分支 `donutnomad/v2-p2b`），其余待做。
 
 ### 1. 裸块的块作用域（`semantics.block-scope`）
 
@@ -121,6 +121,11 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 - 合计约 250 行。
 
 ### 3. 非 struct 指针的指针单元（`semantics.pointer-cell`）
+
+- **已完成（P2b）。** 实现：`runtime/pointer_cell.go` 的 `equalAt`/`equalValuesV2`（类型名以 `*` 开头的值按单元地址比较，结构体指针按共享的 `*types.Record` 地址；结构体值逐字段比较，字段里的指针按地址；带类型的 nil 指针与 nil 相等），`==`、`!=` 与 `match` 走它；`registry.DecodeJSONValueAt(level, ...)`（v2 下指向非结构体的指针解码成新的 Go 指针单元，`DecodeJSONValue` 等于 v1）。偏离设计：
+  - `valueMatchesType` 不需要改：v2 的指针单元带 `*T` 类型名，`x.(*int)` 按类型名命中，`x.(int)` 的反射回退看到的是 Go 指针，不再命中。`any` 里的指针因此在本批就与 Go 一致，不必等第 6 项。
+  - 额外补了 v2 下 `*基础类型` 的零值（`var p *int` 得 nil 指针）与 `map<K,*基础类型>` 的值类型（含缺失键读出 nil 指针）：v1 在这两处报 E_SYMBOL / E_TYPE（冻结），没有它们 nil 指针与 map 里的指针无法进入差分。
+  - 宿主侧：v2 程序的载荷必须用 `DecodeJSONValueAt(capability.V2, ...)` 解码（Tenuto P3 按 Program 的 lang 选择）。
 
 - 现状：`ptr.new` 已经返回真实的 Go 指针（`reflect.New`），但 `equalValues`（`runtime/eval.go`）用 `reflect.DeepEqual`，指针按内容比较（GD-5、GD-6）；载荷里的 `*int` 字段解码后不是指针，`ptr.deref` 报 E_TYPE（GD-7）；指针放进 `any` 后被当成指向的值（GD-8）。
 - 改法：
