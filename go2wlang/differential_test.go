@@ -287,6 +287,9 @@ func testDifferentialAtLevel(t *testing.T, level capability.Level) {
 				// v1 拒绝的特性在本级别已支持：译出则按原生比较；仍被别的规则拒绝时诊断须带登记的特性。
 				if err != nil {
 					assertRegisteredFeature(t, err)
+					if f := diagFeature(err); capability.Effective(level, f) != capability.Rejected {
+						t.Fatalf("rejection %v at %s carries %s, which is not rejected at this level", err, level, f)
+					}
 					return
 				}
 			} else if tc.reject != "" {
