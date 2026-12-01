@@ -474,6 +474,10 @@ func (s *Session) AppendRun(ctx context.Context, data []byte) (Value, error) {
 	// LANGUAGE.md §3.1: envelope `lang` must agree with the session's
 	// language version; `imports` are merged via union (TC-158/TC-159).
 	if envIsEnvelope(body) {
+		// 没有写 lang 的封套片段沿用会话的 lang（解析器给它填了缺省的 v1）。
+		if !envelopeDeclaresLang(body) {
+			prog.Lang = s.lang
+		}
 		if prog.Lang != "" && prog.Lang != s.lang {
 			return Value{}, werr.Newf(werr.CodeLangVersionConflct,
 				"session lang=%s but envelope declares %s", s.lang, prog.Lang)
@@ -489,6 +493,9 @@ func (s *Session) AppendRun(ctx context.Context, data []byte) (Value, error) {
 	exec := runtime.NewExecutor(ctx, s.scope, s.reg,
 		availablePkgNames(s.reg), s.engine.opts.Budget)
 	exec.OnStep = s.onStep
+	if executorHook != nil {
+		defer executorHook(exec)
+	}
 	// Bridge SessionOptions handlers → Executor routine handlers (§5.2 / §8).
 	var rtErr runtime.RoutineErrorHandler
 	if s.onErr != nil {
@@ -505,6 +512,17 @@ func (s *Session) AppendRun(ctx context.Context, data []byte) (Value, error) {
 		s.result = v
 	}
 	return v, nil
+}
+
+// executorHook 是测试钩子：会话与 EvalAt 执行结束后收到所用的 Executor，测试据此核对执行级别。
+var executorHook func(*runtime.Executor)
+
+// envelopeDeclaresLang 报告封套是否写了非空的 lang。
+func envelopeDeclaresLang(body []byte) bool {
+	var env struct {
+		Lang string `json:"lang"`
+	}
+	return json.Unmarshal(body, &env) == nil && env.Lang != ""
 }
 
 // envIsEnvelope reports whether the (whitespace-trimmed) JSON payload begins
