@@ -100,7 +100,11 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 
 ## 各项设计
 
+状态：P2a（第 1、2 项）已完成（分支 `donutnomad/v2-p2a`），其余待做。
+
 ### 1. 裸块的块作用域（`semantics.block-scope`）
+
+- **已完成（P2a）。** 实现与设计一致：v2 下裸块生成 `if true` 分支（只针对语句列表里的裸块，`else { ... }` 分支不包裹）。
 
 - 现状：`translate.go` 的 `*ast.BlockStmt` 只在翻译期压一层名字帧，输出的语句展平进外层，块内 `x := 2` 生成 `let x`，运行期写到外层同名变量（`KnownBareBlockShadow` v1 = 2，Go = 1）。Tenuto `lower_typed.go:168-172` 因此给带 init 的 switch 套 `if true`。
 - 改法：v2 下 `BlockStmt` 输出 `{"if":{"cond":true,"then":[...]}}`。`IfStmt` 的分支已经 `Scope.Push()`，runtime 不改。
@@ -108,6 +112,8 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 - 代价：每个裸块多计一步执行预算，只影响 v2。备选是新增 `block` 语句节点（parse、exec、format、typecheck 各一处，约 80 行），收益只是少一步，不推荐。
 
 ### 2. 改变表示的数值转换（`syntax.conversion.repr-change`）
+
+- **已完成（P2a）。** 偏离：设计里拆出的 v2 仍拒绝项命名为 `syntax.conversion.other`（覆盖 `[]byte`、`[]rune`、complex 等全部剩余转换），而不是 `syntax.conversion.bytes`；v1 的诊断仍是 `syntax.conversion.repr-change`。`num.convert` 实现在 `runtime/num_convert.go`。v2 翻译与 v1 不同的用例冻结在 `go2wlang/testdata/golden/v2/`，越界与 NaN 用例在 `TestV2ConversionSaturation` 断言饱和值。
 
 - 现状：`semantics.go` `conversion()` 对 `sameRepresentation` 以外的转换拒绝。
 - 改法：v2 下数值之间（整数位宽、有无符号、整数↔浮点）与 `string(rune)` 生成 `{"num.convert":[x, {"literal":{"type":"string","value":"float64"}}]}`。runtime 新增 `num.convert`（`runtime/type_ops.go`），按 Go 规范实现：整数窄化按位截断回绕，浮点→整数向零截断；超出目标类型范围与 NaN 的结果在 Go 里由实现定义，amd64（`CVTTSD2SI` 得到最小负数）与 arm64（饱和、NaN 得 0）本就不同，`num.convert` 固定为饱和：NaN 得 0，正向越界得目标类型最大值，负向越界得最小值（无符号目标得 0），先判 NaN 与越界再做 Go 转换，结果与平台无关；整数→浮点就近舍入，`string(rune)` 非法码点得到 U+FFFD。`[]byte(s)`、`string(b)`、`[]rune(s)` 仍拒绝（WLang 没有 byte 切片的专门表示），能力表拆出 `syntax.conversion.bytes` 保持 `Rejected`。
