@@ -183,3 +183,33 @@ func TestSetLevelForDirectEntryPoints(t *testing.T) {
 		t.Fatalf("RunProgram of a v1 program left level %s", exec.Level())
 	}
 }
+
+// valueMatchesType 在类型名不同时按 carrier 的反射类型回退：标为 any 的 int64 carrier 能通过
+// type.is / type.assert 的 int64 判断，断言结果重新标成 int64。v1 冻结这条回退路径。
+func TestV1FrozenAssertReflectFallback(t *testing.T) {
+	for _, level := range capability.Levels() {
+		t.Run(string(level), func(t *testing.T) {
+			scope := NewScope()
+			scope.LetReadOnly("x", types.NewValue(types.TAny, int64(3)))
+			body := `[{"let":{"is":{"type.is":[{"var":"x"},{"literal":{"type":"string","value":"int64"}}]}}},
+				{"let":{"v":{"type.assert":[{"var":"x"},{"literal":{"type":"string","value":"int64"}}]}}},
+				{"let":{"s":{"type.is":[{"var":"x"},{"literal":{"type":"string","value":"string"}}]}}},
+				{"return":{"tuple":[{"var":"is"},{"var":"v"},{"var":"s"}]}}]`
+			prog, err := compiler.ParseProgram([]byte(`{"lang":"` + string(level) + `","program":` + body + `}`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			v, err := NewExecutor(context.Background(), scope, nil, nil, Budget{}).RunProgram(prog)
+			if err != nil {
+				t.Fatal(err)
+			}
+			items, ok := types.UnpackTuple(v)
+			if !ok || len(items) != 3 {
+				t.Fatalf("result %v", v)
+			}
+			if items[0].Go() != true || items[1].TypeName() != types.TInt64 || items[1].Go() != int64(3) || items[2].Go() != false {
+				t.Fatalf("got is=%v assert=%s:%v isString=%v", items[0].Go(), items[1].TypeName(), items[1].Go(), items[2].Go())
+			}
+		})
+	}
+}
