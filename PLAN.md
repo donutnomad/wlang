@@ -88,7 +88,7 @@
 
 # 语义级别 v2 实施设计（P2）
 
-P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺省、`wflang/v2`）与能力表；go2wlang `Options.Lang` 严格校验并写入封套 `lang`，`translator.level` 是翻译期的分支点；runtime `Executor.level` 在 `RunProgram` 里取自 `capability.LevelOf(p.Lang)`，子 Executor 继承，是运行期的分支点；`DiagnosticError.Feature`；错误码契约 `errors.Codes()` 与 E_TYPE 子类 `ErrPayloadDecode`、`ErrTypeAssertion`。P1 的 v2 行为与 v1 相同：能力表里 v2 状态为 `planned` 的特性按 v1 执行。
+P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺省、`wflang/v2`）与能力表；go2wlang `Options.Lang` 严格校验并写入封套 `lang`，`translator.level` 是翻译期的分支点；runtime `Executor.level` 在 `RunProgram` 里取自 `capability.LevelOf(p.Lang)`，子 Executor 继承，是运行期的分支点；不经 `RunProgram` 的入口（宿主直接 `Exec`、`Eval`、`InvokeClosure`，wflang `EvalAt`）用 `Executor.SetLevel` 指定；`DiagnosticError.Feature`；错误码契约 `errors.Codes()` 与 E_TYPE 子类 `ErrPayloadDecode`、`ErrTypeAssertion`。P1 的 v2 行为与 v1 相同：能力表里 v2 状态为 `planned` 的特性按 v1 执行。
 
 ## 完成判据与隔离规则
 
@@ -110,8 +110,8 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 ### 2. 改变表示的数值转换（`syntax.conversion.repr-change`）
 
 - 现状：`semantics.go` `conversion()` 对 `sameRepresentation` 以外的转换拒绝。
-- 改法：v2 下数值之间（整数位宽、有无符号、整数↔浮点）与 `string(rune)` 生成 `{"num.convert":[x, {"literal":{"type":"string","value":"float64"}}]}`。runtime 新增 `num.convert`（`runtime/type_ops.go`），按 Go 规范实现：整数窄化按位截断回绕，浮点→整数向零截断（超出范围的结果按 Go 实现定义的值，与 amd64/arm64 一致的写法：先判 NaN/越界再转换，保证跨平台确定），整数→浮点就近舍入，`string(rune)` 非法码点得到 U+FFFD。`[]byte(s)`、`string(b)`、`[]rune(s)` 仍拒绝（WLang 没有 byte 切片的专门表示），能力表拆出 `syntax.conversion.bytes` 保持 `Rejected`。
-- 文件：`go2wlang/semantics.go`（约 40 行）、`runtime/type_ops.go`（约 120 行）、`runtime/eval.go` 注册、`capability/features.go`。测试：differential 里现有的 `IntToFloat`、`FloatToIntTruncates`、`DurationConversionFromFloat` 在 v2 下按原生比较，另加窄化、NaN、负数截断、rune 用例约 80 行。
+- 改法：v2 下数值之间（整数位宽、有无符号、整数↔浮点）与 `string(rune)` 生成 `{"num.convert":[x, {"literal":{"type":"string","value":"float64"}}]}`。runtime 新增 `num.convert`（`runtime/type_ops.go`），按 Go 规范实现：整数窄化按位截断回绕，浮点→整数向零截断；超出目标类型范围与 NaN 的结果在 Go 里由实现定义，amd64（`CVTTSD2SI` 得到最小负数）与 arm64（饱和、NaN 得 0）本就不同，`num.convert` 固定为饱和：NaN 得 0，正向越界得目标类型最大值，负向越界得最小值（无符号目标得 0），先判 NaN 与越界再做 Go 转换，结果与平台无关；整数→浮点就近舍入，`string(rune)` 非法码点得到 U+FFFD。`[]byte(s)`、`string(b)`、`[]rune(s)` 仍拒绝（WLang 没有 byte 切片的专门表示），能力表拆出 `syntax.conversion.bytes` 保持 `Rejected`。
+- 文件：`go2wlang/semantics.go`（约 40 行）、`runtime/type_ops.go`（约 120 行）、`runtime/eval.go` 注册、`capability/features.go`。测试：differential 里现有的 `IntToFloat`、`FloatToIntTruncates`、`DurationConversionFromFloat` 在 v2 下按原生比较，另加窄化、负数截断、rune 用例；越界与 NaN 的浮点→整数用例不做原生比较（原生结果随平台变化），单独断言上述饱和值。约 80 行。
 - 合计约 250 行。
 
 ### 3. 非 struct 指针的指针单元（`semantics.pointer-cell`）
@@ -133,6 +133,7 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
   - registry：Go 宿主函数的 `int` 参数与结果在 v2 下映射为 `int`（`registry.go` 的反射类型名映射，按级别取）；codec 的 `int` 基础类型。
 - 文件：`types/types.go`、`types/literal_constructor.go`（约 60 行）、`runtime/eval.go`、`runtime/array_ops.go`、`runtime/literals.go`（约 150 行）、`go2wlang/semantics.go`、`go2wlang/descriptors.go`（约 50 行）、`registry/registry.go`、`registry/codec.go`（约 80 行）。测试约 150 行。合计约 400 行（与 Tenuto TODO 的「300 行以上」一致）。
 - 风险：宿主绑定的类型名映射是全局的，不能按级别区分时，v2 程序调用 v1 宿主签名会报类型不符。做法是映射函数接收级别，registry 内部缓存按级别分开。
+- Tenuto 侧：生成器 `compiler/sdkgen/generator.go:172` 把 `WLangProgram.Lang` 写死为 `programpkg.WLangLanguageV1`，go2wlang 调用也不传 `Options.Lang`；P3 引入 `-lang` 时两处一起改，否则 v2 翻译产物仍被标成 v1 执行。
 
 ### 5. 具名类型身份保留（`semantics.named-type-identity`）
 
@@ -149,11 +150,15 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 - 现状：`any` 变量本身持有带类型名的 `types.Value`，但 `[]any`、`map[string]any`、record 的 `any` 字段的 carrier 是裸 Go 值，存入时丢掉类型名，取出时按 Go 反射类型重新推断（GD-4；`KnownMapAnyTypedSliceAssertBack` v1 = false）。
 - 改法：v2 下 `any` 槽位（数组元素、map 值、record 字段的声明类型是 `any`）的 carrier 是 `types.Value`（装箱），读出时直接得到原值与类型名；比较按「动态类型名相同且值相等」，动态类型不可比较时与 Go 一样 panic（E_RUNTIME）。
   - 存取点：`runtime/literals.go`（数组、map、record 字面量）、`runtime/array_ops.go`（`arr.push`、`arr.set`、`arr.get`、`copy`）、map 内建（`map.set`、`map.value`、`map.get`）、`runtime/scope.go` 的字段赋值，按级别选择装箱或裸 carrier。
-  - registry codec：v2 下解码进 `any` 槽位的 JSON 生成装箱值（数字为 `float64`、对象为 `map[string]any`、数组为 `[]any`，与 `encoding/json` 一致）；编码时拆箱。宿主边界（宿主参数是 `[]any`/`map[string]any`）递归拆箱成 Go 值，宿主返回值按 v1 的推断装箱。
   - `equalValues`、`valueMatchesType`、type switch 读装箱的类型名。
-- 文件：`runtime/literals.go`、`array_ops.go`、`eval.go`、`scope.go`、`type_ops.go`（约 300 行）、`registry/codec.go`、`registry/registry.go`（约 200 行）。测试约 200 行。合计约 700 行，风险最高（所有 `any` 容器路径都要覆盖，遗漏的路径会把装箱值漏给宿主）。
+- 宿主直接读值的边界（装箱后宿主拿到的 carrier 里会出现 `types.Value`，必须有统一的拆箱口径）：
+  - (a) wlang 导出 `types.Unbox(v Value) any`（递归把装箱 carrier 还原成 v1 形态的 Go 值：`[]any`、`map[string]any` 的元素是裸值）与 `registry.ExportGo(level, v Value) (any, error)`（按 descriptor 导出成宿主 Go 类型）。约定：宿主读取程序结果、闭包输出、record 字段、容器元素一律经这两个函数，不再直接 `v.Go()` 后做类型断言；registry 调用宿主函数时对参数自动拆箱。
+  - (b) any 槽位的载体规则：v2 下读取 any 槽位同时接受裸载体与装箱载体——装箱载体直接用其类型名；裸载体（宿主构造的值、v1 形态的 `types.NewValue("map<string,any>", map[string]any{...})`、宿主返回值）按 v1 的反射推断补类型名。写入 any 槽位一律装箱。这样宿主不必一次改完所有构造点，混合载体在比较与断言中结果确定（裸载体的推断结果即 v1 的结果）。
+  - (c) codec 的 any 数字：v1 把 any 槽位里的 JSON 整数解成 `int64`/`uint64`（`registry/codec.go` 的 `normalizeJSONAny`），与 `encoding/json` 的 `float64` 不同。v2 改为 `float64`，与 Go 一致；代价是 any 槽位里超过 2^53 的整数丢精度，与 Go 解码进 `map[string]any` 相同，需要精确值的字段声明成 `int64` 或字符串（结构体的具体类型字段不受影响）。v1 保持 `int64`/`uint64`。
+  - Tenuto 侧受影响点（v2 适配属于本批完成判据）：`RunProgram` 返回值与 tuple 解包（`internal/executor/interpreter/host_api.go`）；`InvokeClosure` 的 query、update、selector 回调输出（`host_update_query.go` 的 `closureOutputMap`、`host_concurrency.go`）；`convert.go` 的 `RecordToMap`/`mustRecordToMap`；`result_types.go` 的 `normalizePayload`；宿主构造 `types.NewValue("map<string,any>", ...)` 与 `[]any` 的各处（SideEffect、Signal、Update 参数注入）；`host_gosemantics.go` 的 `Equal`/`TypeAssert*`（v2 程序不再调用，但读参数仍要拆箱）。
+- 文件：`runtime/literals.go`、`array_ops.go`、`eval.go`、`scope.go`、`type_ops.go`（约 300 行）、`registry/codec.go`、`registry/registry.go`（约 250 行，含参数自动拆箱与 `ExportGo`）、`types`（`Unbox` 约 60 行）。wlang 测试约 250 行。合计约 860 行；Tenuto interpreter 适配另计约 300 行（P3 之前做，属于本批的完成判据）。风险最高（所有 `any` 容器路径都要覆盖，遗漏的路径会把装箱值漏给宿主）。
 - 依赖：第 4、5 项（装箱保留的类型名要先能区分 `int`/`int64` 与具名类型）、第 3 项（`any` 里的指针）。
-- 防漏：在 registry 宿主调用入口加 v2 下的断言（参数里出现 `types.Value` carrier 时报 E_TYPE 带路径），配合 Tenuto 语料库的 v2 三路径跑一遍。
+- 防漏：在 registry 宿主调用入口加 v2 下的断言（拆箱后参数里仍出现 `types.Value` carrier 时报 E_TYPE 带路径），配合 Tenuto 语料库的 v2 三路径跑一遍。
 
 ## 实施顺序与分批
 
@@ -162,6 +167,7 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 | P2a | 1 裸块作用域、2 表示改变的转换 | 约 270 | 只动 go2wlang 与一个新内建，不碰值表示，先验证级别分支与 v2 golden 流程 |
 | P2b | 3 指针单元 | 约 280 | 比较与 codec 两处，独立于类型名 |
 | P2c | 4 独立 int 类型 | 约 400 | 引入新语言类型，registry 映射按级别分开 |
-| P2d | 5 具名类型身份、6 接口装箱 | 约 1150 | 互相依赖，一起进表达式矩阵；6 拆成「容器存取」与「codec / 宿主边界」两个提交 |
+| P2d | 5 具名类型身份 | 约 450 | 依赖 P2c；`any` 之外的具名类型比较与断言先与 Go 一致 |
+| P2e | 6 接口装箱 | wlang 约 860 + Tenuto 约 300 | 单独成批；拆成「容器存取」「codec 与 any 数字」「宿主边界 Unbox/ExportGo」三个提交。完成判据：wlang 冻结与 golden 不变；Tenuto interpreter 按上文受影响点完成 v2 适配，语料库三路径与表达式矩阵在 v2 下零差异 |
 
 每批合并前：wlang `go test ./...` 通过（v1 冻结与 golden 不变）；用该批的 wlang 替换 Tenuto 依赖，Tenuto v1 门禁结果不变、表达式矩阵 v2 下该批覆盖的格子零差异。P2 全部完成后能力表 v2 列除 `semantics.array-copy`（不在 v2 范围，Tenuto 继续生成期拒绝定长数组）外没有 `planned`/`differs`，Tenuto 才进入 P3（生成器 `-lang=v2`）。
