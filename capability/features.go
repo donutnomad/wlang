@@ -1,7 +1,7 @@
 package capability
 
 // table 是能力表的数据。新增特性在这里加一行；go2wlang/SUPPORT.md 的「能力表」一节由
-// go2wlang 的测试从本表生成并核对（go test ./go2wlang -run TestSupportCapabilityTable -update）。
+// go2wlang 的测试从本表生成并核对（go test ./go2wlang -run TestSupportCapabilityTable -update-support）。
 var table = []Feature{
 	// ---- go2wlang 翻译期拒绝的语法形态 ----
 	{ID: "syntax.shape", Layer: LayerSyntax, Summary: "翻译器的形态检查：合法 Go 源码只在类型信息缺失时触发（参数个数、语句结构等）", V1: Rejected, V2: Rejected},

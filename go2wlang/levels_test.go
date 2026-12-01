@@ -23,8 +23,14 @@ import (
 
 // 本文件按语义级别分组：v1 冻结的已知差异、翻译输出 golden、能力表与翻译器拒绝点及
 // SUPPORT.md 的一致性。
+//
+// 更新：go test ./go2wlang -run TestV1TranslationGolden -update-golden（只写有变化或新增的 golden）；
+// go test ./go2wlang -run TestSupportCapabilityTable -update-support（重新生成 SUPPORT.md 的能力表）。
 
-var update = flag.Bool("update", false, "rewrite the v1 translation goldens and the SUPPORT.md capability table")
+var (
+	updateGolden  = flag.Bool("update-golden", false, "write changed or new v1 translation goldens (never deletes)")
+	updateSupport = flag.Bool("update-support", false, "regenerate the SUPPORT.md capability table")
+)
 
 // v1KnownCase 是一个值语义敏感的用例。feature 是能力表里的特性 ID：该特性在某级别的实际
 // 状态（capability.Effective）是 Supported 时，解释器结果必须等于原生 Go；否则必须等于 v1。
@@ -182,18 +188,12 @@ func goldenCases() []any {
 const goldenDir = "testdata/golden/v1"
 
 // TestV1TranslationGolden 冻结 v1 的翻译输出：任何字节变化都会让已部署程序的内容版本变化，
-// 必须显式 -update 并在提交说明里写原因。v2 在 P1 与 v1 只差封套的 lang。
+// 必须显式 -update-golden 并在提交说明里写原因。v2 在 P1 与 v1 只差封套的 lang。
 func TestV1TranslationGolden(t *testing.T) {
-	if *update {
-		if err := os.RemoveAll(goldenDir); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.MkdirAll(goldenDir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
+	expected := map[string]bool{}
 	for _, fn := range goldenCases() {
 		name := funcName(fn)
+		expected[name+".json"] = true
 		t.Run(name, func(t *testing.T) {
 			filename := funcFile(fn)
 			src, err := os.ReadFile(filename)
@@ -205,21 +205,7 @@ func TestV1TranslationGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := append(bytes.TrimRight(v1.JSON, "\n"), '\n')
-			path := filepath.Join(goldenDir, name+".json")
-			if *update {
-				if err := os.WriteFile(path, got, 0o644); err != nil {
-					t.Fatal(err)
-				}
-			} else {
-				want, err := os.ReadFile(path)
-				if err != nil {
-					t.Fatalf("%v (run go test ./go2wlang -run TestV1TranslationGolden -update)", err)
-				}
-				if !bytes.Equal(got, want) {
-					t.Fatalf("v1 translation of %s changed\n got: %s\nwant: %s", name, got, want)
-				}
-			}
+			checkGolden(t, filepath.Join(goldenDir, name+".json"), append(bytes.TrimRight(v1.JSON, "\n"), '\n'))
 			opts.Lang = string(capability.V2)
 			v2, err := go2wlang.TranslateFileDetailed(src, opts)
 			if err != nil {
@@ -229,6 +215,51 @@ func TestV1TranslationGolden(t *testing.T) {
 				t.Fatalf("v2 translation differs from v1 beyond lang\n v1: %s\n v2: %s", v1.JSON, v2.JSON)
 			}
 		})
+	}
+	for name := range resultGoldenNames() {
+		expected[name] = true
+	}
+	checkNoStaleGoldens(t, expected)
+}
+
+// checkGolden 比较 got 与 golden 文件；-update-golden 时只写有变化或新增的文件并记录差异。
+func checkGolden(t *testing.T, path string, got []byte) {
+	t.Helper()
+	want, err := os.ReadFile(path)
+	if err == nil && bytes.Equal(got, want) {
+		return
+	}
+	if !*updateGolden {
+		if err != nil {
+			t.Fatalf("%v (run go test ./go2wlang -run TestV1TranslationGolden -update-golden)", err)
+		}
+		t.Fatalf("v1 translation golden %s changed\n got: %s\nwant: %s", path, got, want)
+	}
+	if err != nil {
+		t.Logf("new golden %s", path)
+	} else {
+		t.Logf("golden %s changed\n old: %s\n new: %s", path, want, got)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, got, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// checkNoStaleGoldens 要求 golden 目录里的每个文件都有对应用例；-update-golden 不删除文件，
+// 去掉用例时手工删除它的 golden。
+func checkNoStaleGoldens(t *testing.T, expected map[string]bool) {
+	t.Helper()
+	entries, err := os.ReadDir(goldenDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if !expected[e.Name()] {
+			t.Errorf("golden %s has no test case; delete it by hand if the case was removed", filepath.Join(goldenDir, e.Name()))
+		}
 	}
 }
 
@@ -314,7 +345,7 @@ func TestRejectionPointsMatchCapabilityTable(t *testing.T) {
 
 const (
 	supportFile  = "SUPPORT.md"
-	tableBegin   = "<!-- capability-table:begin（由 go test ./go2wlang -run TestSupportCapabilityTable -update 生成） -->"
+	tableBegin   = "<!-- capability-table:begin（由 go test ./go2wlang -run TestSupportCapabilityTable -update-support 生成） -->"
 	tableEnd     = "<!-- capability-table:end -->"
 	layerHeading = "### "
 )
@@ -363,11 +394,14 @@ func TestSupportCapabilityTable(t *testing.T) {
 	if got == want {
 		return
 	}
-	if !*update {
-		t.Fatalf("%s capability table is stale; run go test ./go2wlang -run TestSupportCapabilityTable -update", supportFile)
+	if !*updateSupport {
+		t.Fatalf("%s capability table is stale; run go test ./go2wlang -run TestSupportCapabilityTable -update-support", supportFile)
 	}
 	doc = doc[:begin+len(tableBegin)] + want + doc[end:]
 	if err := os.WriteFile(supportFile, []byte(doc), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
+
+// resultGoldenNames 是冻结完整 Result（JSON、Imports、Entry、Types）的 golden 文件名。
+func resultGoldenNames() map[string]bool { return map[string]bool{} }

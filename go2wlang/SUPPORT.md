@@ -364,9 +364,9 @@ type Result struct {
 - `differs`：接受，结果与 Go 不同，该级别冻结这个结果。
 - `planned`：该级别的目标行为尚未实现，按 v1 的行为执行（v1 拒绝的继续拒绝）。
 
-本节的表由 `go test ./go2wlang -run TestSupportCapabilityTable -update` 从能力表生成，测试核对两者一致。
+本节的表由 `go test ./go2wlang -run TestSupportCapabilityTable -update-support` 从能力表生成，测试核对两者一致。
 
-<!-- capability-table:begin（由 go test ./go2wlang -run TestSupportCapabilityTable -update 生成） -->
+<!-- capability-table:begin（由 go test ./go2wlang -run TestSupportCapabilityTable -update-support 生成） -->
 ### 语法形态（go2wlang；未列出的已支持形态见上文各节）
 
 | ID | v1 | v2 | 说明 |
