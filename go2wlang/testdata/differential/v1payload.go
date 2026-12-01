@@ -10,11 +10,21 @@ type Bag struct {
 }
 
 type PayloadIn struct {
-	Count   *int `json:"count"`
-	Other   *int `json:"other"`
-	Ref     *Bag `json:"ref"`
-	Ref2    *Bag `json:"ref2"`
-	Missing *int `json:"missing"`
+	Count   *int      `json:"count"`
+	Other   *int      `json:"other"`
+	Ref     *Bag      `json:"ref"`
+	Ref2    *Bag      `json:"ref2"`
+	Missing *int      `json:"missing"`
+	H       RefHolder `json:"h"`
+	Plain   Plain     `json:"plain"`
+}
+
+type RefHolder struct {
+	P *Bag `json:"p"`
+}
+
+type Plain struct {
+	N int `json:"n"`
 }
 
 type Holder struct {
@@ -73,4 +83,15 @@ func PayloadScalarPointersCompare(ctx context.Context, in PayloadIn) []bool {
 
 func PayloadNilPointer(ctx context.Context, in PayloadIn) []bool {
 	return []bool{in.Count == nil, in.Missing == nil}
+}
+
+func PayloadStructWithStructPointerField(ctx context.Context, in PayloadIn) []bool {
+	a := RefHolder{P: in.Ref}
+	b := RefHolder{P: in.H.P}
+	c := RefHolder{P: in.Ref}
+	return []bool{a == b, a == c}
+}
+
+func PayloadDecodedStructEqualsLiteral(ctx context.Context, in PayloadIn) bool {
+	return in.Plain == Plain{N: 3}
 }

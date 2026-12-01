@@ -72,7 +72,7 @@ var valueType = reflect.TypeOf(types.Value{})
 var recordPtrType = reflect.TypeOf((*types.Record)(nil))
 
 // deepEqualV2 与 reflect.DeepEqual 相同，只是：types.Value 按 equalValuesV2 比较（指针类型名
-// 按地址）；*types.Record 是结构体值的 carrier，按内容比较；其余 Go 指针按地址比较。
+// 按地址）；*types.Record 是结构体值的 carrier，按 equalRecordsV2 逐字段比较；其余 Go 指针按地址比较。
 // 只用 Kind 访问器读取叶子值，不调用 Interface，未导出字段也能比较。
 func deepEqualV2(a, b reflect.Value) bool {
 	if !a.IsValid() || !b.IsValid() {
@@ -102,7 +102,10 @@ func deepEqualV2(a, b reflect.Value) bool {
 			if a.IsNil() || b.IsNil() {
 				return a.IsNil() == b.IsNil()
 			}
-			return a.Pointer() == b.Pointer() || deepEqualV2(a.Elem(), b.Elem())
+			if a.Pointer() == b.Pointer() {
+				return true
+			}
+			return equalRecordsV2(recordAt(a), recordAt(b))
 		}
 		return a.Pointer() == b.Pointer()
 	case reflect.Interface:
@@ -152,6 +155,35 @@ func deepEqualV2(a, b reflect.Value) bool {
 		return a.Pointer() == b.Pointer()
 	}
 	return false
+}
+
+// recordAt 取出 *types.Record。经未导出字段到达的值不能 Interface，用 unsafe 之外的办法：
+// 先尝试 Interface，失败时复制指针值。
+func recordAt(v reflect.Value) *types.Record {
+	if v.CanInterface() {
+		return v.Interface().(*types.Record)
+	}
+	return (*types.Record)(v.UnsafePointer())
+}
+
+// equalRecordsV2 按 Go 比较两个结构体值：类型名相同，各字段按 equalValuesV2 比较（字段的类型名
+// 决定比较方式，*X 字段按地址）。字段别名表（JSON 名）不参与比较，载荷解码与字面量构造的
+// 同值结构体相等。指针字段不递归，自环结构体不会无限递归。
+func equalRecordsV2(a, b *types.Record) bool {
+	if a.TypeName() != b.TypeName() {
+		return false
+	}
+	fa, fb := a.Fields(), b.Fields()
+	if len(fa) != len(fb) {
+		return false
+	}
+	for name, va := range fa {
+		vb, ok := fb[name]
+		if !ok || !equalValuesV2(va, vb) {
+			return false
+		}
+	}
+	return true
 }
 
 // nilPointerZero 是 v2 下指向基础类型的指针（"*int64" 等）的零值：nil 指针。

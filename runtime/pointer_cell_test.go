@@ -64,3 +64,43 @@ func TestNilPointerZeroOnlyAtV2(t *testing.T) {
 		t.Fatal("struct pointer zero must come from the registry")
 	}
 }
+
+// 结构体值里指向结构体的指针字段按地址比较；字段别名不参与 v2 比较；自环结构体比较不递归。
+func TestEqualValuesV2RecordFields(t *testing.T) {
+	bag := func() types.Value {
+		return types.NewRecord("p.Bag", map[string]types.Value{"N": types.NewValue(types.TInt64, int64(1))})
+	}
+	b1, b2 := bag(), bag()
+	holder := func(p types.Value) types.Value {
+		return types.NewRecord("p.Holder", map[string]types.Value{"P": types.NewValue("*p.Bag", p.Go())})
+	}
+	if equalAt(capability.V2, holder(b1), holder(b2)) {
+		t.Fatal("v2: holders of distinct struct pointers are equal")
+	}
+	if !equalAt(capability.V2, holder(b1), holder(b1)) {
+		t.Fatal("v2: holders of one struct pointer differ")
+	}
+	if !equalAt(capability.V1, holder(b1), holder(b2)) {
+		t.Fatal("v1 frozen result changed")
+	}
+
+	plain := types.NewRecord("p.Plain", map[string]types.Value{"N": types.NewValue(types.TInt64, int64(3))})
+	aliased := types.NewRecordWithAliases("p.Plain", map[string]types.Value{"N": types.NewValue(types.TInt64, int64(3))}, map[string]string{"n": "N"})
+	if !equalAt(capability.V2, plain, aliased) {
+		t.Fatal("v2: field aliases take part in comparison")
+	}
+
+	loop := func() types.Value {
+		node := types.NewRecord("p.Node", map[string]types.Value{"Next": types.NewValue("*p.Node", nil)})
+		rec := node.Go().(*types.Record)
+		rec.SetField("Next", types.NewValue("*p.Node", rec))
+		return node
+	}
+	l1, l2 := loop(), loop()
+	if equalAt(capability.V2, l1, l2) {
+		t.Fatal("v2: distinct self-referencing records are equal")
+	}
+	if !equalAt(capability.V2, l1, l1) {
+		t.Fatal("v2: a self-referencing record differs from itself")
+	}
+}
