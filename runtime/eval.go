@@ -203,6 +203,9 @@ func (e *Executor) evalMatch(m *ast.Match) (types.Value, error) {
 		}
 		eq, err := equalAt(e.Level(), v, w)
 		if err != nil {
+			if le, ok := err.(*werr.LangError); ok {
+				return types.Value{}, le.WithPath(c.When.Path())
+			}
 			return types.Value{}, err
 		}
 		if eq {

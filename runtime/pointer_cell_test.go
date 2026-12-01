@@ -1,10 +1,12 @@
 package runtime
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
 
+	"github.com/donutnomad/wlang/compiler"
 	werr "github.com/donutnomad/wlang/errors"
 
 	"github.com/donutnomad/wlang/capability"
@@ -138,5 +140,25 @@ func TestV2NonCellPointerIsAnError(t *testing.T) {
 	}
 	if _, err := equalAt(capability.V2, holder(a), holder(b)); err == nil {
 		t.Fatal("v2: non-cell pointer inside a struct compared silently")
+	}
+}
+
+// match 的比较错误带 case 的路径。
+func TestV2MatchComparisonErrorHasPath(t *testing.T) {
+	scope := NewScope()
+	scope.LetReadOnly("p", types.NewValue("*int64", int64(3)))
+	prog, err := compiler.ParseProgram([]byte(`{"lang":"wflang/v2","program":[{"match":{"value":{"var":"p"},"cases":[{"when":{"var":"p"},"do":[{"return":{"literal":{"type":"int64","value":"1"}}}]}]}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = NewExecutor(context.Background(), scope, nil, nil, Budget{}).RunProgram(prog)
+	var le *werr.LangError
+	if !errors.As(err, &le) || le.Code != werr.CodeType || !strings.Contains(le.Path, "when") {
+		t.Fatalf("err = %v (path %q)", err, func() string {
+			if le != nil {
+				return le.Path
+			}
+			return ""
+		}())
 	}
 }
