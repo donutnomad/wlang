@@ -1,0 +1,106 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "struct": [
+            "differential.Point",
+            {
+              "X": {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "m": {
+          "map": {
+            "entries": [],
+            "type": [
+              "string",
+              "differential.Point"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "map.set": [
+          {
+            "var": "m"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "a"
+            }
+          },
+          {
+            "var": "p"
+          }
+        ]
+      }
+    },
+    {
+      "set": {
+        "p.X": {
+          "literal": {
+            "type": "int64",
+            "value": "5"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "map.value": [
+          {
+            "var": "m"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "a"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point": {
+      "fields": [
+        {
+          "go_name": "X",
+          "json_name": "X",
+          "type_id": "int64"
+        },
+        {
+          "go_name": "Y",
+          "json_name": "Y",
+          "type_id": "int64"
+        }
+      ],
+      "fingerprint": "ef1e1b3a9e9469286d83b0b400911e0bc92895b740c8fa5c7a4cc71f54763c53",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "kind": "record",
+      "language_name": "differential.Point"
+    },
+    "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Point": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "fingerprint": "c2bb91e5d805d8c9378c13d647c3819498b582b63e7b9bc194bf3c7fee0b5209",
+      "id": "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,differential.Point\u003e"
+    }
+  }
+}

@@ -1,0 +1,486 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_DeepNestedLiteral": {
+          "fn": {
+            "do": [
+              {
+                "let": {
+                  "leaf": {
+                    "struct": [
+                      "differential.Level5",
+                      {
+                        "Flags": {
+                          "array": {
+                            "elem": "boolean",
+                            "items": [
+                              {
+                                "literal": {
+                                  "type": "boolean",
+                                  "value": "true"
+                                }
+                              },
+                              {
+                                "literal": {
+                                  "type": "boolean",
+                                  "value": "false"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "Note": {
+                          "literal": {
+                            "type": "string",
+                            "value": "deep"
+                          }
+                        },
+                        "Tags": {
+                          "array": {
+                            "elem": "string",
+                            "items": [
+                              {
+                                "literal": {
+                                  "type": "string",
+                                  "value": "x"
+                                }
+                              },
+                              {
+                                "literal": {
+                                  "type": "string",
+                                  "value": "y"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "let": {
+                  "l4": {
+                    "struct": [
+                      "differential.Level4",
+                      {
+                        "ByName": {
+                          "map": {
+                            "entries": [
+                              [
+                                {
+                                  "literal": {
+                                    "type": "string",
+                                    "value": "a"
+                                  }
+                                },
+                                {
+                                  "var": "leaf"
+                                }
+                              ],
+                              [
+                                {
+                                  "literal": {
+                                    "type": "string",
+                                    "value": "b"
+                                  }
+                                },
+                                {
+                                  "struct": [
+                                    "differential.Level5",
+                                    {
+                                      "Note": {
+                                        "literal": {
+                                          "type": "string",
+                                          "value": "elided"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            ],
+                            "type": [
+                              "string",
+                              "differential.Level5"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "let": {
+                  "l3": {
+                    "struct": [
+                      "differential.Level3",
+                      {
+                        "Items": {
+                          "array": {
+                            "elem": "differential.Level4",
+                            "items": [
+                              {
+                                "var": "l4"
+                              },
+                              {
+                                "struct": [
+                                  "differential.Level4",
+                                  {}
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "return": {
+                  "struct": [
+                    "differential.Level1",
+                    {
+                      "Inner": {
+                        "struct": [
+                          "differential.Level2",
+                          {
+                            "Grid": {
+                              "array": {
+                                "elem": "differential.Level3",
+                                "items": [
+                                  {
+                                    "var": "l3"
+                                  },
+                                  {
+                                    "struct": [
+                                      "differential.Level3",
+                                      {}
+                                    ]
+                                  }
+                                ]
+                              }
+                            },
+                            "Index": {
+                              "map": {
+                                "entries": [
+                                  [
+                                    {
+                                      "literal": {
+                                        "type": "string",
+                                        "value": "k"
+                                      }
+                                    },
+                                    {
+                                      "array": {
+                                        "elem": "differential.Level3",
+                                        "items": [
+                                          {
+                                            "var": "l3"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ],
+                                  [
+                                    {
+                                      "literal": {
+                                        "type": "string",
+                                        "value": "nil"
+                                      }
+                                    },
+                                    {
+                                      "literal": {
+                                        "type": "null",
+                                        "value": null
+                                      }
+                                    }
+                                  ]
+                                ],
+                                "type": [
+                                  "string",
+                                  "array\u003cdifferential.Level3\u003e"
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "Name": {
+                        "literal": {
+                          "type": "string",
+                          "value": "root"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [],
+            "returns": [
+              "differential.Level1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "a": {
+          "call": {
+            "args": [],
+            "fn": {
+              "var": "__wlang_func_DeepNestedLiteral"
+            }
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "var": "a"
+        }
+      }
+    },
+    {
+      "set": {
+        "b.Name": {
+          "literal": {
+            "type": "string",
+            "value": "copy"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "differential.Level1",
+          "items": [
+            {
+              "var": "a"
+            },
+            {
+              "var": "b"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Level2": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level2",
+      "fingerprint": "2eb8bee97b70cb5121b06c2bc55e8dd73975c983a0029829e07f8a7d46b9ecf7",
+      "id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Level2",
+      "kind": "pointer",
+      "language_name": "*differential.Level2"
+    },
+    "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Level5": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level5",
+      "fingerprint": "48d2b0bee249b873943a89fd06e2579acd167f5fa7fa7b858272664a4f2ae433",
+      "id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Level5",
+      "kind": "pointer",
+      "language_name": "*differential.Level5"
+    },
+    "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Point": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "fingerprint": "d65daf754bab255b1a0f9037cc1c2e90d20a76200e9148116fd7834b9eb3a59a",
+      "id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "kind": "pointer",
+      "language_name": "*differential.Point"
+    },
+    "[2]boolean": {
+      "elem": "boolean",
+      "fingerprint": "eff20f2f7e22f80264a5d1a72208a1a67349ca3e4ddcacab82b6333f81687914",
+      "id": "[2]boolean",
+      "kind": "array",
+      "language_name": "array\u003cboolean\u003e",
+      "length": 2
+    },
+    "[2]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3",
+      "fingerprint": "02697ae190f6ba6fd7f91454caecd04687b7c15963be4b42d84fba941126100a",
+      "id": "[2]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3",
+      "kind": "array",
+      "language_name": "array\u003cdifferential.Level3\u003e",
+      "length": 2
+    },
+    "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level1": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level1",
+      "fingerprint": "42786f7f32fd4b818c4a3d4d14f66cdc58404c89d306177979557b04489ddbbe",
+      "id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level1",
+      "kind": "slice",
+      "language_name": "array\u003cdifferential.Level1\u003e"
+    },
+    "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3",
+      "fingerprint": "1eab420faa433f616f4c4c93d623f268728f20bb67ff8ae0ab5a3d900294662f",
+      "id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3",
+      "kind": "slice",
+      "language_name": "array\u003cdifferential.Level3\u003e"
+    },
+    "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level4": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level4",
+      "fingerprint": "16472a40287d3be73830f65f2c82da3847f6bcfee8a22d3d990b49f18ac549d0",
+      "id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level4",
+      "kind": "slice",
+      "language_name": "array\u003cdifferential.Level4\u003e"
+    },
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level1": {
+      "fields": [
+        {
+          "go_name": "Name",
+          "json_name": "Name",
+          "type_id": "string"
+        },
+        {
+          "go_name": "Inner",
+          "json_name": "Inner",
+          "type_id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level2"
+        },
+        {
+          "go_name": "Extra",
+          "json_name": "Extra",
+          "type_id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Level2"
+        }
+      ],
+      "fingerprint": "8621e4df7ce1b41aab85117bc3b6a251a5cee37b4209e65efc20900bac35617c",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level1",
+      "kind": "record",
+      "language_name": "differential.Level1"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level2": {
+      "fields": [
+        {
+          "go_name": "Grid",
+          "json_name": "Grid",
+          "type_id": "[2]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3"
+        },
+        {
+          "go_name": "Index",
+          "json_name": "Index",
+          "type_id": "map[string][]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3"
+        }
+      ],
+      "fingerprint": "b87fc90147faa8920cbef84816a148859101d635f1aa2a1f73b01d3195d33a6e",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level2",
+      "kind": "record",
+      "language_name": "differential.Level2"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3": {
+      "fields": [
+        {
+          "go_name": "Items",
+          "json_name": "Items",
+          "type_id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level4"
+        }
+      ],
+      "fingerprint": "e5162416746b1e9c11c5b0e16fb135ff606ce133c425ac9768b9276b32e0ba5f",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3",
+      "kind": "record",
+      "language_name": "differential.Level3"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level4": {
+      "fields": [
+        {
+          "go_name": "ByName",
+          "json_name": "ByName",
+          "type_id": "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level5"
+        },
+        {
+          "go_name": "Opt",
+          "json_name": "Opt",
+          "type_id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Level5"
+        }
+      ],
+      "fingerprint": "7665f30959cc9e2ef2cd3d43ad46344d4289a4d50a7eac6ed2b86a6dd84d81b2",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level4",
+      "kind": "record",
+      "language_name": "differential.Level4"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level5": {
+      "fields": [
+        {
+          "go_name": "Note",
+          "json_name": "Note",
+          "type_id": "string"
+        },
+        {
+          "go_name": "Flags",
+          "json_name": "Flags",
+          "type_id": "[2]boolean"
+        },
+        {
+          "go_name": "At",
+          "json_name": "At",
+          "type_id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Point"
+        },
+        {
+          "go_name": "Tags",
+          "json_name": "Tags",
+          "type_id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Tags"
+        }
+      ],
+      "fingerprint": "7c4b118d292e5b30d1da94e9964b1ee409431240b27c5f3009a472d859994579",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level5",
+      "kind": "record",
+      "language_name": "differential.Level5"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point": {
+      "fields": [
+        {
+          "go_name": "X",
+          "json_name": "X",
+          "type_id": "int64"
+        },
+        {
+          "go_name": "Y",
+          "json_name": "Y",
+          "type_id": "int64"
+        }
+      ],
+      "fingerprint": "ef1e1b3a9e9469286d83b0b400911e0bc92895b740c8fa5c7a4cc71f54763c53",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "kind": "record",
+      "language_name": "differential.Point"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Tags": {
+      "fingerprint": "f3b3a86605d2c0a58fd8205b4aaf98769519c94225bdae28197834c84397fe22",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Tags",
+      "kind": "alias",
+      "language_name": "differential.Tags",
+      "underlying": "[]string"
+    },
+    "map[string][]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3": {
+      "elem": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3",
+      "fingerprint": "b22408fb31e479ed7ddd53e1e75ede2c50fa172834abed16bfbcdd7dc8c86d98",
+      "id": "map[string][]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level3",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,array\u003cdifferential.Level3\u003e\u003e"
+    },
+    "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level5": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level5",
+      "fingerprint": "6fea84ef4066b909bf4a926c681fc290022260bce187e2e1b6764a5cffcbfb6b",
+      "id": "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Level5",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,differential.Level5\u003e"
+    }
+  }
+}

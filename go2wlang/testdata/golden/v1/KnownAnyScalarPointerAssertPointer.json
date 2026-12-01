@@ -1,0 +1,45 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "x": {
+          "ptr.new": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "*int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "var": "ok"
+      }
+    }
+  ]
+}

@@ -99,7 +99,7 @@ func (t *translator) constantLiteral(e ast.Expr) (any, bool, error) {
 // conversion changes the value in Go and is rejected.
 func (t *translator) conversion(call *ast.CallExpr, target gotypes.Type) (any, error) {
 	if len(call.Args) != 1 {
-		return nil, t.unsupported(call, "conversion requires one argument", "")
+		return nil, t.unsupported("syntax.shape", call, "conversion requires one argument", "")
 	}
 	arg := call.Args[0]
 	source := t.info.TypeOf(arg)
@@ -118,7 +118,7 @@ func (t *translator) conversion(call *ast.CallExpr, target gotypes.Type) (any, e
 	if source != nil {
 		from = source.String()
 	}
-	return nil, t.unsupported(call, "conversion from "+from+" to "+target.String()+" is not supported", "do the conversion in an activity or host function")
+	return nil, t.unsupported("syntax.conversion.repr-change", call, "conversion from "+from+" to "+target.String()+" is not supported", "do the conversion in an activity or host function")
 }
 
 func (t *translator) sameRepresentation(source, target gotypes.Type) bool {
@@ -174,7 +174,7 @@ func (t *translator) incDec(x *ast.IncDecStmt) ([]any, error) {
 	case *ast.IndexExpr:
 		return t.indexAssignValue(target, compoundTokens[op], one)
 	}
-	return nil, t.unsupported(x, "increment target is not supported", "")
+	return nil, t.unsupported("syntax.assign.target", x, "increment target is not supported", "")
 }
 
 var compoundTokens = map[string]token.Token{"+": token.ADD_ASSIGN, "-": token.SUB_ASSIGN}
@@ -183,7 +183,7 @@ var compoundTokens = map[string]token.Token{"+": token.ADD_ASSIGN, "-": token.SU
 // variable. Fields of computed values (xs[i].F, f().F) are rejected.
 func (t *translator) assignablePath(sel *ast.SelectorExpr) (string, error) {
 	if _, ok := selectorRootIdent(sel.X); !ok {
-		return "", t.unsupported(sel, "assignment to a field of a computed value is not supported", "copy the value into a local variable, change it and store it back")
+		return "", t.unsupported("syntax.computed-lvalue", sel, "assignment to a field of a computed value is not supported", "copy the value into a local variable, change it and store it back")
 	}
 	return selectorPath(sel), nil
 }
@@ -250,7 +250,7 @@ func (t *translator) storeTo(lhs ast.Expr, value any) ([]any, error) {
 	case *ast.IndexExpr:
 		return t.indexAssignValue(target, token.ASSIGN, value)
 	}
-	return nil, t.unsupported(lhs, "assignment target is not supported", "assign to a variable, field or element")
+	return nil, t.unsupported("syntax.assign.target", lhs, "assignment target is not supported", "assign to a variable, field or element")
 }
 
 // multiAssign translates a, b = x, y and a, b := x, y with Go's two phases:
@@ -258,7 +258,7 @@ func (t *translator) storeTo(lhs ast.Expr, value any) ([]any, error) {
 // left to right, then the assignments happen left to right.
 func (t *translator) multiAssign(x *ast.AssignStmt) ([]any, error) {
 	if x.Tok != token.ASSIGN && x.Tok != token.DEFINE {
-		return nil, t.unsupported(x, "assignment operator is not supported", "")
+		return nil, t.unsupported("syntax.assign.op", x, "assignment operator is not supported", "")
 	}
 	var out []any
 	targets := make([]ast.Expr, len(x.Lhs))

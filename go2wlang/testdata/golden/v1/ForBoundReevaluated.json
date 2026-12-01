@@ -1,0 +1,157 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "queue": {
+          "array": {
+            "elem": "int64",
+            "items": [
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "int64",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "cond": {
+          "\u003c": [
+            {
+              "var": "i"
+            },
+            {
+              "arr.len": [
+                {
+                  "var": "queue"
+                }
+              ]
+            }
+          ]
+        },
+        "do": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "out"
+                },
+                {
+                  "arr.get": [
+                    {
+                      "var": "queue"
+                    },
+                    {
+                      "var": "i"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "cond": {
+                "\u003c": [
+                  {
+                    "arr.get": [
+                      {
+                        "var": "queue"
+                      },
+                      {
+                        "var": "i"
+                      }
+                    ]
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "4"
+                    }
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "queue"
+                      },
+                      {
+                        "+": [
+                          {
+                            "arr.get": [
+                              {
+                                "var": "queue"
+                              },
+                              {
+                                "var": "i"
+                              }
+                            ]
+                          },
+                          {
+                            "literal": {
+                              "type": "int64",
+                              "value": "1"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        },
+        "post": [
+          {
+            "set": {
+              "i": {
+                "+": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "var": "i"
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "imports": [
+    "strconv"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": [
+        [
+          "_",
+          "err"
+        ],
+        {
+          "Atoi": [
+            {
+              "pkg": "strconv"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "nope"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "if": {
+        "cond": {
+          "!=": [
+            {
+              "var": "err"
+            },
+            {
+              "literal": {
+                "type": "null",
+                "value": null
+              }
+            }
+          ]
+        },
+        "then": [
+          {
+            "return": {
+              "+": [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "failed: "
+                  }
+                },
+                {
+                  "Error": [
+                    {
+                      "var": "err"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "literal": {
+          "type": "string",
+          "value": "ok"
+        }
+      }
+    }
+  ]
+}

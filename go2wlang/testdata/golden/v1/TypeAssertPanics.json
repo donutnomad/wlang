@@ -1,0 +1,30 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "v": {
+          "literal": {
+            "type": "string",
+            "value": "s"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "type.assert": [
+          {
+            "var": "v"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "int64"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

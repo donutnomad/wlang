@@ -1,0 +1,97 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "string",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "v",
+        "do": [
+          {
+            "if": {
+              "cond": {
+                "==": [
+                  {
+                    "var": "v"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "a"
+                    }
+                  }
+                ]
+              },
+              "else": [
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "out"
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "default"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "then": [
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "out"
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "A"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "target": {
+          "array": {
+            "elem": "string",
+            "items": [
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "a"
+                }
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "b"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+{
+  "imports": [
+    "strconv",
+    "strings"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_shout": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "+": [
+                    {
+                      "ToUpper": [
+                        {
+                          "pkg": "strings"
+                        },
+                        {
+                          "var": "s"
+                        }
+                      ]
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "!"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "s",
+                "string"
+              ]
+            ],
+            "returns": [
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_func_sumAll": {
+          "fn": {
+            "do": [
+              {
+                "let": {
+                  "total": {
+                    "literal": {
+                      "type": "int64",
+                      "value": "0"
+                    }
+                  }
+                }
+              },
+              {
+                "foreach": {
+                  "as": "x",
+                  "do": [
+                    {
+                      "set": {
+                        "total": {
+                          "+": [
+                            {
+                              "var": "total"
+                            },
+                            {
+                              "var": "x"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "target": {
+                    "var": "xs"
+                  }
+                }
+              },
+              {
+                "return": {
+                  "var": "total"
+                }
+              }
+            ],
+            "params": [
+              [
+                "xs",
+                "array\u003cint64\u003e"
+              ]
+            ],
+            "returns": [
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_func_formatPoint": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "+": [
+                    {
+                      "+": [
+                        {
+                          "+": [
+                            {
+                              "+": [
+                                {
+                                  "literal": {
+                                    "type": "string",
+                                    "value": "("
+                                  }
+                                },
+                                {
+                                  "Itoa": [
+                                    {
+                                      "pkg": "strconv"
+                                    },
+                                    {
+                                      "var": "p.X"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "literal": {
+                                "type": "string",
+                                "value": ","
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "Itoa": [
+                            {
+                              "pkg": "strconv"
+                            },
+                            {
+                              "var": "p.Y"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": ")"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "p",
+                "differential.Point"
+              ]
+            ],
+            "returns": [
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "hi"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_shout"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "array": {
+                      "elem": "int64",
+                      "items": [
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "1"
+                          }
+                        },
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "2"
+                          }
+                        },
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "3"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_sumAll"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "struct": [
+                      "differential.Point",
+                      {
+                        "X": {
+                          "literal": {
+                            "type": "int64",
+                            "value": "1"
+                          }
+                        },
+                        "Y": {
+                          "literal": {
+                            "type": "int64",
+                            "value": "2"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_formatPoint"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point": {
+      "fields": [
+        {
+          "go_name": "X",
+          "json_name": "X",
+          "type_id": "int64"
+        },
+        {
+          "go_name": "Y",
+          "json_name": "Y",
+          "type_id": "int64"
+        }
+      ],
+      "fingerprint": "ef1e1b3a9e9469286d83b0b400911e0bc92895b740c8fa5c7a4cc71f54763c53",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "kind": "record",
+      "language_name": "differential.Point"
+    }
+  }
+}

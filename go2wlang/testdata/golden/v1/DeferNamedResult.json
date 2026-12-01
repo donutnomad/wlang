@@ -1,0 +1,77 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "defer": {
+        "call": {
+          "args": [],
+          "fn": {
+            "fn": {
+              "do": [
+                {
+                  "set": {
+                    "n": {
+                      "*": [
+                        {
+                          "var": "n"
+                        },
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "2"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "params": [],
+              "returns": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "n": {
+          "literal": {
+            "type": "int64",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "expr": {
+          "+": [
+            {
+              "var": "n"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "1"
+              }
+            }
+          ]
+        },
+        "named": [
+          "n"
+        ]
+      }
+    }
+  ]
+}

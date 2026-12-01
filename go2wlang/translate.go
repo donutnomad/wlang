@@ -16,6 +16,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
+	"github.com/donutnomad/wlang/capability"
 	wltypes "github.com/donutnomad/wlang/types"
 	"github.com/donutnomad/wlang/wflang"
 )
@@ -24,9 +25,12 @@ import (
 type Options struct {
 	FuncName       string
 	PackageAliases map[string]string
-	Lang           string
-	Imports        []string
-	Filename       string
+	// Lang 是语义级别（capability.Level）："wflang/v1"（缺省）或 "wflang/v2"，写入封套的
+	// lang 字段，runtime 按它选择语义。其他值返回错误。v2 下能力表里状态为 Planned 的特性
+	// 按 v1 翻译（v1 拒绝的继续拒绝）。
+	Lang     string
+	Imports  []string
+	Filename string
 	// Dir is the type-checking context. When set, the whole package is loaded
 	// and the source under Filename is overlaid on it, so package-level symbols
 	// declared in sibling files resolve. Package type errors are tolerated on top
@@ -134,6 +138,10 @@ func TranslateFileDetailed(src []byte, opts Options) (*Result, error) {
 	if opts.FuncName == "" {
 		return nil, fmt.Errorf("FuncName is required")
 	}
+	level, err := capability.ParseLevel(opts.Lang)
+	if err != nil {
+		return nil, err
+	}
 	filename := opts.Filename
 	if filename == "" {
 		filename = "input.go"
@@ -148,6 +156,7 @@ func TranslateFileDetailed(src []byte, opts Options) (*Result, error) {
 		return nil, fmt.Errorf("function %s not found", opts.FuncName)
 	}
 	t := &translator{
+		level:            level,
 		fset:             fset,
 		file:             file,
 		files:            unit.files,
@@ -207,10 +216,7 @@ func TranslateFileDetailed(src []byte, opts Options) (*Result, error) {
 		return nil, err
 	}
 	body = append(helpers, body...)
-	lang := opts.Lang
-	if lang == "" {
-		lang = "wflang/v1"
-	}
+	lang := string(t.level)
 	imports := opts.Imports
 	if len(imports) == 0 {
 		imports = sortedImportNames(t.usedImports)
@@ -248,8 +254,10 @@ func TranslateFileDetailed(src []byte, opts Options) (*Result, error) {
 }
 
 type translator struct {
-	fset *token.FileSet
-	file *ast.File
+	// level 是本次翻译的语义级别；按级别区分的翻译在 level 上分支。
+	level capability.Level
+	fset  *token.FileSet
+	file  *ast.File
 	// files are the syntax trees of the translated package (only file when
 	// the package could not be loaded).
 	files            []*ast.File
@@ -328,9 +336,9 @@ func labelLoop(loop map[string]any, target *branchTarget) {
 func (t *translator) branchStmt(x *ast.BranchStmt) ([]any, error) {
 	switch x.Tok {
 	case token.GOTO:
-		return nil, t.unsupported(x, "goto is not supported", "use a loop with break or continue")
+		return nil, t.unsupported("syntax.goto", x, "goto is not supported", "use a loop with break or continue")
 	case token.FALLTHROUGH:
-		return nil, t.unsupported(x, "fallthrough is not supported", "list the values in one case or repeat the statements")
+		return nil, t.unsupported("syntax.fallthrough", x, "fallthrough is not supported", "list the values in one case or repeat the statements")
 	}
 	keyword := "break"
 	if x.Tok == token.CONTINUE {
@@ -352,11 +360,11 @@ func (t *translator) branchStmt(x *ast.BranchStmt) ([]any, error) {
 		}
 	}
 	if index < 0 {
-		return nil, t.unsupported(x, keyword+" has no enclosing target", "")
+		return nil, t.unsupported("syntax.shape", x, keyword+" has no enclosing target", "")
 	}
 	target := t.targets[index]
 	if x.Tok == token.CONTINUE && !target.loop {
-		return nil, t.unsupported(x, "continue must name a loop", "")
+		return nil, t.unsupported("syntax.shape", x, "continue must name a loop", "")
 	}
 	if index == len(t.targets)-1 && target.loop {
 		return []any{map[string]any{keyword: true}}, nil
@@ -623,7 +631,7 @@ func (t *translator) stmt(s ast.Stmt) ([]any, error) {
 			return nil, nil
 		}
 		if !ok || decl.Tok != token.VAR {
-			return nil, t.unsupported(s, "only var declarations are supported", "move declarations into simple var statements")
+			return nil, t.unsupported("syntax.local-decl", s, "only var declarations are supported", "move declarations into simple var statements")
 		}
 		return t.varDecl(decl)
 	case *ast.AssignStmt:
@@ -670,7 +678,7 @@ func (t *translator) stmt(s ast.Stmt) ([]any, error) {
 		if call, ok := x.X.(*ast.CallExpr); ok {
 			if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "panic" {
 				if len(call.Args) != 1 {
-					return nil, t.unsupported(call, "panic requires exactly one argument", "")
+					return nil, t.unsupported("syntax.shape", call, "panic requires exactly one argument", "")
 				}
 				arg, err := t.expr(call.Args[0])
 				if err != nil {
@@ -719,7 +727,7 @@ func (t *translator) stmt(s ast.Stmt) ([]any, error) {
 	case *ast.IncDecStmt:
 		return t.incDec(x)
 	default:
-		return nil, t.unsupported(s, "statement is not supported", "keep this code in a Go host function")
+		return nil, t.unsupported("syntax.statement", s, "statement is not supported", "keep this code in a Go host function")
 	}
 }
 
@@ -736,10 +744,10 @@ func (t *translator) varDecl(decl *ast.GenDecl) ([]any, error) {
 	for _, spec := range decl.Specs {
 		vs, ok := spec.(*ast.ValueSpec)
 		if !ok {
-			return nil, t.unsupported(spec, "only value specs are supported", "")
+			return nil, t.unsupported("syntax.shape", spec, "only value specs are supported", "")
 		}
 		if len(vs.Values) != 0 && len(vs.Values) != len(vs.Names) && len(vs.Values) != 1 {
-			return nil, t.unsupported(vs, "var declaration value count is unsupported", "use one value per name")
+			return nil, t.unsupported("syntax.var.value-count", vs, "var declaration value count is unsupported", "use one value per name")
 		}
 		if len(vs.Names) > 1 && len(vs.Values) == 1 {
 			// var a, b = f(): one call, destructured.
@@ -870,7 +878,7 @@ func (t *translator) switchCaseChain(stmts []ast.Stmt, tag any) ([]any, error) {
 	for _, stmt := range stmts {
 		cc, ok := stmt.(*ast.CaseClause)
 		if !ok {
-			return nil, t.unsupported(stmt, "switch body must contain case clauses", "")
+			return nil, t.unsupported("syntax.shape", stmt, "switch body must contain case clauses", "")
 		}
 		var body []any
 		if err := t.locals.withFrame(func() error {
@@ -965,26 +973,26 @@ func (t *translator) typeSwitchSubject(stmt ast.Stmt) (any, string, error) {
 	case *ast.ExprStmt:
 		ta, ok := x.X.(*ast.TypeAssertExpr)
 		if !ok || ta.Type != nil {
-			return nil, "", t.unsupported(x, "type switch guard must be x.(type)", "")
+			return nil, "", t.unsupported("syntax.shape", x, "type switch guard must be x.(type)", "")
 		}
 		subject, err := t.expr(ta.X)
 		return subject, "", err
 	case *ast.AssignStmt:
 		if len(x.Lhs) != 1 || len(x.Rhs) != 1 {
-			return nil, "", t.unsupported(x, "type switch assignment guard must have one target and one value", "")
+			return nil, "", t.unsupported("syntax.shape", x, "type switch assignment guard must have one target and one value", "")
 		}
 		ta, ok := x.Rhs[0].(*ast.TypeAssertExpr)
 		if !ok || ta.Type != nil {
-			return nil, "", t.unsupported(x, "type switch guard must be x.(type)", "")
+			return nil, "", t.unsupported("syntax.shape", x, "type switch guard must be x.(type)", "")
 		}
 		id, ok := x.Lhs[0].(*ast.Ident)
 		if !ok {
-			return nil, "", t.unsupported(x.Lhs[0], "type switch target must be identifier", "")
+			return nil, "", t.unsupported("syntax.shape", x.Lhs[0], "type switch target must be identifier", "")
 		}
 		subject, err := t.expr(ta.X)
 		return subject, id.Name, err
 	default:
-		return nil, "", t.unsupported(stmt, "type switch guard is not supported", "")
+		return nil, "", t.unsupported("syntax.shape", stmt, "type switch guard is not supported", "")
 	}
 }
 
@@ -998,7 +1006,7 @@ func (t *translator) typeSwitchCaseChain(stmts []ast.Stmt, subject any, bindName
 	for _, stmt := range stmts {
 		cc, ok := stmt.(*ast.CaseClause)
 		if !ok {
-			return nil, t.unsupported(stmt, "type switch body must contain case clauses", "")
+			return nil, t.unsupported("syntax.shape", stmt, "type switch body must contain case clauses", "")
 		}
 		bindExpr := subject
 		if len(cc.List) == 1 {
@@ -1052,7 +1060,7 @@ func (t *translator) typeCaseCond(subject any, exprs []ast.Expr) (any, error) {
 	for _, raw := range exprs {
 		typ := t.caseTypeName(raw)
 		if typ == "" {
-			return nil, t.unsupported(raw, "type switch case type is not supported", "")
+			return nil, t.unsupported("syntax.type-switch.case-type", raw, "type switch case type is not supported", "")
 		}
 		cond := map[string]any{"type.is": []any{subject, lit("string", typ)}}
 		if out == nil {
@@ -1093,7 +1101,7 @@ func (t *translator) assign(x *ast.AssignStmt) ([]any, error) {
 		}
 		id, ok := x.Lhs[0].(*ast.Ident)
 		if !ok {
-			return nil, t.unsupported(x.Lhs[0], "assignment target is not supported", "keep complex writes in Go")
+			return nil, t.unsupported("syntax.assign.target", x.Lhs[0], "assignment target is not supported", "keep complex writes in Go")
 		}
 		name := id.Name
 		if name == "_" {
@@ -1104,7 +1112,7 @@ func (t *translator) assign(x *ast.AssignStmt) ([]any, error) {
 		}
 		if call, ok := x.Rhs[0].(*ast.CallExpr); ok && isIdentCall(call, "append") {
 			if x.Tok != token.ASSIGN {
-				return nil, t.unsupported(x, "append assignment requires =", "declare the slice before appending")
+				return nil, t.unsupported("syntax.append.expr", x, "append assignment requires =", "declare the slice before appending")
 			}
 			return t.appendStatements(name, call)
 		}
@@ -1123,7 +1131,7 @@ func (t *translator) assign(x *ast.AssignStmt) ([]any, error) {
 			ex := map[string]any{op: []any{varNode(name), rhs}}
 			return []any{map[string]any{"set": map[string]any{name: ex}}}, nil
 		}
-		return nil, t.unsupported(x, "assignment operator is not supported", "use = or :=")
+		return nil, t.unsupported("syntax.assign.op", x, "assignment operator is not supported", "use = or :=")
 	}
 	if len(x.Rhs) == 1 {
 		if ta, ok := x.Rhs[0].(*ast.TypeAssertExpr); ok && len(x.Lhs) == 2 {
@@ -1149,12 +1157,12 @@ func (t *translator) assign(x *ast.AssignStmt) ([]any, error) {
 	if len(x.Lhs) == len(x.Rhs) {
 		return t.multiAssign(x)
 	}
-	return nil, t.unsupported(x, "assignment count mismatch", "")
+	return nil, t.unsupported("syntax.assign.count", x, "assignment count mismatch", "")
 }
 
 func (t *translator) pathAssign(name string, tok token.Token, rhs ast.Expr, src ast.Node) ([]any, error) {
 	if name == "" {
-		return nil, t.unsupported(src, "selector assignment target is not supported", "")
+		return nil, t.unsupported("syntax.assign.target", src, "selector assignment target is not supported", "")
 	}
 	val, err := t.expr(rhs)
 	if err != nil {
@@ -1167,12 +1175,12 @@ func (t *translator) pathAssign(name string, tok token.Token, rhs ast.Expr, src 
 		ex := map[string]any{op: []any{varNode(name), val}}
 		return []any{map[string]any{"set": map[string]any{name: ex}}}, nil
 	}
-	return nil, t.unsupported(src, "assignment operator is not supported", "use = or a compound arithmetic assignment")
+	return nil, t.unsupported("syntax.assign.op", src, "assignment operator is not supported", "use = or a compound arithmetic assignment")
 }
 
 func (t *translator) indexAssignValue(idx *ast.IndexExpr, tok token.Token, val any) ([]any, error) {
 	if _, ok := idx.X.(*ast.Ident); !ok {
-		return nil, t.unsupported(idx, "assignment to an element of a computed value is not supported", "assign through a local variable")
+		return nil, t.unsupported("syntax.computed-lvalue", idx, "assignment to an element of a computed value is not supported", "assign through a local variable")
 	}
 	target, err := t.expr(idx.X)
 	if err != nil {
@@ -1196,16 +1204,16 @@ func (t *translator) indexAssignValue(idx *ast.IndexExpr, tok token.Token, val a
 		next := map[string]any{op: []any{cur, val}}
 		return []any{map[string]any{"expr": map[string]any{setOp: []any{target, key, next}}}}, nil
 	}
-	return nil, t.unsupported(idx, "assignment operator is not supported", "use = or a compound arithmetic assignment")
+	return nil, t.unsupported("syntax.assign.op", idx, "assignment operator is not supported", "use = or a compound arithmetic assignment")
 }
 
 func (t *translator) appendStatements(target string, call *ast.CallExpr) ([]any, error) {
 	if len(call.Args) < 2 {
-		return nil, t.unsupported(call, "append requires a slice and at least one value", "")
+		return nil, t.unsupported("syntax.append.form", call, "append requires a slice and at least one value", "")
 	}
 	base, ok := call.Args[0].(*ast.Ident)
 	if !ok || base.Name != target {
-		return nil, t.unsupported(call.Args[0], "append target must match assignment target", "")
+		return nil, t.unsupported("syntax.append.form", call.Args[0], "append target must match assignment target", "")
 	}
 	if call.Ellipsis.IsValid() {
 		// xs = append(xs, ys...): ys is evaluated once, then pushed element
@@ -1257,13 +1265,13 @@ func (t *translator) elseBody(s ast.Stmt) ([]any, error) {
 		}
 		return items, nil
 	default:
-		return nil, t.unsupported(s, "else branch must be block or if", "")
+		return nil, t.unsupported("syntax.shape", s, "else branch must be block or if", "")
 	}
 }
 
 func (t *translator) rangeStmt(x *ast.RangeStmt) ([]any, error) {
 	if x.Tok == token.ASSIGN {
-		return nil, t.unsupported(x, "range with = is not supported", "declare the iteration variables with :=")
+		return nil, t.unsupported("syntax.range.assign", x, "range with = is not supported", "declare the iteration variables with :=")
 	}
 	key, value := rangeVarName(x.Key), rangeVarName(x.Value)
 	switch kind := t.rangeKind(x.X); kind {
@@ -1273,7 +1281,7 @@ func (t *translator) rangeStmt(x *ast.RangeStmt) ([]any, error) {
 		return t.rangeMap(x, key, value)
 	case "slice", "":
 	default:
-		return nil, t.unsupported(x.X, "range over "+kind+" is not supported", "range over a slice")
+		return nil, t.unsupported("syntax.range.kind", x.X, "range over "+kind+" is not supported", "range over a slice")
 	}
 	target, err := t.expr(x.X)
 	if err != nil {
@@ -1420,15 +1428,15 @@ func (t *translator) rangeMap(x *ast.RangeStmt, key, value string) ([]any, error
 // the loop variable carry into the next iteration.
 func (t *translator) forStmt(x *ast.ForStmt) ([]any, error) {
 	if x.Init == nil || x.Cond == nil {
-		return nil, t.unsupported(x, "for requires an init statement and a condition", "write for i := from; cond; post")
+		return nil, t.unsupported("syntax.for.form", x, "for requires an init statement and a condition", "write for i := from; cond; post")
 	}
 	init, ok := x.Init.(*ast.AssignStmt)
 	if !ok || len(init.Lhs) != 1 || len(init.Rhs) != 1 || init.Tok != token.DEFINE {
-		return nil, t.unsupported(x.Init, "for init must be i := from", "")
+		return nil, t.unsupported("syntax.for.form", x.Init, "for init must be i := from", "")
 	}
 	id, ok := init.Lhs[0].(*ast.Ident)
 	if !ok {
-		return nil, t.unsupported(init.Lhs[0], "for variable must be identifier", "")
+		return nil, t.unsupported("syntax.for.form", init.Lhs[0], "for variable must be identifier", "")
 	}
 	from, err := t.expr(init.Rhs[0])
 	if err != nil {
@@ -1463,7 +1471,7 @@ func (t *translator) goStmt(x *ast.GoStmt) ([]any, error) {
 		prefix := []any{}
 		params := funcLitParamNames(fun)
 		if len(params) != len(x.Call.Args) {
-			return nil, t.unsupported(x.Call, "go function literal argument count does not match parameters", "")
+			return nil, t.unsupported("syntax.shape", x.Call, "go function literal argument count does not match parameters", "")
 		}
 		for i, arg := range x.Call.Args {
 			ex, err := t.expr(arg)
@@ -1512,7 +1520,7 @@ func (t *translator) selectStmt(x *ast.SelectStmt) ([]any, error) {
 	for _, stmt := range x.Body.List {
 		cc, ok := stmt.(*ast.CommClause)
 		if !ok {
-			return nil, t.unsupported(stmt, "select body must contain communication clauses", "")
+			return nil, t.unsupported("syntax.shape", stmt, "select body must contain communication clauses", "")
 		}
 		var do []any
 		if cc.Comm == nil {
@@ -1530,11 +1538,11 @@ func (t *translator) selectStmt(x *ast.SelectStmt) ([]any, error) {
 		switch comm := cc.Comm.(type) {
 		case *ast.AssignStmt:
 			if len(comm.Rhs) != 1 || len(comm.Lhs) == 0 || len(comm.Lhs) > 2 {
-				return nil, t.unsupported(comm, "select receive assignment must have one or two targets", "")
+				return nil, t.unsupported("syntax.shape", comm, "select receive assignment must have one or two targets", "")
 			}
 			ue, ok := comm.Rhs[0].(*ast.UnaryExpr)
 			if !ok || ue.Op != token.ARROW {
-				return nil, t.unsupported(comm.Rhs[0], "select assignment must receive from channel", "")
+				return nil, t.unsupported("syntax.shape", comm.Rhs[0], "select assignment must receive from channel", "")
 			}
 			ch, err := t.expr(ue.X)
 			if err != nil {
@@ -1544,7 +1552,7 @@ func (t *translator) selectStmt(x *ast.SelectStmt) ([]any, error) {
 			for _, lhs := range comm.Lhs {
 				id, ok := lhs.(*ast.Ident)
 				if !ok {
-					return nil, t.unsupported(lhs, "select receive targets must be identifiers", "")
+					return nil, t.unsupported("syntax.select.form", lhs, "select receive targets must be identifiers", "")
 				}
 				bind = append(bind, id.Name)
 			}
@@ -1553,7 +1561,7 @@ func (t *translator) selectStmt(x *ast.SelectStmt) ([]any, error) {
 		case *ast.ExprStmt:
 			ue, ok := comm.X.(*ast.UnaryExpr)
 			if !ok || ue.Op != token.ARROW {
-				return nil, t.unsupported(comm.X, "select expression case must receive from channel", "")
+				return nil, t.unsupported("syntax.shape", comm.X, "select expression case must receive from channel", "")
 			}
 			ch, err := t.expr(ue.X)
 			if err != nil {
@@ -1571,7 +1579,7 @@ func (t *translator) selectStmt(x *ast.SelectStmt) ([]any, error) {
 			}
 			inner["send"] = []any{ch, val}
 		default:
-			return nil, t.unsupported(comm, "select case is not supported", "")
+			return nil, t.unsupported("syntax.select.form", comm, "select case is not supported", "")
 		}
 		if err := t.locals.withFrame(func() error {
 			if comm, ok := cc.Comm.(*ast.AssignStmt); ok && comm.Tok == token.DEFINE {
@@ -1632,16 +1640,16 @@ func (t *translator) expr(e ast.Expr) (any, error) {
 			return methodNode(recv, x.Sel.Name), nil
 		}
 		if _, ok := selectorRootIdent(x.X); !ok {
-			return nil, t.unsupported(x, "field access on a computed value is not supported", "assign the value to a local variable first, then read the field")
+			return nil, t.unsupported("syntax.computed-selector", x, "field access on a computed value is not supported", "assign the value to a local variable first, then read the field")
 		}
 		if t.isPromotedField(x) {
-			return nil, t.unsupported(x, "promoted field "+x.Sel.Name+" of an embedded struct is not supported", "name the embedded field explicitly")
+			return nil, t.unsupported("syntax.promoted-field", x, "promoted field "+x.Sel.Name+" of an embedded struct is not supported", "name the embedded field explicitly")
 		}
 		return varNode(selectorPath(x)), nil
 	case *ast.BinaryExpr:
 		op, ok := binaryOp(x.Op)
 		if !ok {
-			return nil, t.unsupported(x, "operator "+x.Op.String()+" is not supported", "")
+			return nil, t.unsupported("syntax.operator.bitwise", x, "operator "+x.Op.String()+" is not supported", "")
 		}
 		l, err := t.expr(x.X)
 		if err != nil {
@@ -1694,7 +1702,7 @@ func (t *translator) expr(e ast.Expr) (any, error) {
 			}
 			return map[string]any{"ch.recv": []any{ch}}, nil
 		}
-		return nil, t.unsupported(x, "unary operator is not supported", "keep pointer and arithmetic unary code in Go")
+		return nil, t.unsupported("syntax.operator.unary", x, "unary operator is not supported", "keep pointer and arithmetic unary code in Go")
 	case *ast.CallExpr:
 		return t.callExpr(x)
 	case *ast.CompositeLit:
@@ -1711,7 +1719,7 @@ func (t *translator) expr(e ast.Expr) (any, error) {
 		return map[string]any{"ptr.deref": []any{v}}, nil
 	case *ast.IndexExpr:
 		if t.scalarType(x.X) == "string" {
-			return nil, t.unsupported(x, "indexing a string is not supported", "do byte and rune handling in an activity or host function")
+			return nil, t.unsupported("syntax.string.index", x, "indexing a string is not supported", "do byte and rune handling in an activity or host function")
 		}
 		target, err := t.expr(x.X)
 		if err != nil {
@@ -1727,10 +1735,10 @@ func (t *translator) expr(e ast.Expr) (any, error) {
 		return map[string]any{"arr.get": []any{target, idx}}, nil
 	case *ast.SliceExpr:
 		if t.scalarType(x.X) == "string" {
-			return nil, t.unsupported(x, "slicing a string is not supported", "do substring handling in an activity or host function")
+			return nil, t.unsupported("syntax.string.slice", x, "slicing a string is not supported", "do substring handling in an activity or host function")
 		}
 		if x.Slice3 {
-			return nil, t.unsupported(x, "full slice expression xs[a:b:c] is not supported", "use xs[a:b]")
+			return nil, t.unsupported("syntax.slice.full", x, "full slice expression xs[a:b:c] is not supported", "use xs[a:b]")
 		}
 		target, err := t.expr(x.X)
 		if err != nil {
@@ -1759,7 +1767,7 @@ func (t *translator) expr(e ast.Expr) (any, error) {
 	case *ast.FuncLit:
 		return t.funcLit(x)
 	default:
-		return nil, t.unsupported(x, "expression is not supported", "keep this code in a Go host function")
+		return nil, t.unsupported("syntax.expression", x, "expression is not supported", "keep this code in a Go host function")
 	}
 }
 
@@ -1776,7 +1784,7 @@ func (t *translator) basicLit(x *ast.BasicLit) (any, error) {
 	case token.FLOAT:
 		return lit("float64", x.Value), nil
 	default:
-		return nil, t.unsupported(x, "literal kind is not supported", "")
+		return nil, t.unsupported("syntax.literal", x, "literal kind is not supported", "")
 	}
 }
 
@@ -1787,26 +1795,26 @@ func (t *translator) callExpr(x *ast.CallExpr) (any, error) {
 		}
 	}
 	if x.Ellipsis.IsValid() {
-		return nil, t.unsupported(x, "variadic argument spread f(xs...) is not supported", "pass the slice as one parameter")
+		return nil, t.unsupported("syntax.call.spread", x, "variadic argument spread f(xs...) is not supported", "pass the slice as one parameter")
 	}
 	fun := t.stripCallTypeArgs(x.Fun)
 	if id, ok := fun.(*ast.Ident); ok {
 		if t.info != nil {
 			if builtin, isBuiltin := t.info.Uses[id].(*gotypes.Builtin); isBuiltin && !supportedBuiltins[builtin.Name()] {
-				return nil, t.unsupported(x, "builtin "+builtin.Name()+" is not supported", "")
+				return nil, t.unsupported("syntax.builtin."+builtin.Name(), x, "builtin "+builtin.Name()+" is not supported", "")
 			}
 		}
 		switch id.Name {
 		case "int64":
 			if len(x.Args) != 1 {
-				return nil, t.unsupported(x, "int64 conversion requires one argument", "")
+				return nil, t.unsupported("syntax.shape", x, "int64 conversion requires one argument", "")
 			}
 			return t.expr(x.Args[0])
 		case "copy":
 			return t.builtinCall("copy", x.Args)
 		case "delete":
 			if len(x.Args) != 2 {
-				return nil, t.unsupported(x, "delete requires two arguments", "")
+				return nil, t.unsupported("syntax.shape", x, "delete requires two arguments", "")
 			}
 			target, err := t.expr(x.Args[0])
 			if err != nil {
@@ -1819,7 +1827,7 @@ func (t *translator) callExpr(x *ast.CallExpr) (any, error) {
 			return map[string]any{"map.del": []any{target, key}}, nil
 		case "cap":
 			if len(x.Args) != 1 {
-				return nil, t.unsupported(x, "cap requires one argument", "")
+				return nil, t.unsupported("syntax.shape", x, "cap requires one argument", "")
 			}
 			arg, err := t.expr(x.Args[0])
 			if err != nil {
@@ -1831,14 +1839,14 @@ func (t *translator) callExpr(x *ast.CallExpr) (any, error) {
 			return map[string]any{"arr.cap": []any{arg}}, nil
 		case "new":
 			if len(x.Args) != 1 {
-				return nil, t.unsupported(x, "new requires one type argument", "")
+				return nil, t.unsupported("syntax.shape", x, "new requires one type argument", "")
 			}
 			typ := t.typeName(x.Args[0])
 			if typ == "" {
-				return nil, t.unsupported(x.Args[0], "new type is not supported", "")
+				return nil, t.unsupported("syntax.new.type", x.Args[0], "new type is not supported", "")
 			}
 			if t.isLocalStruct(x.Args[0]) {
-				return nil, t.unsupported(x, "new of a struct type declared in this package is not supported", "use a struct value")
+				return nil, t.unsupported("syntax.new.local-struct", x, "new of a struct type declared in this package is not supported", "use a struct value")
 			}
 			return map[string]any{"ptr.new": []any{lit("string", typ)}}, nil
 		case "complex", "real", "imag":
@@ -1847,7 +1855,7 @@ func (t *translator) callExpr(x *ast.CallExpr) (any, error) {
 			return t.makeExpr(x)
 		case "close":
 			if len(x.Args) != 1 {
-				return nil, t.unsupported(x, "close requires one argument", "")
+				return nil, t.unsupported("syntax.shape", x, "close requires one argument", "")
 			}
 			arg, err := t.expr(x.Args[0])
 			if err != nil {
@@ -1856,7 +1864,7 @@ func (t *translator) callExpr(x *ast.CallExpr) (any, error) {
 			return map[string]any{"ch.close": []any{arg}}, nil
 		case "len":
 			if len(x.Args) != 1 {
-				return nil, t.unsupported(x, "len requires one argument", "")
+				return nil, t.unsupported("syntax.shape", x, "len requires one argument", "")
 			}
 			arg, err := t.expr(x.Args[0])
 			if err != nil {
@@ -1870,7 +1878,7 @@ func (t *translator) callExpr(x *ast.CallExpr) (any, error) {
 			}
 			return map[string]any{"arr.len": []any{arg}}, nil
 		case "append":
-			return nil, t.unsupported(x, "append is only supported as the statement xs = append(xs, v...)", "assign the result back to the slice it extends")
+			return nil, t.unsupported("syntax.append.expr", x, "append is only supported as the statement xs = append(xs, v...)", "assign the result back to the slice it extends")
 		default:
 			if t.locals.has(id.Name) {
 				return t.dynamicCall(varNode(id.Name), x.Args)
@@ -1880,7 +1888,7 @@ func (t *translator) callExpr(x *ast.CallExpr) (any, error) {
 			}
 			if t.info != nil {
 				if fn, ok := t.info.Uses[id].(*gotypes.Func); ok && fn.Pkg() != nil && fn.Pkg().Path() != t.packagePath {
-					return nil, t.unsupported(x, "call of dot-imported function "+id.Name+" is not supported", "import the package by name")
+					return nil, t.unsupported("syntax.dot-import", x, "call of dot-imported function "+id.Name+" is not supported", "import the package by name")
 				}
 			}
 			if sym, ok := t.staticIdentSymbol(id); ok {
@@ -1983,7 +1991,7 @@ func (t *translator) typeAssertExpr(x *ast.TypeAssertExpr, withOK bool) (any, er
 	}
 	typ := t.typeName(x.Type)
 	if typ == "" {
-		return nil, t.unsupported(x.Type, "type assertion target is not supported", "")
+		return nil, t.unsupported("syntax.type-assert.target", x.Type, "type assertion target is not supported", "")
 	}
 	op := "type.assert"
 	if withOK {
@@ -2010,10 +2018,10 @@ func (t *translator) funcLit(x *ast.FuncLit) (any, error) {
 		for _, field := range x.Type.Params.List {
 			typ := t.functionFieldTypeName(field.Type)
 			if typ == "" {
-				return nil, t.unsupported(field.Type, "function parameter type is not supported", "")
+				return nil, t.unsupported("syntax.funclit.param-type", field.Type, "function parameter type is not supported", "")
 			}
 			if len(field.Names) == 0 {
-				return nil, t.unsupported(field, "function literal parameters must be named", "")
+				return nil, t.unsupported("syntax.funclit.unnamed-param", field, "function literal parameters must be named", "")
 			}
 			for _, name := range field.Names {
 				params = append(params, []any{name.Name, typ})
@@ -2026,7 +2034,7 @@ func (t *translator) funcLit(x *ast.FuncLit) (any, error) {
 	for i, result := range results {
 		typ := t.functionFieldTypeName(result.typ)
 		if typ == "" {
-			return nil, t.unsupported(result.typ, "function result type is not supported", "")
+			return nil, t.unsupported("syntax.funclit.result-type", result.typ, "function result type is not supported", "")
 		}
 		returns[i] = typ
 	}
@@ -2084,15 +2092,15 @@ func (t *translator) makeExpr(x *ast.CallExpr) (any, error) {
 		}
 	}
 	if len(x.Args) == 0 || len(x.Args) > 2 {
-		return nil, t.unsupported(x, "make supports only make([]T, n[, c]) and make(chan T[, n])", "")
+		return nil, t.unsupported("syntax.make.form", x, "make supports only make([]T, n[, c]) and make(chan T[, n])", "")
 	}
 	chType, ok := x.Args[0].(*ast.ChanType)
 	if !ok {
-		return nil, t.unsupported(x.Args[0], "make supports only channel types", "")
+		return nil, t.unsupported("syntax.make.form", x.Args[0], "make supports only channel types", "")
 	}
 	elem := typeName(chType.Value)
 	if elem == "" {
-		return nil, t.unsupported(chType.Value, "channel element type is not supported", "")
+		return nil, t.unsupported("syntax.make.form", chType.Value, "channel element type is not supported", "")
 	}
 	args := []any{elem}
 	if len(x.Args) == 2 {
@@ -2134,7 +2142,7 @@ func (t *translator) makeSliceElem(typ ast.Expr) (string, bool) {
 // capacity c, which cap, slicing past len and append observe like Go.
 func (t *translator) makeSlice(x *ast.CallExpr, elem string) (any, error) {
 	if len(x.Args) < 2 || len(x.Args) > 3 {
-		return nil, t.unsupported(x, "make([]T) requires a length", "")
+		return nil, t.unsupported("syntax.shape", x, "make([]T) requires a length", "")
 	}
 	args := []any{lit("string", elem)}
 	for _, size := range x.Args[1:] {
@@ -2150,7 +2158,7 @@ func (t *translator) makeSlice(x *ast.CallExpr, elem string) (any, error) {
 func (t *translator) hostCall(x *ast.CallExpr) (any, error) {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok {
-		return nil, t.unsupported(x.Fun, "only selector calls are supported", "call a package function or receiver method")
+		return nil, t.unsupported("syntax.call.form", x.Fun, "only selector calls are supported", "call a package function or receiver method")
 	}
 	args := []any{}
 	root := selectorRoot(sel)
@@ -2191,14 +2199,14 @@ func (t *translator) compositeLit(x *ast.CompositeLit) (any, error) {
 	case *ast.ArrayType:
 		elem := t.typeName(typ.Elt)
 		if elem == "" {
-			return nil, t.unsupported(typ.Elt, "array element type is not supported", "")
+			return nil, t.unsupported("syntax.composite.type", typ.Elt, "array element type is not supported", "")
 		}
 		return t.arrayLiteral(x, elem)
 	case *ast.MapType:
 		k := t.typeName(typ.Key)
 		v := t.typeName(typ.Value)
 		if k == "" || v == "" {
-			return nil, t.unsupported(x.Type, "map key/value type is not supported", "")
+			return nil, t.unsupported("syntax.composite.type", x.Type, "map key/value type is not supported", "")
 		}
 		return t.mapLiteral(x, k, v)
 	case *ast.SelectorExpr, *ast.Ident:
@@ -2216,11 +2224,11 @@ func (t *translator) compositeLit(x *ast.CompositeLit) (any, error) {
 		return t.structLiteral(x, typeName)
 	case *ast.Ident:
 		if t.localPackageName == "" {
-			return nil, t.unsupported(x, "local struct literal requires a package name", "set Options.LocalPackageName or use pkg.Type")
+			return nil, t.unsupported("syntax.composite.local-struct", x, "local struct literal requires a package name", "set Options.LocalPackageName or use pkg.Type")
 		}
 		return t.structLiteral(x, t.localPackageName+"."+typ.Name)
 	default:
-		return nil, t.unsupported(x.Type, "composite literal type is not supported", "")
+		return nil, t.unsupported("syntax.composite.type", x.Type, "composite literal type is not supported", "")
 	}
 }
 
@@ -2245,7 +2253,7 @@ func (t *translator) collectionLiteral(x *ast.CompositeLit) (any, bool, error) {
 	case *gotypes.Map:
 		key := t.languageTypeName(underlying.Key())
 		if key == "" {
-			return nil, true, t.unsupported(x.Type, "map key/value type is not supported", "")
+			return nil, true, t.unsupported("syntax.composite.type", x.Type, "map key/value type is not supported", "")
 		}
 		return t.collectionElemLiteral(x, underlying.Elem(), func(elem string) (any, error) { return t.mapLiteral(x, key, elem) })
 	}
@@ -2255,7 +2263,7 @@ func (t *translator) collectionLiteral(x *ast.CompositeLit) (any, bool, error) {
 func (t *translator) collectionElemLiteral(x *ast.CompositeLit, elem gotypes.Type, build func(string) (any, error)) (any, bool, error) {
 	name := t.languageTypeName(elem)
 	if name == "" {
-		return nil, true, t.unsupported(x.Type, "element type "+elem.String()+" is not supported", "")
+		return nil, true, t.unsupported("syntax.composite.type", x.Type, "element type "+elem.String()+" is not supported", "")
 	}
 	literal, err := build(name)
 	return literal, true, err
@@ -2267,7 +2275,7 @@ func (t *translator) arrayLiteral(x *ast.CompositeLit, elem string) (any, error)
 		if kv, ok := el.(*ast.KeyValueExpr); ok {
 			idx, ok := intLiteralIndex(kv.Key)
 			if !ok {
-				return nil, t.unsupported(kv.Key, "array literal key must be an integer literal", "")
+				return nil, t.unsupported("syntax.composite.array-key", kv.Key, "array literal key must be an integer literal", "")
 			}
 			for len(items) <= idx {
 				items = append(items, zeroForTypeName(elem))
@@ -2293,7 +2301,7 @@ func (t *translator) mapLiteral(x *ast.CompositeLit, key, value string) (any, er
 	for _, el := range x.Elts {
 		kv, ok := el.(*ast.KeyValueExpr)
 		if !ok {
-			return nil, t.unsupported(el, "map literal requires key/value elements", "")
+			return nil, t.unsupported("syntax.shape", el, "map literal requires key/value elements", "")
 		}
 		k, err := t.expr(kv.Key)
 		if err != nil {
@@ -2325,7 +2333,7 @@ func (t *translator) elidedCompositeLit(x *ast.CompositeLit) (any, error) {
 			}
 		}
 	}
-	return nil, t.unsupported(x, "composite literal with an implied type is not supported here", "write the element type explicitly")
+	return nil, t.unsupported("syntax.composite.implied-type", x, "composite literal with an implied type is not supported here", "write the element type explicitly")
 }
 
 func (t *translator) structLiteral(x *ast.CompositeLit, typeName string) (any, error) {
@@ -2335,7 +2343,7 @@ func (t *translator) structLiteral(x *ast.CompositeLit, typeName string) (any, e
 		kv, ok := el.(*ast.KeyValueExpr)
 		if !ok {
 			if i >= len(names) {
-				return nil, t.unsupported(el, "struct literal has more values than fields", "")
+				return nil, t.unsupported("syntax.shape", el, "struct literal has more values than fields", "")
 			}
 			val, err := t.expr(el)
 			if err != nil {
@@ -2346,7 +2354,7 @@ func (t *translator) structLiteral(x *ast.CompositeLit, typeName string) (any, e
 		}
 		key, ok := kv.Key.(*ast.Ident)
 		if !ok {
-			return nil, t.unsupported(kv.Key, "struct literal field must be identifier", "")
+			return nil, t.unsupported("syntax.shape", kv.Key, "struct literal field must be identifier", "")
 		}
 		val, err := t.expr(kv.Value)
 		if err != nil {
@@ -2456,18 +2464,21 @@ func (t *translator) outExpr(e ast.Expr) (any, error) {
 	case *ast.SelectorExpr:
 		path := selectorPath(x)
 		if path == "" {
-			return nil, t.unsupported(x, "address-of selector target is not supported", "")
+			return nil, t.unsupported("syntax.address-of", x, "address-of selector target is not supported", "")
 		}
 		return outNode(path), nil
 	case *ast.IndexExpr:
-		return nil, t.unsupported(x, "address-of index is not supported", "store the value in a local variable and pass &local")
+		return nil, t.unsupported("syntax.address-of", x, "address-of index is not supported", "store the value in a local variable and pass &local")
 	default:
-		return nil, t.unsupported(e, "address-of expression is not supported", "store the value in a local variable and pass &local")
+		return nil, t.unsupported("syntax.address-of", e, "address-of expression is not supported", "store the value in a local variable and pass &local")
 	}
 }
 
-func (t *translator) unsupported(n ast.Node, reason, hint string) error {
-	return diagnostic(t.fset, n, reason, hint)
+// unsupported 报告翻译期拒绝的写法；feature 是能力表（capability 包）里的特性 ID。
+func (t *translator) unsupported(feature string, n ast.Node, reason, hint string) error {
+	d := diagnostic(t.fset, n, reason, hint)
+	d.Feature = feature
+	return d
 }
 
 func lit(typ string, value any) any {

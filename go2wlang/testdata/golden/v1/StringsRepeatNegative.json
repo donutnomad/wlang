@@ -1,0 +1,36 @@
+{
+  "imports": [
+    "strings"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int64",
+            "value": "-1"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "Repeat": [
+          {
+            "pkg": "strings"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "x"
+            }
+          },
+          {
+            "var": "n"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -85,7 +85,7 @@ func (t *translator) calledHelper(call *ast.CallExpr, decls map[gotypes.Object]*
 			return nil, false, nil
 		}
 		if decls[fn] == nil {
-			return nil, false, t.unsupported(call, "function "+fun.Name+" has no Go body to translate", "")
+			return nil, false, t.unsupported("syntax.helper.no-body", call, "function "+fun.Name+" has no Go body to translate", "")
 		}
 		return fn, true, nil
 	case *ast.SelectorExpr:
@@ -99,16 +99,16 @@ func (t *translator) calledHelper(call *ast.CallExpr, decls map[gotypes.Object]*
 		}
 		name := fun.Sel.Name
 		if decls[method] == nil {
-			return nil, false, t.unsupported(call, "method call "+name+" through an interface type declared in this package is not supported", "call a function or a method of a struct type")
+			return nil, false, t.unsupported("syntax.helper.interface-method", call, "method call "+name+" through an interface type declared in this package is not supported", "call a function or a method of a struct type")
 		}
 		if len(selection.Index()) > 1 {
-			return nil, false, t.unsupported(call, "promoted method "+name+" of an embedded type is not supported", "name the embedded field explicitly")
+			return nil, false, t.unsupported("syntax.promoted-method", call, "promoted method "+name+" of an embedded type is not supported", "name the embedded field explicitly")
 		}
 		if _, isPointer := method.Type().(*gotypes.Signature).Recv().Type().(*gotypes.Pointer); isPointer {
-			return nil, false, t.unsupported(call, "method "+name+" has a pointer receiver; methods with pointer receivers are not supported", "use a value receiver and return the changed value")
+			return nil, false, t.unsupported("syntax.helper.pointer-receiver", call, "method "+name+" has a pointer receiver; methods with pointer receivers are not supported", "use a value receiver and return the changed value")
 		}
 		if _, isPointer := selection.Recv().(*gotypes.Pointer); isPointer {
-			return nil, false, t.unsupported(call, "method call "+name+" on a pointer is not supported", "call the method on a struct value")
+			return nil, false, t.unsupported("syntax.helper.pointer-receiver", call, "method call "+name+" on a pointer is not supported", "call the method on a struct value")
 		}
 		return method, true, nil
 	}
@@ -119,17 +119,17 @@ func (t *translator) calledHelper(call *ast.CallExpr, decls map[gotypes.Object]*
 func (t *translator) checkHelperDecl(decl *ast.FuncDecl) error {
 	name := decl.Name.Name
 	if decl.Type.TypeParams != nil && decl.Type.TypeParams.NumFields() > 0 {
-		return t.unsupported(decl, "generic function "+name+" is not supported", "write a non-generic function for the types the workflow uses")
+		return t.unsupported("syntax.helper.generic", decl, "generic function "+name+" is not supported", "write a non-generic function for the types the workflow uses")
 	}
 	if decl.Recv != nil {
 		switch decl.Recv.List[0].Type.(type) {
 		case *ast.IndexExpr, *ast.IndexListExpr:
-			return t.unsupported(decl, "method "+name+" of a generic type is not supported", "")
+			return t.unsupported("syntax.helper.generic", decl, "method "+name+" of a generic type is not supported", "")
 		}
 	}
 	for _, field := range decl.Type.Params.List {
 		if _, ok := field.Type.(*ast.Ellipsis); ok {
-			return t.unsupported(field, "variadic function "+name+" is not supported", "take a slice parameter")
+			return t.unsupported("syntax.helper.variadic", field, "variadic function "+name+" is not supported", "take a slice parameter")
 		}
 	}
 	return nil
@@ -245,7 +245,7 @@ func (t *translator) rejectPackageVariables(body *ast.BlockStmt) error {
 		}
 		v, ok := t.info.Uses[id].(*gotypes.Var)
 		if ok && v.Pkg() != nil && v.Parent() == v.Pkg().Scope() && v.Pkg().Path() == t.packagePath {
-			err = t.unsupported(id, "package-level variable "+id.Name+" is not supported", "use a constant or pass the value as a parameter")
+			err = t.unsupported("syntax.package-var", id, "package-level variable "+id.Name+" is not supported", "use a constant or pass the value as a parameter")
 		}
 		return err == nil
 	})

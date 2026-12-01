@@ -1,0 +1,13 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "panic": {
+        "literal": {
+          "type": "string",
+          "value": "boom"
+        }
+      }
+    }
+  ]
+}

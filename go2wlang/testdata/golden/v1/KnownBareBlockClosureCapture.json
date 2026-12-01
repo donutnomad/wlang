@@ -1,0 +1,143 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "fs": {
+          "array": {
+            "elem": "func\u003c()-\u003eint64\u003e",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "cond": {
+          "\u003c": [
+            {
+              "var": "i"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "2"
+              }
+            }
+          ]
+        },
+        "do": [
+          {
+            "let": {
+              "v": {
+                "*": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "10"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "fs"
+                },
+                {
+                  "fn": {
+                    "do": [
+                      {
+                        "return": {
+                          "var": "v"
+                        }
+                      }
+                    ],
+                    "params": [],
+                    "returns": [
+                      "int64"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        },
+        "post": [
+          {
+            "set": {
+              "i": {
+                "+": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "var": "i"
+      }
+    },
+    {
+      "return": {
+        "+": [
+          {
+            "call": {
+              "args": [],
+              "fn": {
+                "arr.get": [
+                  {
+                    "var": "fs"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "0"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "call": {
+              "args": [],
+              "fn": {
+                "arr.get": [
+                  {
+                    "var": "fs"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

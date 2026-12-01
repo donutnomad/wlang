@@ -1,0 +1,17 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "zero": "array\u003cint64\u003e"
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "xs"
+      }
+    }
+  ]
+}

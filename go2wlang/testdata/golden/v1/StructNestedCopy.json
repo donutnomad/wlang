@@ -1,0 +1,112 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "a": {
+          "struct": [
+            "differential.Box",
+            {
+              "Min": {
+                "struct": [
+                  "differential.Point",
+                  {
+                    "X": {
+                      "literal": {
+                        "type": "int64",
+                        "value": "1"
+                      }
+                    }
+                  }
+                ]
+              },
+              "Name": {
+                "literal": {
+                  "type": "string",
+                  "value": "a"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "var": "a"
+        }
+      }
+    },
+    {
+      "set": {
+        "b.Min.X": {
+          "literal": {
+            "type": "int64",
+            "value": "5"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "a"
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Box": {
+      "fields": [
+        {
+          "go_name": "Name",
+          "json_name": "Name",
+          "type_id": "string"
+        },
+        {
+          "go_name": "Min",
+          "json_name": "Min",
+          "type_id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point"
+        },
+        {
+          "go_name": "Tags",
+          "json_name": "Tags",
+          "type_id": "[]string"
+        },
+        {
+          "go_name": "Count",
+          "json_name": "Count",
+          "type_id": "int64"
+        }
+      ],
+      "fingerprint": "f80319f559e38b64172b2ede0d849d42d9613e21878e32647946f4e5e523c2f9",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Box",
+      "kind": "record",
+      "language_name": "differential.Box"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point": {
+      "fields": [
+        {
+          "go_name": "X",
+          "json_name": "X",
+          "type_id": "int64"
+        },
+        {
+          "go_name": "Y",
+          "json_name": "Y",
+          "type_id": "int64"
+        }
+      ],
+      "fingerprint": "ef1e1b3a9e9469286d83b0b400911e0bc92895b740c8fa5c7a4cc71f54763c53",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "kind": "record",
+      "language_name": "differential.Point"
+    }
+  }
+}

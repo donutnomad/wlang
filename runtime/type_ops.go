@@ -94,8 +94,10 @@ func typeAssert(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, err
 	}
 	if !valueMatchesType(v, target) {
-		return types.Value{}, werr.Newf(werr.CodeType,
+		err := werr.Newf(werr.CodeType,
 			"type.assert cannot pass %s as %s", v.TypeName(), target).WithPath(c.Path())
+		err.Cause = werr.ErrTypeAssertion
+		return types.Value{}, err
 	}
 	return retagAssertedValue(v, target), nil
 }

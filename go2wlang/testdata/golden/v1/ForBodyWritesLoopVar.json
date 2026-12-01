@@ -1,0 +1,113 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "int64",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "cond": {
+          "\u003c": [
+            {
+              "var": "i"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "6"
+              }
+            }
+          ]
+        },
+        "do": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "out"
+                },
+                {
+                  "var": "i"
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "cond": {
+                "==": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "set": {
+                    "i": {
+                      "+": [
+                        {
+                          "var": "i"
+                        },
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "1"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        },
+        "post": [
+          {
+            "set": {
+              "i": {
+                "+": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "var": "i"
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

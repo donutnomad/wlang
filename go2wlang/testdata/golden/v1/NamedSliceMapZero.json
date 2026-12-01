@@ -1,0 +1,80 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "a": {
+          "zero": "differential.Account"
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "a"
+      }
+    }
+  ],
+  "types": {
+    "[]int64": {
+      "elem": "int64",
+      "fingerprint": "0b20449e485e0423b4878e3ac0a4b6c03ec45999294a2724f683dd199b280f9a",
+      "id": "[]int64",
+      "kind": "slice",
+      "language_name": "array\u003cint64\u003e"
+    },
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Account": {
+      "fields": [
+        {
+          "go_name": "Tags",
+          "json_name": "Tags",
+          "type_id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Tags"
+        },
+        {
+          "go_name": "Ledger",
+          "json_name": "Ledger",
+          "type_id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Ledger"
+        }
+      ],
+      "fingerprint": "83bade468b38b354a3bd47e972e8b11cb5344bacd94b0620c0f05d48f0227404",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Account",
+      "kind": "record",
+      "language_name": "differential.Account"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Amounts": {
+      "fingerprint": "1650239140185ea9107ffe01341eaf1abf0bedbd8520d83cb1533810a365566a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Amounts",
+      "kind": "alias",
+      "language_name": "differential.Amounts",
+      "underlying": "[]int64"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Ledger": {
+      "fingerprint": "d345a6a2a0f5a086c7ddcc2a40e4cbc36962fffc8148596383a718d9059e7ead",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Ledger",
+      "kind": "alias",
+      "language_name": "differential.Ledger",
+      "underlying": "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Amounts"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Tags": {
+      "fingerprint": "f3b3a86605d2c0a58fd8205b4aaf98769519c94225bdae28197834c84397fe22",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Tags",
+      "kind": "alias",
+      "language_name": "differential.Tags",
+      "underlying": "[]string"
+    },
+    "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Amounts": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Amounts",
+      "fingerprint": "3b13867e3bdf1f03e76edf548364dba17629eb56b9a9672f766c44bf28f15f5f",
+      "id": "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Amounts",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,differential.Amounts\u003e"
+    }
+  }
+}

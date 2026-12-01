@@ -1,0 +1,118 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "pair": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "tuple": [
+                    {
+                      "var": "n"
+                    },
+                    {
+                      "*": [
+                        {
+                          "var": "n"
+                        },
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "2"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "n",
+                "int64"
+              ]
+            ],
+            "returns": [
+              "int64",
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "a",
+          "b"
+        ],
+        {
+          "call": {
+            "args": [
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              }
+            ],
+            "fn": {
+              "var": "pair"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "c",
+          "__wlang_tmp_1"
+        ],
+        {
+          "call": {
+            "args": [
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "5"
+                }
+              }
+            ],
+            "fn": {
+              "var": "pair"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "set": {
+        "b": {
+          "var": "__wlang_tmp_1"
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int64",
+          "items": [
+            {
+              "var": "a"
+            },
+            {
+              "var": "b"
+            },
+            {
+              "var": "c"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -6,6 +6,8 @@
 
 v1 翻译器接收一个 Go 源文件和一个顶层函数名。选中的函数体会生成一个单独的 `wflang/v1` 程序封套。
 
+`Options.Lang` 选择语义级别（`wflang/v1` 缺省、`wflang/v2`），写入封套的 `lang`；拒绝的写法返回 `DiagnosticError`，其 `Feature` 字段是 `capability` 包能力表里的特性 ID。见 [SUPPORT.md](SUPPORT.md)「语义级别与能力表」。
+
 ```bash
 go run ./cmd/go2wl -func Rule ./rule.go
 go run ./cmd/go2wl -func Rule -pseudo ./rule.go

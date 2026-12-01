@@ -1,0 +1,72 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "string",
+            "items": [
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "a"
+                }
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "b"
+                }
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "c"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "int64",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "_",
+        "do": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "out"
+                },
+                {
+                  "var": "i"
+                }
+              ]
+            }
+          }
+        ],
+        "index": "i",
+        "target": {
+          "var": "xs"
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

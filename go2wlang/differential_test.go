@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/donutnomad/wlang/capability"
 	"github.com/donutnomad/wlang/go2wlang"
 	"github.com/donutnomad/wlang/go2wlang/testdata/differential"
 	"github.com/donutnomad/wlang/types"
@@ -262,7 +263,14 @@ var differentialCases = []differentialCase{
 
 const differentialSource = "testdata/differential/cases.go"
 
+// 按语义级别分组：与 Go 一致的用例在每个级别都必须与 Go 一致。
 func TestDifferentialGoMatchesWLang(t *testing.T) {
+	for _, level := range capability.Levels() {
+		t.Run(string(level), func(t *testing.T) { testDifferentialAtLevel(t, level) })
+	}
+}
+
+func testDifferentialAtLevel(t *testing.T, level capability.Level) {
 	for _, tc := range differentialCases {
 		name := funcName(tc.fn)
 		t.Run(name, func(t *testing.T) {
@@ -272,7 +280,9 @@ func TestDifferentialGoMatchesWLang(t *testing.T) {
 				t.Fatal(err)
 			}
 			want := runNative(tc.fn)
-			result, err := go2wlang.TranslateFileDetailed(src, differentialOptions(name, filename))
+			opts := differentialOptions(name, filename)
+			opts.Lang = string(level)
+			result, err := go2wlang.TranslateFileDetailed(src, opts)
 			if tc.reject != "" {
 				if err == nil {
 					t.Fatalf("translation accepted; want rejection mentioning %q\n%s", tc.reject, result.JSON)
@@ -280,6 +290,7 @@ func TestDifferentialGoMatchesWLang(t *testing.T) {
 				if !strings.Contains(err.Error(), tc.reject) || !strings.Contains(err.Error(), ".go:") {
 					t.Fatalf("rejection %q must mention %q and a source position", err, tc.reject)
 				}
+				assertRegisteredFeature(t, err)
 				return
 			}
 			if err != nil {

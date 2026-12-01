@@ -1,0 +1,30 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int8",
+            "value": "-1"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "arr.make": [
+          {
+            "literal": {
+              "type": "string",
+              "value": "int64"
+            }
+          },
+          {
+            "var": "n"
+          }
+        ]
+      }
+    }
+  ]
+}

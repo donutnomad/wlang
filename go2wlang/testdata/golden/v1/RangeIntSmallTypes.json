@@ -1,0 +1,137 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int32",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "m": {
+          "literal": {
+            "type": "uint8",
+            "value": "2"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "sum": {
+          "literal": {
+            "type": "int32",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "do": [
+          {
+            "set": {
+              "sum": {
+                "+": [
+                  {
+                    "var": "sum"
+                  },
+                  {
+                    "*": [
+                      {
+                        "var": "i"
+                      },
+                      {
+                        "literal": {
+                          "type": "int32",
+                          "value": "10"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "int32",
+            "value": "0"
+          }
+        },
+        "to": {
+          "var": "n"
+        },
+        "var": "i"
+      }
+    },
+    {
+      "let": {
+        "count": {
+          "literal": {
+            "type": "uint8",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "do": [
+          {
+            "set": {
+              "count": {
+                "+": [
+                  {
+                    "var": "count"
+                  },
+                  {
+                    "+": [
+                      {
+                        "var": "j"
+                      },
+                      {
+                        "literal": {
+                          "type": "uint8",
+                          "value": "1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "uint8",
+            "value": "0"
+          }
+        },
+        "to": {
+          "var": "m"
+        },
+        "var": "j"
+      }
+    },
+    {
+      "return": {
+        "tuple": [
+          {
+            "var": "sum"
+          },
+          {
+            "var": "count"
+          }
+        ]
+      }
+    }
+  ]
+}

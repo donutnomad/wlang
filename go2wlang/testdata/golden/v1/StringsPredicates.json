@@ -1,0 +1,169 @@
+{
+  "imports": [
+    "strings"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "HasPrefix": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "order-1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "order"
+                  }
+                }
+              ]
+            },
+            {
+              "HasPrefix": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ""
+                  }
+                }
+              ]
+            },
+            {
+              "HasSuffix": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a.json"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ".json"
+                  }
+                }
+              ]
+            },
+            {
+              "Contains": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "seafood"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "foo"
+                  }
+                }
+              ]
+            },
+            {
+              "Contains": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ""
+                  }
+                }
+              ]
+            },
+            {
+              "Contains": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "abc"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "d"
+                  }
+                }
+              ]
+            },
+            {
+              "EqualFold": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "Go"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "GO"
+                  }
+                }
+              ]
+            },
+            {
+              "EqualFold": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "ß"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "SS"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

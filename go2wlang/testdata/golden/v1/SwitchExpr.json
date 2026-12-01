@@ -1,0 +1,162 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "string",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "v",
+        "do": [
+          {
+            "if": {
+              "cond": {
+                "==": [
+                  {
+                    "var": "v"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              },
+              "else": [
+                {
+                  "if": {
+                    "cond": {
+                      "or": [
+                        {
+                          "==": [
+                            {
+                              "var": "v"
+                            },
+                            {
+                              "literal": {
+                                "type": "int64",
+                                "value": "2"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "==": [
+                            {
+                              "var": "v"
+                            },
+                            {
+                              "literal": {
+                                "type": "int64",
+                                "value": "3"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "else": [
+                      {
+                        "expr": {
+                          "arr.push": [
+                            {
+                              "var": "out"
+                            },
+                            {
+                              "literal": {
+                                "type": "string",
+                                "value": "other"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "then": [
+                      {
+                        "expr": {
+                          "arr.push": [
+                            {
+                              "var": "out"
+                            },
+                            {
+                              "literal": {
+                                "type": "string",
+                                "value": "two-three"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "then": [
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "out"
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "one"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "target": {
+          "array": {
+            "elem": "int64",
+            "items": [
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "2"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "3"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "4"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

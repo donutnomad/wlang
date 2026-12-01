@@ -1,0 +1,66 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "x": {
+          "literal": {
+            "type": "int64",
+            "value": "1"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "literal": {
+            "type": "boolean",
+            "value": "true"
+          }
+        },
+        "then": [
+          {
+            "let": {
+              "x": {
+                "literal": {
+                  "type": "int64",
+                  "value": "2"
+                }
+              }
+            }
+          },
+          {
+            "set": {
+              "x": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int64",
+          "items": [
+            {
+              "var": "x"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

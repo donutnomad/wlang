@@ -1,0 +1,113 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "fns": {
+          "array": {
+            "elem": "func\u003c()-\u003eint64\u003e",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "v",
+        "do": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "fns"
+                },
+                {
+                  "fn": {
+                    "do": [
+                      {
+                        "return": {
+                          "var": "v"
+                        }
+                      }
+                    ],
+                    "params": [],
+                    "returns": [
+                      "int64"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "target": {
+          "array": {
+            "elem": "int64",
+            "items": [
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "2"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "3"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "int64",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "f",
+        "do": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "out"
+                },
+                {
+                  "call": {
+                    "args": [],
+                    "fn": {
+                      "var": "f"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "target": {
+          "var": "fns"
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

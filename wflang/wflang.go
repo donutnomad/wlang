@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/donutnomad/wlang/ast"
+	"github.com/donutnomad/wlang/capability"
 	"github.com/donutnomad/wlang/compiler"
 	werr "github.com/donutnomad/wlang/errors"
 	"github.com/donutnomad/wlang/registry"
@@ -98,7 +99,8 @@ type SessionOptions struct {
 	RoutineErrorHandler func(ctx context.Context, err error)
 	OnStep              StepHook
 	// Lang declares the wflang language version of this session
-	// (LANGUAGE.md §3.1). Defaults to "wflang/v1" when empty.
+	// (LANGUAGE.md §3.1). Defaults to "wflang/v1" when empty. It is also the
+	// semantic level (capability.LevelOf) of fragments without an envelope.
 	Lang string
 	// Imports declares the initial import set; subsequent envelope
 	// fragments take the union with this set (TC-159).
@@ -353,6 +355,14 @@ func (p *Program) CompileTrace() []ast.TraceEvent {
 // CompilePhases returns the canonical pipeline phase order (TC-600).
 func CompilePhases() []compiler.Phase { return compiler.PipelinePhases() }
 
+// Level 返回程序的语义级别，取自封套的 lang（capability.LevelOf）。
+func (p *Program) Level() capability.Level {
+	if p.prog == nil {
+		return capability.Default
+	}
+	return capability.LevelOf(p.prog.Lang)
+}
+
 // Run executes the program.
 func (p *Program) Run(ctx context.Context, opts RunOptions) (Value, error) {
 	scope, err := buildScope(opts.Vars, opts.VarOptions)
@@ -471,6 +481,9 @@ func (s *Session) AppendRun(ctx context.Context, data []byte) (Value, error) {
 		if err := s.mergeImports(prog.Imports); err != nil {
 			return Value{}, err
 		}
+	} else {
+		// 不带封套的片段沿用会话的 lang，按会话的语义级别执行。
+		prog.Lang = s.lang
 	}
 	ctx = registry.WithCapabilities(ctx, s.engine.opts.Capabilities)
 	exec := runtime.NewExecutor(ctx, s.scope, s.reg,

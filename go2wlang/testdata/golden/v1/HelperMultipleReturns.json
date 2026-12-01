@@ -1,0 +1,429 @@
+{
+  "imports": [
+    "fmt",
+    "strings"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_divide": {
+          "fn": {
+            "do": [
+              {
+                "if": {
+                  "cond": {
+                    "==": [
+                      {
+                        "var": "b"
+                      },
+                      {
+                        "literal": {
+                          "type": "int64",
+                          "value": "0"
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "return": {
+                        "tuple": [
+                          {
+                            "literal": {
+                              "type": "int64",
+                              "value": "0"
+                            }
+                          },
+                          {
+                            "Errorf": [
+                              {
+                                "pkg": "fmt"
+                              },
+                              {
+                                "literal": {
+                                  "type": "string",
+                                  "value": "divide %d by zero"
+                                }
+                              },
+                              {
+                                "var": "a"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "return": {
+                  "tuple": [
+                    {
+                      "/": [
+                        {
+                          "var": "a"
+                        },
+                        {
+                          "var": "b"
+                        }
+                      ]
+                    },
+                    {
+                      "literal": {
+                        "type": "null",
+                        "value": null
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "a",
+                "int64"
+              ],
+              [
+                "b",
+                "int64"
+              ]
+            ],
+            "returns": [
+              "int64",
+              "error"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_func_splitPair": {
+          "fn": {
+            "do": [
+              {
+                "let": {
+                  "key": {
+                    "literal": {
+                      "type": "string",
+                      "value": ""
+                    }
+                  }
+                }
+              },
+              {
+                "let": {
+                  "value": {
+                    "literal": {
+                      "type": "string",
+                      "value": ""
+                    }
+                  }
+                }
+              },
+              {
+                "let": {
+                  "ok": {
+                    "literal": {
+                      "type": "boolean",
+                      "value": "false"
+                    }
+                  }
+                }
+              },
+              {
+                "let": {
+                  "parts": {
+                    "Split": [
+                      {
+                        "pkg": "strings"
+                      },
+                      {
+                        "var": "s"
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "="
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "cond": {
+                    "!=": [
+                      {
+                        "arr.len": [
+                          {
+                            "var": "parts"
+                          }
+                        ]
+                      },
+                      {
+                        "literal": {
+                          "type": "int64",
+                          "value": "2"
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "return": {
+                        "named": [
+                          "key",
+                          "value",
+                          "ok"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "let": {
+                  "__wlang_tmp_1": {
+                    "arr.get": [
+                      {
+                        "var": "parts"
+                      },
+                      {
+                        "literal": {
+                          "type": "int64",
+                          "value": "0"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "let": {
+                  "__wlang_tmp_2": {
+                    "arr.get": [
+                      {
+                        "var": "parts"
+                      },
+                      {
+                        "literal": {
+                          "type": "int64",
+                          "value": "1"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "let": {
+                  "__wlang_tmp_3": {
+                    "literal": {
+                      "type": "boolean",
+                      "value": "true"
+                    }
+                  }
+                }
+              },
+              {
+                "set": {
+                  "key": {
+                    "var": "__wlang_tmp_1"
+                  }
+                }
+              },
+              {
+                "set": {
+                  "value": {
+                    "var": "__wlang_tmp_2"
+                  }
+                }
+              },
+              {
+                "set": {
+                  "ok": {
+                    "var": "__wlang_tmp_3"
+                  }
+                }
+              },
+              {
+                "return": {
+                  "named": [
+                    "key",
+                    "value",
+                    "ok"
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "s",
+                "string"
+              ]
+            ],
+            "returns": [
+              "string",
+              "string",
+              "boolean"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "q",
+          "err"
+        ],
+        {
+          "call": {
+            "args": [
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "7"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "2"
+                }
+              }
+            ],
+            "fn": {
+              "var": "__wlang_func_divide"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "zeroErr"
+        ],
+        {
+          "call": {
+            "args": [
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "0"
+                }
+              }
+            ],
+            "fn": {
+              "var": "__wlang_func_divide"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "k",
+          "v",
+          "ok"
+        ],
+        {
+          "call": {
+            "args": [
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "a=1"
+                }
+              }
+            ],
+            "fn": {
+              "var": "__wlang_func_splitPair"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "_",
+          "bad"
+        ],
+        {
+          "call": {
+            "args": [
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "nope"
+                }
+              }
+            ],
+            "fn": {
+              "var": "__wlang_func_splitPair"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "q"
+            },
+            {
+              "==": [
+                {
+                  "var": "err"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            },
+            {
+              "Error": [
+                {
+                  "var": "zeroErr"
+                }
+              ]
+            },
+            {
+              "var": "k"
+            },
+            {
+              "var": "v"
+            },
+            {
+              "var": "ok"
+            },
+            {
+              "var": "bad"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

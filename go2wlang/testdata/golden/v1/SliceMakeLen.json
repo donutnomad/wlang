@@ -1,0 +1,102 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int64",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "xs": {
+          "arr.make": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            },
+            {
+              "var": "n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.set": [
+          {
+            "var": "xs"
+          },
+          {
+            "literal": {
+              "type": "int64",
+              "value": "1"
+            }
+          },
+          {
+            "literal": {
+              "type": "int64",
+              "value": "5"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int64",
+          "items": [
+            {
+              "arr.len": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "arr.cap": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

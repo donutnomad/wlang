@@ -1,0 +1,114 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "map": {
+            "entries": [
+              [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "2"
+                  }
+                }
+              ]
+            ],
+            "type": [
+              "string",
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "v": {
+          "literal": {
+            "type": "int64",
+            "value": "100"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "literal": {
+            "type": "boolean",
+            "value": "true"
+          }
+        },
+        "then": [
+          {
+            "let": [
+              [
+                "v",
+                "ok"
+              ],
+              {
+                "map.get": [
+                  {
+                    "var": "m"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "a"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "if": {
+              "cond": {
+                "var": "ok"
+              },
+              "then": [
+                {
+                  "set": {
+                    "v": {
+                      "+": [
+                        {
+                          "var": "v"
+                        },
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "1"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int64",
+          "items": [
+            {
+              "var": "v"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

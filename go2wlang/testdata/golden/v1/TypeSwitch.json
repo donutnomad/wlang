@@ -1,0 +1,288 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "string",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "v",
+        "do": [
+          {
+            "if": {
+              "cond": {
+                "type.is": [
+                  {
+                    "var": "v"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "int64"
+                    }
+                  }
+                ]
+              },
+              "else": [
+                {
+                  "if": {
+                    "cond": {
+                      "type.is": [
+                        {
+                          "var": "v"
+                        },
+                        {
+                          "literal": {
+                            "type": "string",
+                            "value": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "else": [
+                      {
+                        "if": {
+                          "cond": {
+                            "type.is": [
+                              {
+                                "var": "v"
+                              },
+                              {
+                                "literal": {
+                                  "type": "string",
+                                  "value": "null"
+                                }
+                              }
+                            ]
+                          },
+                          "else": [
+                            {
+                              "if": {
+                                "cond": {
+                                  "or": [
+                                    {
+                                      "type.is": [
+                                        {
+                                          "var": "v"
+                                        },
+                                        {
+                                          "literal": {
+                                            "type": "string",
+                                            "value": "boolean"
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type.is": [
+                                        {
+                                          "var": "v"
+                                        },
+                                        {
+                                          "literal": {
+                                            "type": "string",
+                                            "value": "float64"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "then": [
+                                  {
+                                    "let": {
+                                      "x": {
+                                        "var": "v"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "expr": {
+                                      "arr.push": [
+                                        {
+                                          "var": "out"
+                                        },
+                                        {
+                                          "literal": {
+                                            "type": "string",
+                                            "value": "bool-or-float"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          "then": [
+                            {
+                              "let": {
+                                "x": {
+                                  "type.assert": [
+                                    {
+                                      "var": "v"
+                                    },
+                                    {
+                                      "literal": {
+                                        "type": "string",
+                                        "value": "null"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "expr": {
+                                "arr.push": [
+                                  {
+                                    "var": "out"
+                                  },
+                                  {
+                                    "literal": {
+                                      "type": "string",
+                                      "value": "nil"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "then": [
+                      {
+                        "let": {
+                          "x": {
+                            "type.assert": [
+                              {
+                                "var": "v"
+                              },
+                              {
+                                "literal": {
+                                  "type": "string",
+                                  "value": "string"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "expr": {
+                          "arr.push": [
+                            {
+                              "var": "out"
+                            },
+                            {
+                              "+": [
+                                {
+                                  "literal": {
+                                    "type": "string",
+                                    "value": "string:"
+                                  }
+                                },
+                                {
+                                  "var": "x"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "then": [
+                {
+                  "let": {
+                    "x": {
+                      "type.assert": [
+                        {
+                          "var": "v"
+                        },
+                        {
+                          "literal": {
+                            "type": "string",
+                            "value": "int64"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "out"
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "int"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "target": {
+          "array": {
+            "elem": "any",
+            "items": [
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "s"
+                }
+              },
+              {
+                "literal": {
+                  "type": "boolean",
+                  "value": "true"
+                }
+              },
+              {
+                "literal": {
+                  "type": "null",
+                  "value": null
+                }
+              },
+              {
+                "literal": {
+                  "type": "float64",
+                  "value": "2.5"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

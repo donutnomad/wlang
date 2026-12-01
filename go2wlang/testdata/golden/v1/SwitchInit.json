@@ -1,0 +1,52 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "x": {
+          "literal": {
+            "type": "int64",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "\u003e": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "2"
+              }
+            }
+          ]
+        },
+        "else": [
+          {
+            "return": {
+              "literal": {
+                "type": "string",
+                "value": "small"
+              }
+            }
+          }
+        ],
+        "then": [
+          {
+            "return": {
+              "literal": {
+                "type": "string",
+                "value": "big"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

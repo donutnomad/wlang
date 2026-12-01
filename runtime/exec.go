@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 
 	"github.com/donutnomad/wlang/ast"
+	"github.com/donutnomad/wlang/capability"
 	werr "github.com/donutnomad/wlang/errors"
 	"github.com/donutnomad/wlang/types"
 )
@@ -173,6 +174,9 @@ type Executor struct {
 	routineID    uint64
 	onRoutineErr RoutineErrorHandler
 	OnStep       StepHook
+	// level 是执行的语义级别，RunProgram 从程序的 lang 读取（capability.LevelOf），
+	// 子 Executor 继承。按级别区分的语义在 level 上分支；零值按 v1。
+	level capability.Level
 }
 
 // RoutineHandle is a reusable future-like value returned by routine.
@@ -234,6 +238,14 @@ func NewExecutor(ctx context.Context, scope *Scope, reg HostRegistry,
 
 // Scope returns the current scope.
 func (e *Executor) Scope() *Scope { return e.scope }
+
+// Level 返回执行的语义级别。RunProgram 之前与未声明级别的程序都是 capability.V1。
+func (e *Executor) Level() capability.Level {
+	if e.level == "" {
+		return capability.Default
+	}
+	return e.level
+}
 
 // RoutineID returns the routine instance ID this Executor runs (0 = main line).
 func (e *Executor) RoutineID() uint64 { return e.routineID }
@@ -1005,6 +1017,7 @@ func containsReturnList(ns []ast.Node) bool {
 // Deferred calls registered at the program top level fire when the program
 // ends (LANGUAGE.md §3.3).
 func (e *Executor) RunProgram(p *ast.Program) (types.Value, error) {
+	e.level = capability.LevelOf(p.Lang)
 	topScope := e.scope
 	// The program body is an implicit function frame (LANGUAGE.md §3.3). A
 	// host may hand NewExecutor any scope; promote a non-root scope for the
@@ -1135,6 +1148,7 @@ func (e *Executor) evalRoutine(x *ast.Routine) (types.Value, error) {
 			budget:       e.budget,
 			routineCount: e.routineCount,
 			OnStep:       e.OnStep,
+			level:        e.level,
 		}
 		go func() {
 			defer func() {
@@ -1172,6 +1186,7 @@ func (e *Executor) evalRoutine(x *ast.Routine) (types.Value, error) {
 		routineCount: e.routineCount,
 		routineID:    routineInstanceSeq.Add(1),
 		OnStep:       e.OnStep,
+		level:        e.level,
 	}
 	child.scope = NewScope()
 	child.scope.setValueValidator(e.registry)

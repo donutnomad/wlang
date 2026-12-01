@@ -1,0 +1,218 @@
+{
+  "imports": [
+    "math"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "inf": {
+          "Inf": [
+            {
+              "pkg": "math"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "nan": {
+          "NaN": [
+            {
+              "pkg": "math"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "IsInf": [
+                {
+                  "pkg": "math"
+                },
+                {
+                  "var": "inf"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "IsInf": [
+                {
+                  "pkg": "math"
+                },
+                {
+                  "Inf": [
+                    {
+                      "pkg": "math"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "-1"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "-1"
+                  }
+                }
+              ]
+            },
+            {
+              "IsInf": [
+                {
+                  "pkg": "math"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "\u003e": [
+                {
+                  "var": "inf"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "1.7976931348623157e+308"
+                  }
+                }
+              ]
+            },
+            {
+              "IsNaN": [
+                {
+                  "pkg": "math"
+                },
+                {
+                  "var": "nan"
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "nan"
+                },
+                {
+                  "var": "nan"
+                }
+              ]
+            },
+            {
+              "!=": [
+                {
+                  "var": "nan"
+                },
+                {
+                  "var": "nan"
+                }
+              ]
+            },
+            {
+              "IsNaN": [
+                {
+                  "pkg": "math"
+                },
+                {
+                  "Sqrt": [
+                    {
+                      "pkg": "math"
+                    },
+                    {
+                      "literal": {
+                        "type": "float64",
+                        "value": "-1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "IsNaN": [
+                {
+                  "pkg": "math"
+                },
+                {
+                  "Max": [
+                    {
+                      "pkg": "math"
+                    },
+                    {
+                      "var": "nan"
+                    },
+                    {
+                      "literal": {
+                        "type": "float64",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "IsNaN": [
+                {
+                  "pkg": "math"
+                },
+                {
+                  "Mod": [
+                    {
+                      "pkg": "math"
+                    },
+                    {
+                      "literal": {
+                        "type": "float64",
+                        "value": "1"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "float64",
+                        "value": "0"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

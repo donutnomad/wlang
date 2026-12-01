@@ -1,0 +1,104 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "zero": "array\u003cint64\u003e"
+        }
+      }
+    },
+    {
+      "set": {
+        "out": {
+          "array": {
+            "elem": "int64",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "cond": {
+          "\u003c": [
+            {
+              "var": "i"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "3"
+              }
+            }
+          ]
+        },
+        "do": [
+          {
+            "defer": {
+              "call": {
+                "args": [],
+                "fn": {
+                  "fn": {
+                    "do": [
+                      {
+                        "expr": {
+                          "arr.push": [
+                            {
+                              "var": "out"
+                            },
+                            {
+                              "var": "i"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "params": [],
+                    "returns": []
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        },
+        "post": [
+          {
+            "set": {
+              "i": {
+                "+": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "var": "i"
+      }
+    },
+    {
+      "return": {
+        "expr": {
+          "var": "out"
+        },
+        "named": [
+          "out"
+        ]
+      }
+    }
+  ]
+}

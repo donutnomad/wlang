@@ -1,0 +1,67 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "d": {
+          "literal": {
+            "type": "int64",
+            "value": "7200000000000"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int64",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "e": {
+          "*": [
+            {
+              "var": "n"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "60000000000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int64",
+          "items": [
+            {
+              "var": "d"
+            },
+            {
+              "var": "e"
+            },
+            {
+              "+": [
+                {
+                  "var": "d"
+                },
+                {
+                  "var": "e"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

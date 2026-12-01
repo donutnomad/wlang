@@ -1,0 +1,208 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "log": {
+          "array": {
+            "elem": "int64",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "probe": {
+          "fn": {
+            "do": [
+              {
+                "expr": {
+                  "arr.push": [
+                    {
+                      "var": "log"
+                    },
+                    {
+                      "var": "v"
+                    }
+                  ]
+                }
+              },
+              {
+                "return": {
+                  "var": "v"
+                }
+              }
+            ],
+            "params": [
+              [
+                "v",
+                "int64"
+              ]
+            ],
+            "returns": [
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "or": [
+            {
+              "or": [
+                {
+                  "==": [
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "2"
+                      }
+                    },
+                    {
+                      "call": {
+                        "args": [
+                          {
+                            "literal": {
+                              "type": "int64",
+                              "value": "1"
+                            }
+                          }
+                        ],
+                        "fn": {
+                          "var": "probe"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "==": [
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "2"
+                      }
+                    },
+                    {
+                      "call": {
+                        "args": [
+                          {
+                            "literal": {
+                              "type": "int64",
+                              "value": "2"
+                            }
+                          }
+                        ],
+                        "fn": {
+                          "var": "probe"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "2"
+                  }
+                },
+                {
+                  "call": {
+                    "args": [
+                      {
+                        "literal": {
+                          "type": "int64",
+                          "value": "3"
+                        }
+                      }
+                    ],
+                    "fn": {
+                      "var": "probe"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "else": [
+          {
+            "if": {
+              "cond": {
+                "==": [
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "2"
+                    }
+                  },
+                  {
+                    "call": {
+                      "args": [
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "4"
+                          }
+                        }
+                      ],
+                      "fn": {
+                        "var": "probe"
+                      }
+                    }
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "log"
+                      },
+                      {
+                        "literal": {
+                          "type": "int64",
+                          "value": "200"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "then": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "log"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "100"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "var": "log"
+      }
+    }
+  ]
+}

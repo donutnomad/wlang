@@ -1,0 +1,111 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "a": {
+          "arr.make": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "0"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "4"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "var": "a"
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "b"
+          },
+          {
+            "literal": {
+              "type": "int64",
+              "value": "1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "a"
+          },
+          {
+            "literal": {
+              "type": "int64",
+              "value": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int64",
+          "items": [
+            {
+              "arr.get": [
+                {
+                  "var": "b"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "arr.len": [
+                {
+                  "var": "a"
+                }
+              ]
+            },
+            {
+              "arr.len": [
+                {
+                  "var": "b"
+                }
+              ]
+            },
+            {
+              "arr.cap": [
+                {
+                  "var": "a"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

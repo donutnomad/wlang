@@ -1,0 +1,186 @@
+{
+  "imports": [
+    "fmt",
+    "strconv"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": [
+        [
+          "_",
+          "err"
+        ],
+        {
+          "Atoi": [
+            {
+              "pkg": "strconv"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "x"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "wrapped": {
+          "Errorf": [
+            {
+              "pkg": "fmt"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "parse id %s failed: %w"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "x"
+              }
+            },
+            {
+              "var": "err"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "none": {
+          "literal": {
+            "type": "null",
+            "value": null
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "plain": {
+          "Errorf": [
+            {
+              "pkg": "fmt"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "code %d"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "7"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "string",
+          "items": [
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%v"
+                  }
+                },
+                {
+                  "var": "err"
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%s"
+                  }
+                },
+                {
+                  "var": "err"
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%v"
+                  }
+                },
+                {
+                  "var": "none"
+                }
+              ]
+            },
+            {
+              "Sprint": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "var": "none"
+                }
+              ]
+            },
+            {
+              "Error": [
+                {
+                  "var": "wrapped"
+                }
+              ]
+            },
+            {
+              "Error": [
+                {
+                  "var": "plain"
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "[%v]"
+                  }
+                },
+                {
+                  "var": "plain"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

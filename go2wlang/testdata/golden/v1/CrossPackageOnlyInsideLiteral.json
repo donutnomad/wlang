@@ -1,0 +1,188 @@
+{
+  "imports": [
+    "shapes"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "keep": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "var": "v"
+                }
+              }
+            ],
+            "params": [
+              [
+                "v",
+                "any"
+              ]
+            ],
+            "returns": [
+              "any"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "call": {
+          "args": [
+            {
+              "struct": [
+                "shapes.Owner",
+                {
+                  "Forests": {
+                    "array": {
+                      "elem": "shapes.Forest",
+                      "items": [
+                        {
+                          "struct": [
+                            "shapes.Forest",
+                            {
+                              "Trees": {
+                                "array": {
+                                  "elem": "shapes.Tree",
+                                  "items": [
+                                    {
+                                      "struct": [
+                                        "shapes.Tree",
+                                        {
+                                          "Label": {
+                                            "literal": {
+                                              "type": "string",
+                                              "value": "elm"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "Name": {
+                    "literal": {
+                      "type": "string",
+                      "value": "ann"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "fn": {
+            "var": "keep"
+          }
+        }
+      }
+    }
+  ],
+  "types": {
+    "*github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Owner": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Owner",
+      "fingerprint": "b364d67088a6058bf00aaf8e80f2803671b8f4f1360d1fdb922e6775733d27a2",
+      "id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Owner",
+      "kind": "pointer",
+      "language_name": "*shapes.Owner"
+    },
+    "[]github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Forest": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Forest",
+      "fingerprint": "5ab665ee9c4da66c74e49083674c31717e1b3c91a23eea7a4f0b4cbecea4e618",
+      "id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Forest",
+      "kind": "slice",
+      "language_name": "array\u003cshapes.Forest\u003e"
+    },
+    "[]github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Tree": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Tree",
+      "fingerprint": "8cf65170958e21503d1f1bc84b38da53fa1b8f3de7b422fd7d8260a772ec7c2c",
+      "id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Tree",
+      "kind": "slice",
+      "language_name": "array\u003cshapes.Tree\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Attrs": {
+      "fingerprint": "993e021de83b0acf66decba0fcc3d1e2afab6200176cd35170b718eba8fb1e98",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Attrs",
+      "kind": "alias",
+      "language_name": "shapes.Attrs",
+      "underlying": "map[string]string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Forest": {
+      "fields": [
+        {
+          "go_name": "Trees",
+          "json_name": "Trees",
+          "type_id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Tree"
+        },
+        {
+          "go_name": "Owner",
+          "json_name": "Owner",
+          "type_id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Owner"
+        }
+      ],
+      "fingerprint": "41aaa763ace36c9192daabd3d828514709b6d276caee7f0c8b60758710e49b43",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Forest",
+      "kind": "record",
+      "language_name": "shapes.Forest"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Owner": {
+      "fields": [
+        {
+          "go_name": "Name",
+          "json_name": "Name",
+          "type_id": "string"
+        },
+        {
+          "go_name": "Forests",
+          "json_name": "Forests",
+          "type_id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Forest"
+        }
+      ],
+      "fingerprint": "58bbc29369fd68388ceaab763316b2bf52bc2ce20685f89ca61c9044fa7d832e",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Owner",
+      "kind": "record",
+      "language_name": "shapes.Owner"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Tree": {
+      "fields": [
+        {
+          "go_name": "Label",
+          "json_name": "label",
+          "type_id": "string"
+        },
+        {
+          "go_name": "Children",
+          "json_name": "children",
+          "omitempty": true,
+          "type_id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Tree"
+        },
+        {
+          "go_name": "Attrs",
+          "json_name": "attrs",
+          "type_id": "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Attrs"
+        }
+      ],
+      "fingerprint": "f367aecb0248579bed2f846b1564854e3377183d1ed1e696ec909aa52531afee",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential/shapes.Tree",
+      "kind": "record",
+      "language_name": "shapes.Tree"
+    },
+    "map[string]string": {
+      "elem": "string",
+      "fingerprint": "06dca13509d2fc088f74c23a09c9350e98503862981be6d09139e3877cd3b13a",
+      "id": "map[string]string",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,string\u003e"
+    }
+  }
+}

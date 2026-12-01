@@ -1,0 +1,56 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "f": {
+          "literal": {
+            "type": "float64",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "float64",
+          "items": [
+            {
+              "*": [
+                {
+                  "var": "f"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "0.5"
+                  }
+                }
+              ]
+            },
+            {
+              "+": [
+                {
+                  "var": "f"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "float64",
+                "value": "2.5"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

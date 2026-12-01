@@ -12,7 +12,7 @@ import (
 
 func main() {
 	funcName := flag.String("func", "", "top-level Go function to translate")
-	lang := flag.String("lang", "wflang/v1", "wlang language version")
+	lang := flag.String("lang", "wflang/v1", "semantic level: wflang/v1 or wflang/v2")
 	pseudo := flag.Bool("pseudo", false, "print pseudocode instead of JSON")
 	manifest := flag.String("manifest", "", "write package import manifest JSON to this path")
 	embedImportMap := flag.Bool("embed-import-map", false, "embed package import map in JSON output")

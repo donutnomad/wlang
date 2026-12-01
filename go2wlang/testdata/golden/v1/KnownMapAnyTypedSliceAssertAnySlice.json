@@ -1,0 +1,105 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "map": {
+            "entries": [
+              [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "items"
+                  }
+                },
+                {
+                  "array": {
+                    "elem": "differential.Order",
+                    "items": [
+                      {
+                        "struct": [
+                          "differential.Order",
+                          {
+                            "ID": {
+                              "literal": {
+                                "type": "string",
+                                "value": "o1"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            ],
+            "type": [
+              "string",
+              "any"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "map.value": [
+                {
+                  "var": "m"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "items"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "array\u003cany\u003e"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "var": "ok"
+      }
+    }
+  ],
+  "types": {
+    "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Order": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Order",
+      "fingerprint": "f8b155dff23eb94ef0475916706c76b37a92416dcebee752b0ce1b49d130a4bb",
+      "id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Order",
+      "kind": "slice",
+      "language_name": "array\u003cdifferential.Order\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Order": {
+      "fields": [
+        {
+          "go_name": "ID",
+          "json_name": "ID",
+          "type_id": "string"
+        }
+      ],
+      "fingerprint": "cc9f6cbb8c37455a043441e12e6e9d2d8025595cb42714565ab89d503d577432",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Order",
+      "kind": "record",
+      "language_name": "differential.Order"
+    }
+  }
+}

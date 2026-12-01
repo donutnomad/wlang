@@ -1,0 +1,75 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "maxUnsigned": {
+          "literal": {
+            "type": "uint64",
+            "value": "18446744073709551615"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "literal": {
+                "type": "int64",
+                "value": "9223372036854775807"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "-9223372036854775808"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "2147483647"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "9223372036854775807"
+              }
+            },
+            {
+              "var": "maxUnsigned"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "4294967295"
+              }
+            },
+            {
+              "literal": {
+                "type": "float64",
+                "value": "3.141592653589793"
+              }
+            },
+            {
+              "literal": {
+                "type": "float64",
+                "value": "1.7976931348623157e+308"
+              }
+            },
+            {
+              "literal": {
+                "type": "float64",
+                "value": "5e-324"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

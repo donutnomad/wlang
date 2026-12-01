@@ -1,0 +1,132 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "zero": "array\u003cint64\u003e"
+        }
+      }
+    },
+    {
+      "set": {
+        "out": {
+          "array": {
+            "elem": "int64",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "literal": {
+            "type": "int64",
+            "value": "1"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "record": {
+          "fn": {
+            "do": [
+              {
+                "expr": {
+                  "arr.push": [
+                    {
+                      "var": "out"
+                    },
+                    {
+                      "var": "v"
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "v",
+                "int64"
+              ]
+            ],
+            "returns": []
+          }
+        }
+      }
+    },
+    {
+      "defer": {
+        "call": {
+          "args": [
+            {
+              "var": "x"
+            }
+          ],
+          "fn": {
+            "var": "record"
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "x": {
+          "literal": {
+            "type": "int64",
+            "value": "2"
+          }
+        }
+      }
+    },
+    {
+      "defer": {
+        "call": {
+          "args": [],
+          "fn": {
+            "fn": {
+              "do": [
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "out"
+                      },
+                      {
+                        "var": "x"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "params": [],
+              "returns": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "x": {
+          "literal": {
+            "type": "int64",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "expr": {
+          "var": "out"
+        },
+        "named": [
+          "out"
+        ]
+      }
+    }
+  ]
+}

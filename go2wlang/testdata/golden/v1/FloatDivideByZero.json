@@ -1,0 +1,30 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "zero": {
+          "literal": {
+            "type": "float64",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "/": [
+          {
+            "literal": {
+              "type": "float64",
+              "value": "1"
+            }
+          },
+          {
+            "var": "zero"
+          }
+        ]
+      }
+    }
+  ]
+}

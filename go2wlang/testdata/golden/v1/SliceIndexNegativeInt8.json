@@ -1,0 +1,50 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "int64",
+            "items": [
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "2"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "i": {
+          "literal": {
+            "type": "int8",
+            "value": "-1"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "arr.get": [
+          {
+            "var": "xs"
+          },
+          {
+            "var": "i"
+          }
+        ]
+      }
+    }
+  ]
+}

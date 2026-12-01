@@ -1,0 +1,194 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "log": {
+          "array": {
+            "elem": "int64",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "f": {
+          "fn": {
+            "do": [
+              {
+                "expr": {
+                  "arr.push": [
+                    {
+                      "var": "log"
+                    },
+                    {
+                      "var": "tag"
+                    }
+                  ]
+                }
+              },
+              {
+                "return": {
+                  "var": "v"
+                }
+              }
+            ],
+            "params": [
+              [
+                "v",
+                "boolean"
+              ],
+              [
+                "tag",
+                "int64"
+              ]
+            ],
+            "returns": [
+              "boolean"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "and": [
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "boolean",
+                      "value": "false"
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "f"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "boolean",
+                      "value": "true"
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "2"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "f"
+                }
+              }
+            }
+          ]
+        },
+        "then": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "log"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "99"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "or": [
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "boolean",
+                      "value": "true"
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "3"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "f"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "boolean",
+                      "value": "true"
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "4"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "f"
+                }
+              }
+            }
+          ]
+        },
+        "then": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "log"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "100"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "var": "log"
+      }
+    }
+  ]
+}

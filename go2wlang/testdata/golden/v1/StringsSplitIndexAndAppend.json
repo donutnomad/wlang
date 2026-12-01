@@ -1,0 +1,148 @@
+{
+  "imports": [
+    "strconv",
+    "strings"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "parts": {
+          "Split": [
+            {
+              "pkg": "strings"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "x=1;y=2"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": ";"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "parts"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "z=3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "let": {
+        "out": {
+          "literal": {
+            "type": "string",
+            "value": ""
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "part",
+        "do": [
+          {
+            "let": {
+              "kv": {
+                "Split": [
+                  {
+                    "pkg": "strings"
+                  },
+                  {
+                    "var": "part"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "="
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "set": {
+              "out": {
+                "+": [
+                  {
+                    "var": "out"
+                  },
+                  {
+                    "+": [
+                      {
+                        "+": [
+                          {
+                            "Itoa": [
+                              {
+                                "pkg": "strconv"
+                              },
+                              {
+                                "var": "i"
+                              }
+                            ]
+                          },
+                          {
+                            "arr.get": [
+                              {
+                                "var": "kv"
+                              },
+                              {
+                                "literal": {
+                                  "type": "int64",
+                                  "value": "0"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "arr.get": [
+                          {
+                            "var": "kv"
+                          },
+                          {
+                            "literal": {
+                              "type": "int64",
+                              "value": "1"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "index": "i",
+        "target": {
+          "var": "parts"
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

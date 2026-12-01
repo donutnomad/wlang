@@ -1,0 +1,71 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "map": {
+            "entries": [
+              [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "boolean",
+                    "value": "true"
+                  }
+                }
+              ],
+              [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "b"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "boolean",
+                    "value": "false"
+                  }
+                }
+              ]
+            ],
+            "type": [
+              "string",
+              "boolean"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "map.del": [
+          {
+            "var": "m"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "a"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "map.len": [
+          {
+            "var": "m"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "zero": "array\u003cstring\u003e"
+        }
+      }
+    },
+    {
+      "set": {
+        "out": {
+          "array": {
+            "elem": "string",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "defer": {
+        "call": {
+          "args": [],
+          "fn": {
+            "fn": {
+              "do": [
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "out"
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "first"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "params": [],
+              "returns": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "defer": {
+        "call": {
+          "args": [],
+          "fn": {
+            "fn": {
+              "do": [
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "out"
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "second"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "params": [],
+              "returns": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "out"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "body"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "expr": {
+          "var": "out"
+        },
+        "named": [
+          "out"
+        ]
+      }
+    }
+  ]
+}

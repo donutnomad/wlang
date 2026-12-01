@@ -1,0 +1,54 @@
+{
+  "imports": [
+    "strconv"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": [
+        [
+          "n",
+          "err"
+        ],
+        {
+          "Atoi": [
+            {
+              "pkg": "strconv"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "12"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "n"
+            },
+            {
+              "==": [
+                {
+                  "var": "err"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

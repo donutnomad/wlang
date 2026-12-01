@@ -1,0 +1,17 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "zero": "map\u003cstring,int64\u003e"
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "m"
+      }
+    }
+  ]
+}

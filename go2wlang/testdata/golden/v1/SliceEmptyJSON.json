@@ -1,0 +1,13 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "return": {
+        "array": {
+          "elem": "int64",
+          "items": []
+        }
+      }
+    }
+  ]
+}

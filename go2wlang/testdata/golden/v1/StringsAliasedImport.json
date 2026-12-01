@@ -1,0 +1,23 @@
+{
+  "imports": [
+    "strings"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "return": {
+        "ToUpper": [
+          {
+            "pkg": "strings"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "alias"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

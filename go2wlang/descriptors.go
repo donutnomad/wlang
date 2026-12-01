@@ -513,12 +513,12 @@ func (e *descriptorExtractor) addType(typ gotypes.Type, pos token.Pos, path stri
 		if isSerializableBuiltin(name) {
 			return name, nil
 		}
-		return "", e.unsupportedAt(pos, path, typ, "type "+current.String()+" is outside json/plain-v1")
+		return "", e.unsupportedAt("type.boundary.basic", pos, path, typ, "type "+current.String()+" is outside json/plain-v1")
 	case *gotypes.Interface:
 		if current.NumMethods() == 0 {
 			return wltypes.TAny, nil
 		}
-		return "", e.unsupportedAt(pos, path, typ, "interfaces with methods cannot cross workflow boundaries")
+		return "", e.unsupportedAt("type.boundary.method-interface", pos, path, typ, "interfaces with methods cannot cross workflow boundaries")
 	case *gotypes.Named:
 		return e.addNamed(current, pos, path)
 	case *gotypes.Pointer:
@@ -546,7 +546,7 @@ func (e *descriptorExtractor) addType(typ gotypes.Type, pos token.Pos, path stri
 			return "", err
 		}
 		if !e.hasStringUnderlying(keyID, map[string]bool{}) {
-			return "", e.unsupportedAt(pos, path, typ, "json/plain-v1 map keys must be string")
+			return "", e.unsupportedAt("type.boundary.map-key", pos, path, typ, "json/plain-v1 map keys must be string")
 		}
 		elemID, err := e.addType(current.Elem(), pos, path+"[]")
 		if err != nil {
@@ -555,13 +555,13 @@ func (e *descriptorExtractor) addType(typ gotypes.Type, pos token.Pos, path stri
 		id := "map[string]" + elemID
 		return e.addComposite(wltypes.TypeKindMap, id, e.translator.languageTypeName(current), keyID, elemID, 0), nil
 	case *gotypes.Chan:
-		return "", e.unsupportedAt(pos, path, typ, "channels cannot cross workflow boundaries")
+		return "", e.unsupportedAt("type.boundary.chan", pos, path, typ, "channels cannot cross workflow boundaries")
 	case *gotypes.Signature:
-		return "", e.unsupportedAt(pos, path, typ, "functions cannot cross workflow boundaries")
+		return "", e.unsupportedAt("type.boundary.func", pos, path, typ, "functions cannot cross workflow boundaries")
 	case *gotypes.Struct:
-		return "", e.unsupportedAt(pos, path, typ, "anonymous struct types are not supported; declare a named type")
+		return "", e.unsupportedAt("type.boundary.anonymous-struct", pos, path, typ, "anonymous struct types are not supported; declare a named type")
 	default:
-		return "", e.unsupportedAt(pos, path, typ, "type "+typ.String()+" is outside json/plain-v1")
+		return "", e.unsupportedAt("type.boundary.basic", pos, path, typ, "type "+typ.String()+" is outside json/plain-v1")
 	}
 }
 
@@ -589,10 +589,10 @@ func (e *descriptorExtractor) addNamed(current *gotypes.Named, pos token.Pos, pa
 		return id, nil
 	}
 	if current.TypeArgs().Len() > 0 {
-		return "", e.unsupportedAt(pos, path, current, "generic type instantiations are not supported; declare a non-generic type")
+		return "", e.unsupportedAt("type.boundary.generic", pos, path, current, "generic type instantiations are not supported; declare a non-generic type")
 	}
 	if hasCustomJSONMethods(current) {
-		return "", e.unsupportedAt(pos, path, current, "custom JSON codec on "+id+" requires a dedicated payload encoding")
+		return "", e.unsupportedAt("type.boundary.custom-codec", pos, path, current, "custom JSON codec on "+id+" requires a dedicated payload encoding")
 	}
 	e.visiting[id] = true
 	defer delete(e.visiting, id)
@@ -605,17 +605,17 @@ func (e *descriptorExtractor) addNamed(current *gotypes.Named, pos token.Pos, pa
 			field := underlying.Field(i)
 			fieldPath := path + "." + field.Name()
 			if field.Anonymous() {
-				return "", e.unsupportedAt(field.Pos(), fieldPath, field.Type(), "embedded field "+field.Name()+" is outside json/plain-v1")
+				return "", e.unsupportedAt("type.boundary.embedded-field", field.Pos(), fieldPath, field.Type(), "embedded field "+field.Name()+" is outside json/plain-v1")
 			}
 			if !field.Exported() {
-				return "", e.unsupportedAt(field.Pos(), fieldPath, field.Type(), "unexported field "+field.Name()+" is outside json/plain-v1")
+				return "", e.unsupportedAt("type.boundary.unexported-field", field.Pos(), fieldPath, field.Type(), "unexported field "+field.Name()+" is outside json/plain-v1")
 			}
 			jsonName, omitEmpty, ignored, err := parseJSONFieldTag(underlying.Tag(i), field.Name())
 			if err != nil {
-				return "", e.unsupportedAt(field.Pos(), fieldPath, field.Type(), err.Error())
+				return "", e.unsupportedAt("type.boundary.json-tag", field.Pos(), fieldPath, field.Type(), err.Error())
 			}
 			if !ignored && seenJSON[jsonName] {
-				return "", e.unsupportedAt(field.Pos(), fieldPath, field.Type(), "duplicate JSON field name "+strconv.Quote(jsonName))
+				return "", e.unsupportedAt("type.boundary.duplicate-json-name", field.Pos(), fieldPath, field.Type(), "duplicate JSON field name "+strconv.Quote(jsonName))
 			}
 			if !ignored {
 				seenJSON[jsonName] = true
@@ -718,17 +718,14 @@ func parseJSONFieldTag(raw, fallback string) (name string, omitEmpty, ignored bo
 // unsupportedAt reports a type the program touches that has no json/plain-v1
 // representation, at the source position that brought it in and with its
 // path inside the root type: "Input.Items[].Meta (chan int): channels ...".
-func (e *descriptorExtractor) unsupportedAt(pos token.Pos, path string, typ gotypes.Type, reason string) error {
+// feature 是能力表里的 type.boundary.* 特性 ID。
+func (e *descriptorExtractor) unsupportedAt(feature string, pos token.Pos, path string, typ gotypes.Type, reason string) error {
 	if name := e.typeString(typ); name != path {
 		path += " (" + name + ")"
 	}
-	return e.unsupported(pos, path+": "+reason)
-}
-
-func (e *descriptorExtractor) unsupported(pos token.Pos, reason string) error {
 	position := e.translator.fset.Position(pos)
 	return &DiagnosticError{
 		Filename: position.Filename, Line: position.Line, Column: position.Column,
-		Node: "serializable type", Reason: reason,
+		Node: "serializable type", Reason: path + ": " + reason, Feature: feature,
 	}
 }

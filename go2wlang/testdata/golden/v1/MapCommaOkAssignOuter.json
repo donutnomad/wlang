@@ -1,0 +1,137 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "map": {
+            "entries": [
+              [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "5"
+                  }
+                }
+              ]
+            ],
+            "type": [
+              "string",
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "v": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "ok": {
+          "literal": {
+            "type": "boolean",
+            "value": "false"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "\u003e": [
+            {
+              "map.len": [
+                {
+                  "var": "m"
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "0"
+              }
+            }
+          ]
+        },
+        "then": [
+          {
+            "let": [
+              [
+                "__wlang_tmp_1",
+                "__wlang_tmp_2"
+              ],
+              {
+                "map.get": [
+                  {
+                    "var": "m"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "a"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "set": {
+              "v": {
+                "var": "__wlang_tmp_1"
+              }
+            }
+          },
+          {
+            "set": {
+              "ok": {
+                "var": "__wlang_tmp_2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "!": [
+            {
+              "var": "ok"
+            }
+          ]
+        },
+        "then": [
+          {
+            "return": {
+              "literal": {
+                "type": "int64",
+                "value": "-1"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "var": "v"
+      }
+    }
+  ]
+}

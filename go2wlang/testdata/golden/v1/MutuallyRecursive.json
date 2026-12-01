@@ -1,0 +1,168 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "lead": {
+          "struct": [
+            "differential.Person",
+            {
+              "Mentors": {
+                "map": {
+                  "entries": [
+                    [
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "ops"
+                        }
+                      },
+                      {
+                        "struct": [
+                          "differential.Dept",
+                          {
+                            "Name": {
+                              "literal": {
+                                "type": "string",
+                                "value": "ops"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  ],
+                  "type": [
+                    "string",
+                    "differential.Dept"
+                  ]
+                }
+              },
+              "Name": {
+                "literal": {
+                  "type": "string",
+                  "value": "lead"
+                }
+              },
+              "Reports": {
+                "array": {
+                  "elem": "differential.Person",
+                  "items": [
+                    {
+                      "struct": [
+                        "differential.Person",
+                        {
+                          "Name": {
+                            "literal": {
+                              "type": "string",
+                              "value": "dev"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "struct": [
+          "differential.Dept",
+          {
+            "Name": {
+              "literal": {
+                "type": "string",
+                "value": "eng"
+              }
+            },
+            "Staff": {
+              "array": {
+                "elem": "differential.Person",
+                "items": [
+                  {
+                    "var": "lead"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "types": {
+    "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Dept": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Dept",
+      "fingerprint": "f59f58318a8df5013974d340adc77f1e706f9015679c2dc7561b04a39aa705b7",
+      "id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Dept",
+      "kind": "pointer",
+      "language_name": "*differential.Dept"
+    },
+    "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Person": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Person",
+      "fingerprint": "f49139753393bfa2cbb52f231810fb22f30c58f9adda38181dc1a424f9725d3a",
+      "id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Person",
+      "kind": "slice",
+      "language_name": "array\u003cdifferential.Person\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Dept": {
+      "fields": [
+        {
+          "go_name": "Name",
+          "json_name": "Name",
+          "type_id": "string"
+        },
+        {
+          "go_name": "Staff",
+          "json_name": "Staff",
+          "type_id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Person"
+        }
+      ],
+      "fingerprint": "3f2eefcf58bf3ee73e0d24e85487d2847bb8ff123f12eff7af71971810987477",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Dept",
+      "kind": "record",
+      "language_name": "differential.Dept"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Person": {
+      "fields": [
+        {
+          "go_name": "Name",
+          "json_name": "Name",
+          "type_id": "string"
+        },
+        {
+          "go_name": "Dept",
+          "json_name": "Dept",
+          "type_id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Dept"
+        },
+        {
+          "go_name": "Reports",
+          "json_name": "Reports",
+          "type_id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Person"
+        },
+        {
+          "go_name": "Mentors",
+          "json_name": "Mentors",
+          "type_id": "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Dept"
+        }
+      ],
+      "fingerprint": "2e7d903c6de017d571bfe61f82ad4984b0acd7f4c95c6f319fffcd8ad5a5258a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Person",
+      "kind": "record",
+      "language_name": "differential.Person"
+    },
+    "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Dept": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Dept",
+      "fingerprint": "59e9a2c1584afa330233e3ac4c758a2b18c88c1495ed11bb95e8a8862d0199e0",
+      "id": "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Dept",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,differential.Dept\u003e"
+    }
+  }
+}

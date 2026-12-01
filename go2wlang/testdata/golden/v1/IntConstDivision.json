@@ -1,0 +1,40 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "x": {
+          "literal": {
+            "type": "int64",
+            "value": "2"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "y": {
+          "literal": {
+            "type": "int64",
+            "value": "-3"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int64",
+          "items": [
+            {
+              "var": "x"
+            },
+            {
+              "var": "y"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

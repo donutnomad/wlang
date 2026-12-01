@@ -325,7 +325,7 @@ type Result struct {
 
 - `FuncName`：选择要翻译的顶层函数。
 - `PackageAliases`：在源导入缺失或由调用方合成时，提供包根名称到导入路径的映射。
-- `Lang`：覆盖 JSON 封套中的语言字符串。
+- `Lang`：语义级别 `wflang/v1`（缺省）或 `wflang/v2`，写入封套的 `lang`，见「语义级别与能力表」。
 - `Imports`：覆盖 JSON 封套中的导入包根列表。
 - `Filename`：设置诊断信息使用的源文件名。
 - `Dir`：设置用于导入解析和类型感知解析的目录。
@@ -353,12 +353,206 @@ type Result struct {
 - `var xs []T`、`var m map[K]V` 是 nil，JSON 编码为 `null`；写 nil map 是运行时错误。
 - map 遍历按 key 升序（Go 不规定顺序，确定的顺序是重放所需）。
 
+## 语义级别与能力表
+
+`Options.Lang` 是语义级别：`wflang/v1`（缺省）或 `wflang/v2`，写入封套的 `lang`，runtime 执行时按程序的 `lang` 选择语义（`capability.LevelOf`），其他值在翻译期返回错误。每个级别的翻译输出与执行结果冻结：`go2wlang/testdata/golden/v1/` 保存 v1 翻译输出，`go2wlang/levels_test.go` 与 `runtime/levels_test.go` 保存 v1 在值语义敏感处的结果。
+
+`capability` 包导出同一份能力表：go2wlang 拒绝的语法形态、runtime 能执行的类型形态与内建函数、值语义特性，每行有稳定的特性 ID 和各级别的状态：
+
+- `supported`：翻译或执行，结果与 Go 相同。
+- `rejected`：翻译期拒绝，`DiagnosticError` 带 `file:line` 与 `Feature`（特性 ID）。
+- `differs`：接受，结果与 Go 不同，该级别冻结这个结果。
+- `planned`：该级别的目标行为尚未实现，按 v1 的行为执行（v1 拒绝的继续拒绝）。
+
+本节的表由 `go test ./go2wlang -run TestSupportCapabilityTable -update` 从能力表生成，测试核对两者一致。
+
+<!-- capability-table:begin（由 go test ./go2wlang -run TestSupportCapabilityTable -update 生成） -->
+### 语法形态（go2wlang；未列出的已支持形态见上文各节）
+
+| ID | v1 | v2 | 说明 |
+| --- | --- | --- | --- |
+| `syntax.address-of` | rejected | rejected | 调用实参之外的取址与复杂取址：p := &a、&xs[i]、&T{...} |
+| `syntax.append.expr` | rejected | rejected | 表达式里的 append：ys := append(xs, v)、f(append(xs, v)) |
+| `syntax.append.form` | rejected | rejected | append 语句的目标与第一个实参不同，或没有追加的值 |
+| `syntax.assign.count` | rejected | rejected | 左右个数不对应且右侧不是单个调用的赋值 |
+| `syntax.assign.op` | rejected | rejected | 位运算复合赋值 <<= >>= &= \|= ^= &^=，以及多目标的复合赋值 |
+| `syntax.assign.target` | rejected | rejected | 无法表示的赋值目标（自增、赋值左侧是复杂表达式） |
+| `syntax.builtin.clear` | rejected | rejected | 内建函数 clear |
+| `syntax.builtin.max` | rejected | rejected | 内建函数 max（非常量实参） |
+| `syntax.builtin.min` | rejected | rejected | 内建函数 min（非常量实参） |
+| `syntax.builtin.print` | rejected | rejected | 内建函数 print |
+| `syntax.builtin.println` | rejected | rejected | 内建函数 println |
+| `syntax.builtin.recover` | rejected | rejected | 内建函数 recover |
+| `syntax.call.form` | rejected | rejected | 被调用者不是选择器、标识符或函数值 |
+| `syntax.call.spread` | rejected | rejected | 可变参数展开 f(xs...)（append(xs, ys...) 除外） |
+| `syntax.composite.array-key` | rejected | rejected | 数组字面量的键不是整数常量 |
+| `syntax.composite.implied-type` | rejected | rejected | 此处无法推定类型的省略类型复合字面量 |
+| `syntax.composite.local-struct` | rejected | rejected | 当前包结构体字面量缺少包名（未设置 Options.LocalPackageName 且无类型信息） |
+| `syntax.composite.type` | rejected | rejected | 复合字面量的类型或元素类型无法表示 |
+| `syntax.computed-lvalue` | rejected | rejected | 计算值上的字段或元素赋值：xs[i].F = v、f().F = v |
+| `syntax.computed-selector` | rejected | rejected | 计算值上的字段访问：xs[i].F、f().F、x.(T).F |
+| `syntax.conversion.repr-change` | rejected | planned | 改变数值表示的转换：float64(n)、int(f)、int32(v)、string(n)、[]byte(s)。V2 目标是按 Go 转换 |
+| `syntax.dot-import` | rejected | rejected | 点导入的函数调用 |
+| `syntax.expression` | rejected | rejected | 其他未支持的表达式 |
+| `syntax.fallthrough` | rejected | rejected | fallthrough |
+| `syntax.fmt.format` | rejected | rejected | fmt 格式串：非常量、未支持的动词或标志、动词与操作数个数不符 |
+| `syntax.fmt.operand` | rejected | rejected | fmt 操作数的类型不在支持范围（复合类型、any、带方法的类型） |
+| `syntax.for.form` | rejected | rejected | 省略 init 或 condition 的 for，init 不是 i := from |
+| `syntax.funclit.param-type` | rejected | rejected | 函数字面量的参数类型无法表示（含可变参数 func(xs ...int)） |
+| `syntax.funclit.result-type` | rejected | rejected | 函数字面量的结果类型无法表示 |
+| `syntax.funclit.unnamed-param` | rejected | rejected | 函数字面量的匿名参数 |
+| `syntax.goto` | rejected | rejected | goto |
+| `syntax.helper.generic` | rejected | rejected | 泛型函数与泛型类型的方法 |
+| `syntax.helper.interface-method` | rejected | rejected | 经当前包接口类型的方法调用 |
+| `syntax.helper.no-body` | rejected | rejected | 同包函数没有 Go 函数体 |
+| `syntax.helper.pointer-receiver` | rejected | rejected | 指针接收者方法与指针上的方法调用 |
+| `syntax.helper.variadic` | rejected | rejected | 可变参数的同包函数 |
+| `syntax.host-package` | rejected | rejected | 设置 Options.HostPackages 时，列表外的包的函数、方法与类型 |
+| `syntax.literal` | rejected | rejected | 字符与虚数字面量（未被常量折叠时） |
+| `syntax.local-decl` | rejected | rejected | 函数内的 type 声明 |
+| `syntax.make.form` | rejected | rejected | make 的其他形态：make([]T) 以外的长度形式、无法表示的 channel 元素类型 |
+| `syntax.new.local-struct` | rejected | rejected | new(T)，T 是本包声明的结构体 |
+| `syntax.new.type` | rejected | rejected | new(T) 的 T 无法表示 |
+| `syntax.operator.bitwise` | rejected | rejected | 移位与位运算 << >> & \| ^ &^（常量运算除外） |
+| `syntax.operator.unary` | rejected | rejected | 其他一元运算 |
+| `syntax.package-var` | rejected | rejected | 读写包级变量（含标准库包级变量） |
+| `syntax.promoted-field` | rejected | rejected | 嵌入结构体的提升字段 |
+| `syntax.promoted-method` | rejected | rejected | 嵌入类型的提升方法 |
+| `syntax.range.assign` | rejected | rejected | for k, v = range（用 =） |
+| `syntax.range.kind` | rejected | rejected | range 遍历 string、channel、函数、指针 |
+| `syntax.select.form` | rejected | rejected | select 的复杂接收目标与其他 case 形态 |
+| `syntax.shape` | rejected | rejected | 翻译器的形态检查：合法 Go 源码只在类型信息缺失时触发（参数个数、语句结构等） |
+| `syntax.slice.full` | rejected | rejected | 完整切片表达式 xs[a:b:c] |
+| `syntax.statement` | rejected | rejected | 其他未支持的语句 |
+| `syntax.stdlib.func-value` | rejected | rejected | 标准库函数作为值 |
+| `syntax.stdlib.unbound` | rejected | rejected | WLang 未绑定的标准库函数 |
+| `syntax.string.index` | rejected | rejected | string 的下标 s[i] |
+| `syntax.string.slice` | rejected | rejected | string 的切片 s[a:b] |
+| `syntax.type-assert.target` | rejected | rejected | 类型断言的目标类型无法表示 |
+| `syntax.type-switch.case-type` | rejected | rejected | type switch 的 case 类型无法表示 |
+| `syntax.var.value-count` | rejected | rejected | var 声明的名字与值个数不对应（var a, b = x, y, z） |
+
+### 类型形态（runtime 能执行的类型；go2wlang 类型表拒绝的跨边界类型）
+
+| ID | v1 | v2 | 说明 |
+| --- | --- | --- | --- |
+| `type.any` | supported | supported | 标量类型 any |
+| `type.array` | supported | supported | array<T>：slice 与定长数组共用 |
+| `type.bigDecimal` | supported | supported | 标量类型 bigDecimal |
+| `type.bigInt` | supported | supported | 标量类型 bigInt |
+| `type.boolean` | supported | supported | 标量类型 boolean |
+| `type.boundary.anonymous-struct` | rejected | rejected | 匿名结构体类型 |
+| `type.boundary.basic` | rejected | rejected | json/plain-v1 之外的基础类型（complex、uintptr 等） |
+| `type.boundary.chan` | rejected | rejected | channel 跨边界 |
+| `type.boundary.custom-codec` | rejected | rejected | 实现 MarshalJSON / UnmarshalJSON 的类型 |
+| `type.boundary.duplicate-json-name` | rejected | rejected | 重复的 JSON 字段名 |
+| `type.boundary.embedded-field` | rejected | rejected | 嵌入字段 |
+| `type.boundary.func` | rejected | rejected | 函数跨边界 |
+| `type.boundary.generic` | rejected | rejected | 泛型类型实例化 |
+| `type.boundary.json-tag` | rejected | rejected | json tag 的 omitempty 以外的选项 |
+| `type.boundary.map-key` | rejected | rejected | 非字符串底层的 map 键 |
+| `type.boundary.method-interface` | rejected | rejected | 有方法的接口 |
+| `type.boundary.unexported-field` | rejected | rejected | 未导出字段 |
+| `type.chan` | supported | supported | chan<T> |
+| `type.error` | supported | supported | 标量类型 error |
+| `type.float32` | supported | supported | 标量类型 float32 |
+| `type.float64` | supported | supported | 标量类型 float64 |
+| `type.func` | supported | supported | func<(P)->R>：函数值与闭包 |
+| `type.int16` | supported | supported | 标量类型 int16 |
+| `type.int32` | supported | supported | 标量类型 int32 |
+| `type.int64` | supported | supported | 标量类型 int64 |
+| `type.int8` | supported | supported | 标量类型 int8 |
+| `type.map` | supported | supported | map<K,V> |
+| `type.null` | supported | supported | 标量类型 null |
+| `type.pointer` | supported | supported | 指针：ptr.new 与宿主指针 |
+| `type.record` | supported | supported | record：登记的结构体（descriptor 或宿主绑定） |
+| `type.string` | supported | supported | 标量类型 string |
+| `type.tuple` | supported | supported | tuple：多返回值 |
+| `type.uint16` | supported | supported | 标量类型 uint16 |
+| `type.uint32` | supported | supported | 标量类型 uint32 |
+| `type.uint64` | supported | supported | 标量类型 uint64 |
+| `type.uint8` | supported | supported | 标量类型 uint8 |
+
+### 内建运算与函数（runtime）
+
+| ID | v1 | v2 | 说明 |
+| --- | --- | --- | --- |
+| `builtin.!` | supported | supported | 内建 ! |
+| `builtin.!=` | supported | supported | 内建 != |
+| `builtin.%` | supported | supported | 内建 % |
+| `builtin.*` | supported | supported | 内建 * |
+| `builtin.+` | supported | supported | 内建 + |
+| `builtin.-` | supported | supported | 内建 - |
+| `builtin./` | supported | supported | 内建 / |
+| `builtin.<` | supported | supported | 内建 < |
+| `builtin.<=` | supported | supported | 内建 <= |
+| `builtin.==` | supported | supported | 内建 == |
+| `builtin.>` | supported | supported | 内建 > |
+| `builtin.>=` | supported | supported | 内建 >= |
+| `builtin.and` | supported | supported | 内建 and |
+| `builtin.arr.cap` | supported | supported | 内建 arr.cap |
+| `builtin.arr.get` | supported | supported | 内建 arr.get |
+| `builtin.arr.len` | supported | supported | 内建 arr.len |
+| `builtin.arr.make` | supported | supported | 内建 arr.make |
+| `builtin.arr.push` | supported | supported | 内建 arr.push |
+| `builtin.arr.set` | supported | supported | 内建 arr.set |
+| `builtin.arr.slice` | supported | supported | 内建 arr.slice |
+| `builtin.await` | supported | supported | 内建 await |
+| `builtin.bit.not` | supported | supported | 内建 bit.not |
+| `builtin.ch.cap` | supported | supported | 内建 ch.cap |
+| `builtin.ch.close` | supported | supported | 内建 ch.close |
+| `builtin.ch.len` | supported | supported | 内建 ch.len |
+| `builtin.ch.recv` | supported | supported | 内建 ch.recv |
+| `builtin.ch.send` | supported | supported | 内建 ch.send |
+| `builtin.complex` | supported | supported | 内建 complex |
+| `builtin.contains` | supported | supported | 内建 contains |
+| `builtin.copy` | supported | supported | 内建 copy |
+| `builtin.endsWith` | supported | supported | 内建 endsWith |
+| `builtin.imag` | supported | supported | 内建 imag |
+| `builtin.m.del` | supported | supported | 内建 m.del |
+| `builtin.m.get` | supported | supported | 内建 m.get |
+| `builtin.m.has` | supported | supported | 内建 m.has |
+| `builtin.m.keys` | supported | supported | 内建 m.keys |
+| `builtin.m.len` | supported | supported | 内建 m.len |
+| `builtin.m.set` | supported | supported | 内建 m.set |
+| `builtin.m.value` | supported | supported | 内建 m.value |
+| `builtin.m.values` | supported | supported | 内建 m.values |
+| `builtin.map.del` | supported | supported | 内建 map.del |
+| `builtin.map.get` | supported | supported | 内建 map.get |
+| `builtin.map.has` | supported | supported | 内建 map.has |
+| `builtin.map.keys` | supported | supported | 内建 map.keys |
+| `builtin.map.len` | supported | supported | 内建 map.len |
+| `builtin.map.set` | supported | supported | 内建 map.set |
+| `builtin.map.value` | supported | supported | 内建 map.value |
+| `builtin.map.values` | supported | supported | 内建 map.values |
+| `builtin.or` | supported | supported | 内建 or |
+| `builtin.ptr.deref` | supported | supported | 内建 ptr.deref |
+| `builtin.ptr.new` | supported | supported | 内建 ptr.new |
+| `builtin.real` | supported | supported | 内建 real |
+| `builtin.startsWith` | supported | supported | 内建 startsWith |
+| `builtin.type.assert` | supported | supported | 内建 type.assert |
+| `builtin.type.assert.ok` | supported | supported | 内建 type.assert.ok |
+| `builtin.type.is` | supported | supported | 内建 type.is |
+
+### 值语义
+
+| ID | v1 | v2 | 说明 |
+| --- | --- | --- | --- |
+| `semantics.array-copy` | differs | differs | 定长数组的值语义：赋值与传参复制。V1 数组与 slice 同为 array<T>，赋值后共享元素 |
+| `semantics.block-scope` | differs | planned | 裸块 { ... } 的块作用域：块内 := 遮蔽外层变量。V1 把裸块展平，块内 := 写到外层变量 |
+| `semantics.int-type` | differs | planned | 独立的 int 类型：Go int 与 int64 是不同类型（GD-1）。V1 把 int 表示为 int64，any 中两者相等、互相断言成立 |
+| `semantics.interface-boxing` | differs | planned | 接口装箱：any 携带动态类型名，经 []any、map[string]any 传递后仍能断言回原类型（GD-4）。V1 容器里只保留值，断言回原类型不成立 |
+| `semantics.named-type-identity` | differs | planned | 具名类型身份：any(Status("a")) == "a" 为 false，x.(string) 不成立（GD-2、GD-3）。V1 按底层类型表示，any 中两者相等 |
+| `semantics.pointer-cell` | differs | planned | 非 struct 指针的指针单元：*int、*Status、*[]T 按地址比较（GD-5、GD-6）。V1 按指向的内容比较 |
+<!-- capability-table:end -->
+
 ## 诊断
 
 已支持：
 
 - 当前范围外语法会返回 `DiagnosticError`。
 - 诊断信息包含源码位置和 AST 节点类型。
+- `DiagnosticError.Feature` 是能力表里被拒绝的特性 ID，不出现在错误文本里。
 
 ## 推荐的 Go 翻译风格
 

@@ -1,0 +1,148 @@
+{
+  "imports": [
+    "strconv"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_double": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "*": [
+                    {
+                      "var": "n"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "2"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "n",
+                "int64"
+              ]
+            ],
+            "returns": [
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_func_label": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "+": [
+                    {
+                      "+": [
+                        {
+                          "var": "prefix"
+                        },
+                        {
+                          "literal": {
+                            "type": "string",
+                            "value": "-"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "Itoa": [
+                        {
+                          "pkg": "strconv"
+                        },
+                        {
+                          "call": {
+                            "args": [
+                              {
+                                "var": "n"
+                              }
+                            ],
+                            "fn": {
+                              "var": "__wlang_func_double"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "prefix",
+                "string"
+              ],
+              [
+                "n",
+                "int64"
+              ]
+            ],
+            "returns": [
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "21"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_double"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "order"
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "4"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_label"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

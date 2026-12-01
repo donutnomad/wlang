@@ -1,0 +1,178 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "ps": {
+          "array": {
+            "elem": "differential.Point",
+            "items": [
+              {
+                "struct": [
+                  "differential.Point",
+                  {
+                    "X": {
+                      "literal": {
+                        "type": "int64",
+                        "value": "1"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "ps"
+          },
+          {
+            "struct": [
+              "differential.Point",
+              {
+                "X": {
+                  "literal": {
+                    "type": "int64",
+                    "value": "2"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "ps"
+          },
+          {
+            "struct": [
+              "differential.Point",
+              {
+                "X": {
+                  "literal": {
+                    "type": "int64",
+                    "value": "3"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "let": {
+        "all": {
+          "arr.slice": [
+            {
+              "var": "ps"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "0"
+              }
+            },
+            {
+              "arr.cap": [
+                {
+                  "var": "ps"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "last": {
+          "arr.get": [
+            {
+              "var": "all"
+            },
+            {
+              "-": [
+                {
+                  "arr.len": [
+                    {
+                      "var": "all"
+                    }
+                  ]
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "+": [
+          {
+            "var": "last.X"
+          },
+          {
+            "*": [
+              {
+                "arr.len": [
+                  {
+                    "var": "all"
+                  }
+                ]
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "10"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "types": {
+    "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Point": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "fingerprint": "22cd496e418524ccb495bf0254d278f3b30d577801c87a1a1cbb4e4456d5f4d3",
+      "id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "kind": "slice",
+      "language_name": "array\u003cdifferential.Point\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point": {
+      "fields": [
+        {
+          "go_name": "X",
+          "json_name": "X",
+          "type_id": "int64"
+        },
+        {
+          "go_name": "Y",
+          "json_name": "Y",
+          "type_id": "int64"
+        }
+      ],
+      "fingerprint": "ef1e1b3a9e9469286d83b0b400911e0bc92895b740c8fa5c7a4cc71f54763c53",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "kind": "record",
+      "language_name": "differential.Point"
+    }
+  }
+}

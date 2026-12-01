@@ -14,6 +14,9 @@ type DiagnosticError struct {
 	Node     string
 	Reason   string
 	Hint     string
+	// Feature 是能力表（capability 包）里被拒绝的特性 ID，例如 "syntax.operator.bitwise"。
+	// 不出现在 Error() 文本里，调用方按它分类。
+	Feature string
 }
 
 func (e *DiagnosticError) Error() string {

@@ -1,0 +1,184 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "int64",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "cond": {
+          "\u003c": [
+            {
+              "var": "i"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "3"
+              }
+            }
+          ]
+        },
+        "do": [
+          {
+            "fori": {
+              "cond": {
+                "\u003c": [
+                  {
+                    "var": "j"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "3"
+                    }
+                  }
+                ]
+              },
+              "do": [
+                {
+                  "if": {
+                    "cond": {
+                      "==": [
+                        {
+                          "var": "j"
+                        },
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "2"
+                          }
+                        }
+                      ]
+                    },
+                    "then": [
+                      {
+                        "continue": "outer"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "cond": {
+                      "==": [
+                        {
+                          "var": "i"
+                        },
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "2"
+                          }
+                        }
+                      ]
+                    },
+                    "then": [
+                      {
+                        "break": "outer"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "out"
+                      },
+                      {
+                        "+": [
+                          {
+                            "*": [
+                              {
+                                "var": "i"
+                              },
+                              {
+                                "literal": {
+                                  "type": "int64",
+                                  "value": "10"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "var": "j"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "from": {
+                "literal": {
+                  "type": "int64",
+                  "value": "0"
+                }
+              },
+              "post": [
+                {
+                  "set": {
+                    "j": {
+                      "+": [
+                        {
+                          "var": "j"
+                        },
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "1"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "var": "j"
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        },
+        "label": "outer",
+        "post": [
+          {
+            "set": {
+              "i": {
+                "+": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "var": "i"
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

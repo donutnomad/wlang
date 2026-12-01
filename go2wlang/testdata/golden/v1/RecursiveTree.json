@@ -1,0 +1,176 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "return": {
+        "struct": [
+          "differential.Node",
+          {
+            "Children": {
+              "array": {
+                "elem": "differential.Node",
+                "items": [
+                  {
+                    "struct": [
+                      "differential.Node",
+                      {
+                        "Children": {
+                          "array": {
+                            "elem": "differential.Node",
+                            "items": [
+                              {
+                                "struct": [
+                                  "differential.Node",
+                                  {
+                                    "Name": {
+                                      "literal": {
+                                        "type": "string",
+                                        "value": "a1"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        "Name": {
+                          "literal": {
+                            "type": "string",
+                            "value": "a"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "struct": [
+                      "differential.Node",
+                      {
+                        "Name": {
+                          "literal": {
+                            "type": "string",
+                            "value": "b"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "Index": {
+              "map": {
+                "entries": [
+                  [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "x"
+                      }
+                    },
+                    {
+                      "struct": [
+                        "differential.Node",
+                        {
+                          "Children": {
+                            "array": {
+                              "elem": "differential.Node",
+                              "items": [
+                                {
+                                  "struct": [
+                                    "differential.Node",
+                                    {
+                                      "Name": {
+                                        "literal": {
+                                          "type": "string",
+                                          "value": "x1"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "Name": {
+                            "literal": {
+                              "type": "string",
+                              "value": "x"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                ],
+                "type": [
+                  "string",
+                  "differential.Node"
+                ]
+              }
+            },
+            "Name": {
+              "literal": {
+                "type": "string",
+                "value": "root"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "types": {
+    "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Node": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Node",
+      "fingerprint": "1dd1697a8caf790130056271b36e31901f036b9ec879b32e68e7f0a49b6784e1",
+      "id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Node",
+      "kind": "pointer",
+      "language_name": "*differential.Node"
+    },
+    "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Node": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Node",
+      "fingerprint": "9849f7cc26f69845f584ec8a3a4bde02a1f1bada108bd1fd21017f38cf834ccf",
+      "id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Node",
+      "kind": "slice",
+      "language_name": "array\u003cdifferential.Node\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Node": {
+      "fields": [
+        {
+          "go_name": "Name",
+          "json_name": "Name",
+          "type_id": "string"
+        },
+        {
+          "go_name": "Children",
+          "json_name": "Children",
+          "type_id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Node"
+        },
+        {
+          "go_name": "Parent",
+          "json_name": "Parent",
+          "type_id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Node"
+        },
+        {
+          "go_name": "Index",
+          "json_name": "Index",
+          "type_id": "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Node"
+        }
+      ],
+      "fingerprint": "b413e00b375a8f7c2616ac22c2ab0edb19807d555c77164ab9c97ce3d113d1f6",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Node",
+      "kind": "record",
+      "language_name": "differential.Node"
+    },
+    "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Node": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Node",
+      "fingerprint": "f4ccc12f08c032a810cb9763357558c488a0d5f4267c7334607e89e194b8eef3",
+      "id": "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Node",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,differential.Node\u003e"
+    }
+  }
+}

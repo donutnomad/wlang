@@ -16,7 +16,7 @@ import (
 // descriptor graph. Integer widths and named DTO identity remain intact.
 func (r *Registry) DecodeJSONValue(typeName string, raw json.RawMessage) (types.Value, error) {
 	if len(bytes.TrimSpace(raw)) == 0 {
-		return types.Value{}, codecError("/", "empty JSON payload for %s", typeName)
+		return types.Value{}, decodeError("/", "empty JSON payload for %s", typeName)
 	}
 	id, ok := r.resolveCodecType(typeName)
 	if !ok {
@@ -423,7 +423,7 @@ func (r *Registry) decodeJSONByID(id string, raw json.RawMessage, path string) (
 		}
 		var items []json.RawMessage
 		if err := json.Unmarshal(raw, &items); err != nil {
-			return types.Value{}, codecError(path, "decode %s: expected array: %v", descriptor.LanguageName, err)
+			return types.Value{}, decodeError(path, "decode %s: expected array: %v", descriptor.LanguageName, err)
 		}
 		values := make([]types.Value, len(items))
 		for i, item := range items {
@@ -435,16 +435,16 @@ func (r *Registry) decodeJSONByID(id string, raw json.RawMessage, path string) (
 		}
 		array, err := types.NewArray(r.languageNameForTypeID(descriptor.Elem), values)
 		if err != nil {
-			return types.Value{}, codecError(path, "decode %s: %v", descriptor.LanguageName, err)
+			return types.Value{}, decodeError(path, "decode %s: %v", descriptor.LanguageName, err)
 		}
 		return types.NewValue(descriptor.LanguageName, array.Go()), nil
 	case types.TypeKindArray:
 		var items []json.RawMessage
 		if err := json.Unmarshal(raw, &items); err != nil {
-			return types.Value{}, codecError(path, "decode %s: expected array: %v", descriptor.LanguageName, err)
+			return types.Value{}, decodeError(path, "decode %s: expected array: %v", descriptor.LanguageName, err)
 		}
 		if int64(len(items)) != descriptor.Length {
-			return types.Value{}, codecError(path, "decode %s: array length %d, want %d", descriptor.LanguageName, len(items), descriptor.Length)
+			return types.Value{}, decodeError(path, "decode %s: array length %d, want %d", descriptor.LanguageName, len(items), descriptor.Length)
 		}
 		out := make([]any, len(items))
 		for i, item := range items {
@@ -460,11 +460,11 @@ func (r *Registry) decodeJSONByID(id string, raw json.RawMessage, path string) (
 			return types.NewValue(descriptor.LanguageName, nil), nil
 		}
 		if !r.descriptorHasStringUnderlying(descriptor.Key, map[string]bool{}) {
-			return types.Value{}, codecError(path, "decode %s: JSON map key %q has non-string underlying type", descriptor.LanguageName, descriptor.Key)
+			return types.Value{}, decodeError(path, "decode %s: JSON map key %q has non-string underlying type", descriptor.LanguageName, descriptor.Key)
 		}
 		var entries map[string]json.RawMessage
 		if err := json.Unmarshal(raw, &entries); err != nil {
-			return types.Value{}, codecError(path, "decode %s: expected object: %v", descriptor.LanguageName, err)
+			return types.Value{}, decodeError(path, "decode %s: expected object: %v", descriptor.LanguageName, err)
 		}
 		values := make(map[string]types.Value, len(entries))
 		for key, item := range entries {
@@ -482,7 +482,7 @@ func (r *Registry) decodeJSONByID(id string, raw json.RawMessage, path string) (
 		}
 		var fields map[string]json.RawMessage
 		if err := json.Unmarshal(raw, &fields); err != nil {
-			return types.Value{}, codecError(path, "decode %s: expected object: %v", descriptor.LanguageName, err)
+			return types.Value{}, decodeError(path, "decode %s: expected object: %v", descriptor.LanguageName, err)
 		}
 		values := make(map[string]types.Value, len(descriptor.Fields))
 		aliases := make(map[string]string, len(descriptor.Fields))
@@ -530,7 +530,7 @@ func decodeJSONBuiltin(typeName string, raw json.RawMessage, path string) (types
 		decoder.UseNumber()
 		var value any
 		if err := decoder.Decode(&value); err != nil {
-			return types.Value{}, codecError(path, "decode any: %v", err)
+			return types.Value{}, decodeError(path, "decode any: %v", err)
 		}
 		value, err := normalizeJSONAny(value, path)
 		if err != nil {
@@ -540,7 +540,7 @@ func decodeJSONBuiltin(typeName string, raw json.RawMessage, path string) (types
 	}
 	if typeName == types.TNull {
 		if !isJSONNull(raw) {
-			return types.Value{}, codecError(path, "decode null: got %s", strings.TrimSpace(string(raw)))
+			return types.Value{}, decodeError(path, "decode null: got %s", strings.TrimSpace(string(raw)))
 		}
 		return types.NewValue(types.TNull, nil), nil
 	}
@@ -584,7 +584,7 @@ func decodeJSONBuiltin(typeName string, raw json.RawMessage, path string) (types
 		return types.Value{}, codecError(path, "type %q has no JSON decoder", typeName)
 	}
 	if err := json.Unmarshal(raw, target); err != nil {
-		return types.Value{}, codecError(path, "decode %s: %v", typeName, err)
+		return types.Value{}, decodeError(path, "decode %s: %v", typeName, err)
 	}
 	return types.NewValue(typeName, reflect.ValueOf(target).Elem().Interface()), nil
 }
@@ -596,7 +596,7 @@ func normalizeJSONAny(value any, path string) (any, error) {
 		if strings.ContainsAny(raw, ".eE") {
 			decoded, err := strconv.ParseFloat(raw, 64)
 			if err != nil {
-				return nil, codecError(path, "decode any number %q: %v", raw, err)
+				return nil, decodeError(path, "decode any number %q: %v", raw, err)
 			}
 			return decoded, nil
 		}
@@ -606,7 +606,7 @@ func normalizeJSONAny(value any, path string) (any, error) {
 		if decoded, err := strconv.ParseUint(raw, 10, 64); err == nil {
 			return decoded, nil
 		}
-		return nil, codecError(path, "decode any integer %q exceeds int64 and uint64", raw)
+		return nil, decodeError(path, "decode any integer %q exceeds int64 and uint64", raw)
 	case []any:
 		out := make([]any, len(current))
 		for i, item := range current {
@@ -944,4 +944,11 @@ func codecIndexPath(path string, index int) string {
 
 func codecError(path, format string, args ...any) error {
 	return werr.Newf(werr.CodeType, format, args...).WithPath(path)
+}
+
+// decodeError 是 JSON 载荷按声明类型解码失败：E_TYPE，Cause 为 errors.ErrPayloadDecode。
+func decodeError(path, format string, args ...any) error {
+	err := werr.Newf(werr.CodeType, format, args...).WithPath(path)
+	err.Cause = werr.ErrPayloadDecode
+	return err
 }

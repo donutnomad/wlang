@@ -1,0 +1,153 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "int64",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "cond": {
+          "\u003c": [
+            {
+              "var": "i"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "3"
+              }
+            }
+          ]
+        },
+        "do": [
+          {
+            "fori": {
+              "do": [
+                {
+                  "if": {
+                    "cond": {
+                      "==": [
+                        {
+                          "var": "i"
+                        },
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "1"
+                          }
+                        }
+                      ]
+                    },
+                    "then": [
+                      {
+                        "if": {
+                          "cond": {
+                            "==": [
+                              {
+                                "var": "i"
+                              },
+                              {
+                                "literal": {
+                                  "type": "int64",
+                                  "value": "1"
+                                }
+                              }
+                            ]
+                          },
+                          "then": [
+                            {
+                              "break": "__wlang_label_1"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "expr": {
+                          "arr.push": [
+                            {
+                              "var": "out"
+                            },
+                            {
+                              "literal": {
+                                "type": "int64",
+                                "value": "99"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "from": {
+                "literal": {
+                  "type": "int64",
+                  "value": "0"
+                }
+              },
+              "label": "__wlang_label_1",
+              "to": {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              },
+              "var": ""
+            }
+          },
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "out"
+                },
+                {
+                  "var": "i"
+                }
+              ]
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        },
+        "post": [
+          {
+            "set": {
+              "i": {
+                "+": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "var": "i"
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

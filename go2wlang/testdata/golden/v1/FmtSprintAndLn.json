@@ -1,0 +1,118 @@
+{
+  "imports": [
+    "fmt"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "return": {
+        "array": {
+          "elem": "string",
+          "items": [
+            {
+              "Sprint": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "2"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "b"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "boolean",
+                    "value": "true"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "3.5"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprint": [
+                {
+                  "pkg": "fmt"
+                }
+              ]
+            },
+            {
+              "Sprint": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintln": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "boolean",
+                    "value": "true"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintln": [
+                {
+                  "pkg": "fmt"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,325 @@
+{
+  "imports": [
+    "strconv"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "return": {
+        "array": {
+          "elem": "string",
+          "items": [
+            {
+              "Itoa": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "Itoa": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "-42"
+                  }
+                }
+              ]
+            },
+            {
+              "Itoa": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "9223372036854775807"
+                  }
+                }
+              ]
+            },
+            {
+              "FormatInt": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "-255"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "16"
+                  }
+                }
+              ]
+            },
+            {
+              "FormatInt": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "-9223372036854775808"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "10"
+                  }
+                }
+              ]
+            },
+            {
+              "FormatInt": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "35"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "36"
+                  }
+                }
+              ]
+            },
+            {
+              "FormatBool": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "boolean",
+                    "value": "true"
+                  }
+                }
+              ]
+            },
+            {
+              "FormatBool": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "boolean",
+                    "value": "false"
+                  }
+                }
+              ]
+            },
+            {
+              "FormatFloat": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "3.14159"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "uint8",
+                    "value": "102"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "2"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "64"
+                  }
+                }
+              ]
+            },
+            {
+              "FormatFloat": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "1e+21"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "uint8",
+                    "value": "103"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "-1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "64"
+                  }
+                }
+              ]
+            },
+            {
+              "FormatFloat": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "0.1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "uint8",
+                    "value": "101"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "-1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "64"
+                  }
+                }
+              ]
+            },
+            {
+              "FormatFloat": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "-0.5"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "uint8",
+                    "value": "102"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "64"
+                  }
+                }
+              ]
+            },
+            {
+              "FormatFloat": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "2.5"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "uint8",
+                    "value": "102"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "64"
+                  }
+                }
+              ]
+            },
+            {
+              "FormatFloat": [
+                {
+                  "pkg": "strconv"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "0.3333333333333333"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "uint8",
+                    "value": "103"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "5"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "32"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

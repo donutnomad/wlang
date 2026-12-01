@@ -1,0 +1,101 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "a": {
+          "struct": [
+            "differential.Point",
+            {
+              "X": {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              },
+              "Y": {
+                "literal": {
+                  "type": "int64",
+                  "value": "2"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "mutate": {
+          "fn": {
+            "do": [
+              {
+                "set": {
+                  "p.X": {
+                    "literal": {
+                      "type": "int64",
+                      "value": "99"
+                    }
+                  }
+                }
+              },
+              {
+                "return": {
+                  "var": "p"
+                }
+              }
+            ],
+            "params": [
+              [
+                "p",
+                "differential.Point"
+              ]
+            ],
+            "returns": [
+              "differential.Point"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "call": {
+          "args": [
+            {
+              "var": "a"
+            }
+          ],
+          "fn": {
+            "var": "mutate"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "a"
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point": {
+      "fields": [
+        {
+          "go_name": "X",
+          "json_name": "X",
+          "type_id": "int64"
+        },
+        {
+          "go_name": "Y",
+          "json_name": "Y",
+          "type_id": "int64"
+        }
+      ],
+      "fingerprint": "ef1e1b3a9e9469286d83b0b400911e0bc92895b740c8fa5c7a4cc71f54763c53",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "kind": "record",
+      "language_name": "differential.Point"
+    }
+  }
+}

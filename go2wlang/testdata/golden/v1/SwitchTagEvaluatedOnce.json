@@ -1,0 +1,179 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "calls": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "next": {
+          "fn": {
+            "do": [
+              {
+                "set": {
+                  "calls": {
+                    "+": [
+                      {
+                        "var": "calls"
+                      },
+                      {
+                        "literal": {
+                          "type": "int64",
+                          "value": "1"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "return": {
+                  "var": "calls"
+                }
+              }
+            ],
+            "params": [],
+            "returns": [
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "result": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_tmp_1": {
+          "call": {
+            "args": [],
+            "fn": {
+              "var": "next"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "==": [
+            {
+              "var": "__wlang_tmp_1"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "5"
+              }
+            }
+          ]
+        },
+        "else": [
+          {
+            "if": {
+              "cond": {
+                "==": [
+                  {
+                    "var": "__wlang_tmp_1"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "6"
+                    }
+                  }
+                ]
+              },
+              "else": [
+                {
+                  "if": {
+                    "cond": {
+                      "==": [
+                        {
+                          "var": "__wlang_tmp_1"
+                        },
+                        {
+                          "literal": {
+                            "type": "int64",
+                            "value": "1"
+                          }
+                        }
+                      ]
+                    },
+                    "then": [
+                      {
+                        "set": {
+                          "result": {
+                            "literal": {
+                              "type": "int64",
+                              "value": "1"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "then": [
+                {
+                  "set": {
+                    "result": {
+                      "literal": {
+                        "type": "int64",
+                        "value": "6"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "then": [
+          {
+            "set": {
+              "result": {
+                "literal": {
+                  "type": "int64",
+                  "value": "5"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int64",
+          "items": [
+            {
+              "var": "result"
+            },
+            {
+              "var": "calls"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

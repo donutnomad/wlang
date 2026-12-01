@@ -1,0 +1,66 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "total": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "v",
+        "do": [
+          {
+            "set": {
+              "total": {
+                "+": [
+                  {
+                    "var": "total"
+                  },
+                  {
+                    "var": "v"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "target": {
+          "array": {
+            "elem": "int64",
+            "items": [
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "2"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "3"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "total"
+      }
+    }
+  ]
+}

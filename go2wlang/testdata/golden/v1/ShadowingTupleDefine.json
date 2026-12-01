@@ -1,0 +1,88 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "pair": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "tuple": [
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "7"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "8"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [],
+            "returns": [
+              "int64",
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "a": {
+          "literal": {
+            "type": "int64",
+            "value": "1"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "literal": {
+            "type": "boolean",
+            "value": "true"
+          }
+        },
+        "then": [
+          {
+            "let": [
+              [
+                "a",
+                "b"
+              ],
+              {
+                "call": {
+                  "args": [],
+                  "fn": {
+                    "var": "pair"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int64",
+          "items": [
+            {
+              "var": "a"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

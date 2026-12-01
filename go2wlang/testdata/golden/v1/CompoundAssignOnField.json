@@ -1,0 +1,81 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "struct": [
+            "differential.Point",
+            {
+              "X": {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "set": {
+        "p.X": {
+          "+": [
+            {
+              "var": "p.X"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "4"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "set": {
+        "p.Y": {
+          "-": [
+            {
+              "var": "p.Y"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "2"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "p"
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point": {
+      "fields": [
+        {
+          "go_name": "X",
+          "json_name": "X",
+          "type_id": "int64"
+        },
+        {
+          "go_name": "Y",
+          "json_name": "Y",
+          "type_id": "int64"
+        }
+      ],
+      "fingerprint": "ef1e1b3a9e9469286d83b0b400911e0bc92895b740c8fa5c7a4cc71f54763c53",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Point",
+      "kind": "record",
+      "language_name": "differential.Point"
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_deferredLabel": {
+          "fn": {
+            "do": [
+              {
+                "let": {
+                  "out": {
+                    "literal": {
+                      "type": "string",
+                      "value": ""
+                    }
+                  }
+                }
+              },
+              {
+                "defer": {
+                  "call": {
+                    "args": [],
+                    "fn": {
+                      "fn": {
+                        "do": [
+                          {
+                            "set": {
+                              "out": {
+                                "+": [
+                                  {
+                                    "var": "out"
+                                  },
+                                  {
+                                    "literal": {
+                                      "type": "string",
+                                      "value": "!"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        "params": [],
+                        "returns": []
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "set": {
+                  "out": {
+                    "literal": {
+                      "type": "string",
+                      "value": "done"
+                    }
+                  }
+                }
+              },
+              {
+                "return": {
+                  "expr": {
+                    "var": "out"
+                  },
+                  "named": [
+                    "out"
+                  ]
+                }
+              }
+            ],
+            "params": [],
+            "returns": [
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "call": {
+          "args": [],
+          "fn": {
+            "var": "__wlang_func_deferredLabel"
+          }
+        }
+      }
+    }
+  ]
+}

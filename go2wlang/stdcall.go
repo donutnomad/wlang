@@ -34,7 +34,7 @@ func (t *translator) packageCallName(call *ast.CallExpr, sel *ast.SelectorExpr, 
 	path, name := fn.Pkg().Path(), fn.Name()
 	if isStdlibPath(path) {
 		if !stdlib.GoFunction(path, name) {
-			return "", t.unsupported(call, path+"."+name+" is not supported: WLang binds no such standard-library function", boundStdlibHint(path))
+			return "", t.unsupported("syntax.stdlib.unbound", call, path+"."+name+" is not supported: WLang binds no such standard-library function", boundStdlibHint(path))
 		}
 		if path == "fmt" {
 			if err := t.checkFmtCall(call, name); err != nil {
@@ -48,7 +48,7 @@ func (t *translator) packageCallName(call *ast.CallExpr, sel *ast.SelectorExpr, 
 		return path, nil
 	}
 	if !t.hostPackage(path) {
-		return "", t.unsupported(call, "call of "+path+"."+name+" is not supported: the package is not bound by the host", t.hostPackagesHint())
+		return "", t.unsupported("syntax.host-package", call, "call of "+path+"."+name+" is not supported: the package is not bound by the host", t.hostPackagesHint())
 	}
 	t.markImport(alias)
 	return alias, nil
@@ -65,9 +65,9 @@ func (t *translator) packageValue(sel *ast.SelectorExpr) error {
 	name := obj.Pkg().Path() + "." + obj.Name()
 	switch obj.(type) {
 	case *gotypes.Func:
-		return t.unsupported(sel, "function value "+name+" is not supported", "call it directly")
+		return t.unsupported("syntax.stdlib.func-value", sel, "function value "+name+" is not supported", "call it directly")
 	case *gotypes.Var:
-		return t.unsupported(sel, "package variable "+name+" is not supported", "")
+		return t.unsupported("syntax.package-var", sel, "package variable "+name+" is not supported", "")
 	}
 	return nil
 }
@@ -93,7 +93,7 @@ func (t *translator) checkMethodCall(call *ast.CallExpr, sel *ast.SelectorExpr) 
 	if pkg == nil || pkg.Path() == t.packagePath || t.hostPackages[pkg.Path()] {
 		return nil
 	}
-	return t.unsupported(call, "method call "+gotypes.TypeString(selection.Recv(), nil)+"."+sel.Sel.Name+" is not supported: the package "+pkg.Path()+" is not bound by the host", t.hostPackagesHint())
+	return t.unsupported("syntax.host-package", call, "method call "+gotypes.TypeString(selection.Recv(), nil)+"."+sel.Sel.Name+" is not supported: the package "+pkg.Path()+" is not bound by the host", t.hostPackagesHint())
 }
 
 // checkForeignType rejects a local variable of a named type from a standard
@@ -111,7 +111,7 @@ func (t *translator) checkForeignType(typ gotypes.Type, at ast.Node) error {
 	if path == t.packagePath || t.hostPackages[path] || !isStdlibPath(path) {
 		return nil
 	}
-	return t.unsupported(at, "type "+path+"."+named.Obj().Name()+" is not supported: the package "+path+" is not bound by the host", t.hostPackagesHint())
+	return t.unsupported("syntax.host-package", at, "type "+path+"."+named.Obj().Name()+" is not supported: the package "+path+" is not bound by the host", t.hostPackagesHint())
 }
 
 func (t *translator) hostPackage(path string) bool {
@@ -164,7 +164,7 @@ var fmtVerbClasses = map[byte][]string{
 
 func (t *translator) checkFmtCall(call *ast.CallExpr, name string) error {
 	if t.info == nil {
-		return t.unsupported(call, "fmt."+name+" needs type information", "")
+		return t.unsupported("syntax.shape", call, "fmt."+name+" needs type information", "")
 	}
 	switch name {
 	case "Sprint", "Sprintln":
@@ -177,15 +177,15 @@ func (t *translator) checkFmtCall(call *ast.CallExpr, name string) error {
 	}
 	tv := t.info.Types[call.Args[0]]
 	if tv.Value == nil || tv.Value.Kind() != constant.String {
-		return t.unsupported(call.Args[0], "fmt."+name+" format must be a constant string", "write the format as a string literal or constant")
+		return t.unsupported("syntax.fmt.format", call.Args[0], "fmt."+name+" format must be a constant string", "write the format as a string literal or constant")
 	}
 	verbs, err := parseFmtVerbs(constant.StringVal(tv.Value))
 	if err != nil {
-		return t.unsupported(call.Args[0], "fmt."+name+" format "+strconv.Quote(constant.StringVal(tv.Value))+": "+err.Error(), "supported verbs: %v %d %b %o %x %X %s %t %e %E %f %F %g %G, %w in fmt.Errorf; flags + - space 0, # with %x %X %o %b; width and precision as digits")
+		return t.unsupported("syntax.fmt.format", call.Args[0], "fmt."+name+" format "+strconv.Quote(constant.StringVal(tv.Value))+": "+err.Error(), "supported verbs: %v %d %b %o %x %X %s %t %e %E %f %F %g %G, %w in fmt.Errorf; flags + - space 0, # with %x %X %o %b; width and precision as digits")
 	}
 	operands := call.Args[1:]
 	if len(verbs) != len(operands) {
-		return t.unsupported(call, "fmt."+name+" format has "+strconv.Itoa(len(verbs))+" verbs for "+strconv.Itoa(len(operands))+" operands", "use one operand per verb")
+		return t.unsupported("syntax.fmt.format", call, "fmt."+name+" format has "+strconv.Itoa(len(verbs))+" verbs for "+strconv.Itoa(len(operands))+" operands", "use one operand per verb")
 	}
 	for i, verb := range verbs {
 		class, err := t.fmtOperand(operands[i])
@@ -195,12 +195,12 @@ func (t *translator) checkFmtCall(call *ast.CallExpr, name string) error {
 		accepted := fmtVerbClasses[verb]
 		if verb == 'w' {
 			if name != "Errorf" {
-				return t.unsupported(call.Args[0], "fmt."+name+" does not take %w", "use %v, or fmt.Errorf to wrap an error")
+				return t.unsupported("syntax.fmt.format", call.Args[0], "fmt."+name+" does not take %w", "use %v, or fmt.Errorf to wrap an error")
 			}
 			accepted = []string{fmtError}
 		}
 		if !containsString(accepted, class) {
-			return t.unsupported(operands[i], "fmt."+name+" verb %"+string(verb)+" does not accept "+class+" operand of type "+t.info.TypeOf(operands[i]).String(), "")
+			return t.unsupported("syntax.fmt.operand", operands[i], "fmt."+name+" verb %"+string(verb)+" does not accept "+class+" operand of type "+t.info.TypeOf(operands[i]).String(), "")
 		}
 	}
 	return nil
@@ -210,13 +210,13 @@ func (t *translator) checkFmtCall(call *ast.CallExpr, name string) error {
 func (t *translator) fmtOperand(arg ast.Expr) (string, error) {
 	typ := t.info.TypeOf(arg)
 	if typ == nil {
-		return "", t.unsupported(arg, "fmt operand has no type information", "")
+		return "", t.unsupported("syntax.shape", arg, "fmt operand has no type information", "")
 	}
 	if gotypes.Identical(typ, gotypes.Universe.Lookup("error").Type()) {
 		return fmtError, nil
 	}
 	reject := func(reason string) (string, error) {
-		return "", t.unsupported(arg, "fmt operand of type "+typ.String()+" is not supported: "+reason, "format booleans, numbers, strings and errors; format struct fields one by one")
+		return "", t.unsupported("syntax.fmt.operand", arg, "fmt operand of type "+typ.String()+" is not supported: "+reason, "format booleans, numbers, strings and errors; format struct fields one by one")
 	}
 	if named, ok := gotypes.Unalias(typ).(*gotypes.Named); ok {
 		if gotypes.NewMethodSet(named).Len() > 0 || gotypes.NewMethodSet(gotypes.NewPointer(named)).Len() > 0 {

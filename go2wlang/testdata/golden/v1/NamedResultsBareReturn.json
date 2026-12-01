@@ -1,0 +1,53 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "a": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "literal": {
+            "type": "string",
+            "value": ""
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "a": {
+          "literal": {
+            "type": "int64",
+            "value": "4"
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "b": {
+          "literal": {
+            "type": "string",
+            "value": "x"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "named": [
+          "a",
+          "b"
+        ]
+      }
+    }
+  ]
+}

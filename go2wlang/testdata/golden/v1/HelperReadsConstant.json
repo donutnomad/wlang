@@ -1,0 +1,56 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_greet": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "+": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "hello, "
+                      }
+                    },
+                    {
+                      "var": "name"
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "name",
+                "string"
+              ]
+            ],
+            "returns": [
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "call": {
+          "args": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "go"
+              }
+            }
+          ],
+          "fn": {
+            "var": "__wlang_func_greet"
+          }
+        }
+      }
+    }
+  ]
+}

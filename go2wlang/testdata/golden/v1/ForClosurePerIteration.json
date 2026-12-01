@@ -1,0 +1,126 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "fns": {
+          "array": {
+            "elem": "func\u003c()-\u003eint64\u003e",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "cond": {
+          "\u003c": [
+            {
+              "var": "i"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "3"
+              }
+            }
+          ]
+        },
+        "do": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "fns"
+                },
+                {
+                  "fn": {
+                    "do": [
+                      {
+                        "return": {
+                          "var": "i"
+                        }
+                      }
+                    ],
+                    "params": [],
+                    "returns": [
+                      "int64"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        },
+        "post": [
+          {
+            "set": {
+              "i": {
+                "+": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "var": "i"
+      }
+    },
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "int64",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "f",
+        "do": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "out"
+                },
+                {
+                  "call": {
+                    "args": [],
+                    "fn": {
+                      "var": "f"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "target": {
+          "var": "fns"
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

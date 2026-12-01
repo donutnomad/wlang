@@ -1,0 +1,373 @@
+package go2wlang_test
+
+import (
+	"bytes"
+	"errors"
+	"flag"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"go/types"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/donutnomad/wlang/capability"
+	"github.com/donutnomad/wlang/go2wlang"
+	"github.com/donutnomad/wlang/go2wlang/testdata/differential"
+)
+
+// 本文件按语义级别分组：v1 冻结的已知差异、翻译输出 golden、能力表与翻译器拒绝点及
+// SUPPORT.md 的一致性。
+
+var update = flag.Bool("update", false, "rewrite the v1 translation goldens and the SUPPORT.md capability table")
+
+// v1KnownCase 是一个值语义敏感的用例。feature 是能力表里的特性 ID：该特性在某级别的实际
+// 状态（capability.Effective）是 Supported 时，解释器结果必须等于原生 Go；否则必须等于 v1。
+// v1 与 Go 不同的用例（特性 v1 状态为 Differs）同时断言 v1 ≠ Go，保证台账不会悄悄失效。
+type v1KnownCase struct {
+	fn      any
+	feature string
+	// v1 是 wflang/v1 的冻结结果（outcome.String()）。
+	v1 string
+	// reject 非空时，v1 在翻译期拒绝，诊断含这段文字。
+	reject string
+	// row 是 Tenuto docs/develop/go-subset.md 差异表或 TODO.md 的对应项，便于对账。
+	row string
+}
+
+var v1KnownCases = []v1KnownCase{
+	{fn: differential.KnownAnyInt64EqualsInt, feature: "semantics.int-type", v1: "true", row: "GD-1"},
+	{fn: differential.KnownAnyInt64EqualsAnyInt, feature: "semantics.int-type", v1: "true", row: "GD-1"},
+	{fn: differential.KnownAnyInt64AssertInt, feature: "semantics.int-type", v1: "true", row: "GD-1"},
+	{fn: differential.KnownTypeSwitchInt64HitsInt, feature: "semantics.int-type", v1: `"int"`, row: "GD-1"},
+	{fn: differential.KnownAnyNamedStringEqualsString, feature: "semantics.named-type-identity", v1: "true", row: "GD-2"},
+	{fn: differential.KnownAnyNamedStringAssertString, feature: "semantics.named-type-identity", v1: "true", row: "GD-2"},
+	{fn: differential.KnownAnyStringAssertNamed, feature: "semantics.named-type-identity", v1: "false", row: "GD-2（Go 一致；Tenuto 擦除具名类型后才不同）"},
+	{fn: differential.KnownAnyNamedIntEqualsInt, feature: "semantics.named-type-identity", v1: "true", row: "GD-2"},
+	{fn: differential.KnownTypeSwitchNamedHitsString, feature: "semantics.named-type-identity", v1: `"string"`, row: "GD-2"},
+	{fn: differential.KnownAnyNamedSliceAssertUnderlying, feature: "semantics.named-type-identity", v1: "true", row: "GD-3"},
+	{fn: differential.KnownAnyUnnamedSliceAssertNamed, feature: "semantics.named-type-identity", v1: "false", row: "GD-3（Go 一致；Tenuto 擦除具名类型后才不同）"},
+	{fn: differential.KnownMapAnyTypedSliceAssertBack, feature: "semantics.interface-boxing", v1: "false", row: "GD-4"},
+	{fn: differential.KnownMapAnyTypedSliceAssertAnySlice, feature: "semantics.interface-boxing", v1: "false", row: "GD-4（Go 一致）"},
+	{fn: differential.KnownSliceAnyStringSliceAssertBack, feature: "semantics.interface-boxing", v1: "false", row: "GD-4"},
+	{fn: differential.KnownMapAnyNamedStringAssertBack, feature: "semantics.interface-boxing", v1: "false", row: "GD-4"},
+	{fn: differential.KnownScalarPointersCompareByContent, feature: "semantics.pointer-cell", v1: "true", row: "GD-5"},
+	{fn: differential.KnownAnyScalarPointersCompareByContent, feature: "semantics.pointer-cell", v1: "true", row: "GD-6"},
+	{fn: differential.KnownScalarPointerDeref, feature: "semantics.pointer-cell", v1: "0", row: "GD-7（ptr.new 的指针 Go 一致；载荷里的指针见 Tenuto 台账）"},
+	{fn: differential.KnownAnyScalarPointerAssertPointer, feature: "semantics.pointer-cell", v1: "true", row: "GD-8（Go 一致；容器与载荷路径见 Tenuto 台账）"},
+	{fn: differential.KnownAnyScalarPointerEqualsZero, feature: "semantics.pointer-cell", v1: "false", row: "GD-8（Go 一致）"},
+	{fn: differential.KnownAnyScalarPointerAssertInt, feature: "semantics.pointer-cell", v1: "false", row: "GD-8（Go 一致）"},
+	{fn: differential.KnownBareBlockShadow, feature: "semantics.block-scope", v1: "2", row: "lower_typed.go 裸块 if true 包裹"},
+	{fn: differential.KnownBareBlockClosureCapture, feature: "semantics.block-scope", v1: "10", row: "裸块（Go 一致）"},
+	{fn: differential.KnownArrayAssignShares, feature: "semantics.array-copy", v1: "9", row: "go-subset 定长数组生成期拒绝"},
+	{fn: differential.KnownConvertInt64ToInt32, feature: "syntax.conversion.repr-change", reject: "conversion from int64 to int32 is not supported", row: "go-subset 生成期拒绝：改变数值表示的转换"},
+	{fn: differential.KnownConvertNamedIntToFloat, feature: "syntax.conversion.repr-change", reject: "to float64 is not supported", row: "同上"},
+	{fn: differential.KnownConvertIntToString, feature: "syntax.conversion.repr-change", reject: "conversion from rune to string is not supported", row: "同上"},
+	// differential 里已有的表示改变的转换拒绝用例，按级别再核对一次特性 ID。
+	{fn: differential.IntToFloat, feature: "syntax.conversion.repr-change", reject: "conversion from int to float64 is not supported", row: "同上"},
+	{fn: differential.FloatToIntTruncates, feature: "syntax.conversion.repr-change", reject: "conversion from float64 to int is not supported", row: "同上"},
+	{fn: differential.StringBytes, feature: "syntax.conversion.repr-change", reject: "conversion from string to []byte is not supported", row: "同上"},
+	{fn: differential.DurationConversionFromFloat, feature: "syntax.conversion.repr-change", reject: "conversion from float64 to time.Duration is not supported", row: "同上"},
+}
+
+func TestV1FrozenKnownDifferences(t *testing.T) {
+	for _, level := range capability.Levels() {
+		t.Run(string(level), func(t *testing.T) {
+			for _, tc := range v1KnownCases {
+				name := funcName(tc.fn)
+				t.Run(name, func(t *testing.T) {
+					feature, ok := capability.Lookup(tc.feature)
+					if !ok {
+						t.Fatalf("feature %s is not in the capability table", tc.feature)
+					}
+					filename := funcFile(tc.fn)
+					src, err := os.ReadFile(filename)
+					if err != nil {
+						t.Fatal(err)
+					}
+					native := runNative(tc.fn)
+					opts := differentialOptions(name, filename)
+					opts.Lang = string(level)
+					result, err := go2wlang.TranslateFileDetailed(src, opts)
+					status := feature.Effective(level)
+					if tc.reject != "" && status == capability.Rejected {
+						if err == nil || !strings.Contains(err.Error(), tc.reject) {
+							t.Fatalf("want rejection %q, got %v", tc.reject, err)
+						}
+						var diag *go2wlang.DiagnosticError
+						if !errors.As(err, &diag) || diag.Feature != tc.feature {
+							t.Fatalf("diagnostic feature = %q, want %s", diagFeature(err), tc.feature)
+						}
+						return
+					}
+					if err != nil {
+						t.Fatalf("translation rejected: %v", err)
+					}
+					got := runTranslated(result.JSON)
+					want := tc.v1
+					if status == capability.Supported {
+						want = native.String()
+					}
+					if got.String() != want {
+						t.Fatalf("%s at %s: got %s %s, want %s (native %s)\n%s", tc.row, level, got, got.detail, want, native, result.JSON)
+					}
+					// 行说明里写「Go 一致」的用例 v1 与 Go 相同，其余用例 v1 与 Go 不同。
+					if level == capability.V1 && (tc.v1 == native.String()) != strings.Contains(tc.row, "Go 一致") {
+						t.Fatalf("%s: v1 %s vs native %s disagrees with the row note", tc.row, tc.v1, native)
+					}
+				})
+			}
+		})
+	}
+}
+
+func diagFeature(err error) string {
+	var diag *go2wlang.DiagnosticError
+	if errors.As(err, &diag) {
+		return diag.Feature
+	}
+	return ""
+}
+
+// assertRegisteredFeature requires a translation rejection to carry a feature
+// ID registered in the capability table as rejected at v1.
+func assertRegisteredFeature(t *testing.T, err error) {
+	t.Helper()
+	var diag *go2wlang.DiagnosticError
+	if !errors.As(err, &diag) {
+		t.Fatalf("rejection %v is not a DiagnosticError", err)
+	}
+	f, ok := capability.Lookup(diag.Feature)
+	if !ok || f.V1 != capability.Rejected {
+		t.Fatalf("rejection %v carries feature %q, not a v1-rejected capability", err, diag.Feature)
+	}
+}
+
+func TestUnknownLevelIsRejected(t *testing.T) {
+	_, err := go2wlang.TranslateFileDetailed([]byte("package p\nfunc F() int { return 1 }\n"), go2wlang.Options{FuncName: "F", Lang: "wflang/v3"})
+	if err == nil || !strings.Contains(err.Error(), "unknown semantic level") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+// goldenCases are the translated functions whose v1 output is frozen byte for
+// byte: every accepted differential case and every accepted v1 known case.
+func goldenCases() []any {
+	var fns []any
+	seen := map[string]bool{}
+	add := func(fn any) {
+		if name := funcName(fn); !seen[name] {
+			seen[name] = true
+			fns = append(fns, fn)
+		}
+	}
+	for _, tc := range differentialCases {
+		if tc.reject == "" {
+			add(tc.fn)
+		}
+	}
+	for _, tc := range v1KnownCases {
+		if tc.reject == "" {
+			add(tc.fn)
+		}
+	}
+	return fns
+}
+
+const goldenDir = "testdata/golden/v1"
+
+// TestV1TranslationGolden 冻结 v1 的翻译输出：任何字节变化都会让已部署程序的内容版本变化，
+// 必须显式 -update 并在提交说明里写原因。v2 在 P1 与 v1 只差封套的 lang。
+func TestV1TranslationGolden(t *testing.T) {
+	if *update {
+		if err := os.RemoveAll(goldenDir); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(goldenDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, fn := range goldenCases() {
+		name := funcName(fn)
+		t.Run(name, func(t *testing.T) {
+			filename := funcFile(fn)
+			src, err := os.ReadFile(filename)
+			if err != nil {
+				t.Fatal(err)
+			}
+			opts := differentialOptions(name, filename)
+			v1, err := go2wlang.TranslateFileDetailed(src, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := append(bytes.TrimRight(v1.JSON, "\n"), '\n')
+			path := filepath.Join(goldenDir, name+".json")
+			if *update {
+				if err := os.WriteFile(path, got, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				want, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatalf("%v (run go test ./go2wlang -run TestV1TranslationGolden -update)", err)
+				}
+				if !bytes.Equal(got, want) {
+					t.Fatalf("v1 translation of %s changed\n got: %s\nwant: %s", name, got, want)
+				}
+			}
+			opts.Lang = string(capability.V2)
+			v2, err := go2wlang.TranslateFileDetailed(src, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := bytes.Replace(v1.JSON, []byte(`"wflang/v1"`), []byte(`"wflang/v2"`), 1); !bytes.Equal(v2.JSON, want) {
+				t.Fatalf("v2 translation differs from v1 beyond lang\n v1: %s\n v2: %s", v1.JSON, v2.JSON)
+			}
+		})
+	}
+}
+
+// featureLiterals 收集 go2wlang 源码里传给 unsupported / unsupportedAt 的特性 ID 字面量。
+func featureLiterals(t *testing.T) map[string]bool {
+	t.Helper()
+	fset := token.NewFileSet()
+	pkgs, err := parser.ParseDir(fset, ".", func(fi os.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]bool{}
+	for _, pkg := range pkgs {
+		for _, file := range pkg.Files {
+			ast.Inspect(file, func(n ast.Node) bool {
+				call, ok := n.(*ast.CallExpr)
+				if !ok {
+					return true
+				}
+				sel, ok := call.Fun.(*ast.SelectorExpr)
+				if !ok || (sel.Sel.Name != "unsupported" && sel.Sel.Name != "unsupportedAt") || len(call.Args) == 0 {
+					return true
+				}
+				switch arg := call.Args[0].(type) {
+				case *ast.BasicLit:
+					id, _ := strconv.Unquote(arg.Value)
+					out[id] = true
+				case *ast.BinaryExpr:
+					// "syntax.builtin."+builtin.Name()
+					lit, _ := arg.X.(*ast.BasicLit)
+					if lit == nil {
+						t.Errorf("%s: feature argument is not a literal", fset.Position(arg.Pos()))
+						return true
+					}
+					prefix, _ := strconv.Unquote(lit.Value)
+					out[prefix+"*"] = true
+				default:
+					t.Errorf("%s: feature argument is not a literal", fset.Position(arg.Pos()))
+				}
+				return true
+			})
+		}
+	}
+	return out
+}
+
+// 翻译器的每个拒绝点都带能力表里登记为 v1 拒绝的特性 ID；能力表里每个 v1 拒绝的
+// syntax / type.boundary 特性都有对应的拒绝点。
+func TestRejectionPointsMatchCapabilityTable(t *testing.T) {
+	used := featureLiterals(t)
+	for id := range used {
+		if strings.HasSuffix(id, "*") {
+			continue
+		}
+		if f, ok := capability.Lookup(id); !ok || f.V1 != capability.Rejected {
+			t.Errorf("rejection point uses %q, which is not a v1-rejected capability", id)
+		}
+	}
+	if !used["syntax.builtin.*"] {
+		t.Fatal("builtin rejection point not found")
+	}
+	// 翻译器不支持的 Go 内建函数各有一行 syntax.builtin.<名字>。
+	handled := map[string]bool{"append": true, "cap": true, "close": true, "complex": true, "copy": true,
+		"delete": true, "imag": true, "len": true, "make": true, "new": true, "panic": true, "real": true}
+	for _, name := range types.Universe.Names() {
+		if _, ok := types.Universe.Lookup(name).(*types.Builtin); !ok || handled[name] {
+			continue
+		}
+		if _, ok := capability.Lookup("syntax.builtin." + name); !ok {
+			t.Errorf("Go builtin %s has no syntax.builtin.%s capability", name, name)
+		}
+	}
+	for _, f := range capability.Features() {
+		if f.V1 != capability.Rejected || used[f.ID] {
+			continue
+		}
+		if strings.HasPrefix(f.ID, "syntax.builtin.") {
+			continue
+		}
+		t.Errorf("capability %s is v1-rejected but no rejection point uses it", f.ID)
+	}
+}
+
+const (
+	supportFile  = "SUPPORT.md"
+	tableBegin   = "<!-- capability-table:begin（由 go test ./go2wlang -run TestSupportCapabilityTable -update 生成） -->"
+	tableEnd     = "<!-- capability-table:end -->"
+	layerHeading = "### "
+)
+
+// capabilityTableMarkdown 由能力表生成 SUPPORT.md 的「能力表」一节。
+func capabilityTableMarkdown() string {
+	var b strings.Builder
+	layers := []struct {
+		layer capability.Layer
+		title string
+	}{
+		{capability.LayerSyntax, "语法形态（go2wlang；未列出的已支持形态见上文各节）"},
+		{capability.LayerType, "类型形态（runtime 能执行的类型；go2wlang 类型表拒绝的跨边界类型）"},
+		{capability.LayerBuiltin, "内建运算与函数（runtime）"},
+		{capability.LayerSemantics, "值语义"},
+	}
+	for _, l := range layers {
+		fmt.Fprintf(&b, "\n%s%s\n\n| ID | v1 | v2 | 说明 |\n| --- | --- | --- | --- |\n", layerHeading, l.title)
+		var rows []capability.Feature
+		for _, f := range capability.Features() {
+			if f.Layer == l.layer {
+				rows = append(rows, f)
+			}
+		}
+		sort.Slice(rows, func(i, j int) bool { return rows[i].ID < rows[j].ID })
+		for _, f := range rows {
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", f.ID, f.V1, f.V2, strings.ReplaceAll(f.Summary, "|", "\\|"))
+		}
+	}
+	return b.String()
+}
+
+func TestSupportCapabilityTable(t *testing.T) {
+	raw, err := os.ReadFile(supportFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := string(raw)
+	begin := strings.Index(doc, tableBegin)
+	end := strings.Index(doc, tableEnd)
+	if begin < 0 || end < begin {
+		t.Fatalf("%s lacks the capability table markers", supportFile)
+	}
+	want := capabilityTableMarkdown()
+	got := doc[begin+len(tableBegin) : end]
+	if got == want {
+		return
+	}
+	if !*update {
+		t.Fatalf("%s capability table is stale; run go test ./go2wlang -run TestSupportCapabilityTable -update", supportFile)
+	}
+	doc = doc[:begin+len(tableBegin)] + want + doc[end:]
+	if err := os.WriteFile(supportFile, []byte(doc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
