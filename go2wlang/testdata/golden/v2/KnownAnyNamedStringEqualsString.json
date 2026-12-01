@@ -1,0 +1,39 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "x": {
+          "literal": {
+            "type": "string",
+            "value": "a"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "iface.eq": [
+          {
+            "var": "x"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "a"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    }
+  }
+}

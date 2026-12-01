@@ -502,6 +502,7 @@ func init() {
 		"bit.not":        bitNot,
 		"num.convert":    numConvert,
 		"iface.nil":      ifaceNil,
+		"iface.eq":       ifaceEq,
 		"copy":           copyBuiltin,
 		"complex":        complexBuiltin,
 		"real":           realBuiltin,

@@ -512,6 +512,7 @@ type Result struct {
 | `builtin.contains` | supported | supported | 内建 contains |
 | `builtin.copy` | supported | supported | 内建 copy |
 | `builtin.endsWith` | supported | supported | 内建 endsWith |
+| `builtin.iface.eq` | supported | supported | 内建 iface.eq：至少一侧静态类型为接口的比较，带类型的 nil 与无类型的 nil 不等（v2 翻译产生） |
 | `builtin.iface.nil` | supported | supported | 内建 iface.nil：静态类型为接口的值与 nil 比较，只有没有动态类型的 nil 为 true（v2 翻译产生） |
 | `builtin.imag` | supported | supported | 内建 imag |
 | `builtin.m.del` | supported | supported | 内建 m.del |

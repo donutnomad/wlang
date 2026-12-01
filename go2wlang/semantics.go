@@ -415,6 +415,7 @@ func goScalarName(scalar string) string {
 // "==" 翻译（v1 总是如此）：
 //   - 一侧是 nil、另一侧的静态类型是接口：生成 iface.nil，只有没有动态类型的 nil 接口才等于
 //     nil；装着带类型的 nil（var p *int; any(p)）的接口不等于 nil，与 Go 相同。
+//   - 两侧都不是 nil、且一侧的静态类型是接口：生成 iface.eq（无类型 nil 只等于无类型 nil）。
 //   - 两侧都不是 nil 且有一侧的静态类型不可比较（slice、map、函数、含它们的结构体）：拒绝。
 //     合法的 Go 不会出现这种比较，只在类型检查有错误时到达这里。
 func (t *translator) equalityV2(n ast.Node, x, y ast.Expr, l, r any) (any, error) {
@@ -430,6 +431,10 @@ func (t *translator) equalityV2(n ast.Node, x, y ast.Expr, l, r any) (any, error
 		return map[string]any{"iface.nil": []any{r}}, nil
 	case xNil || yNil:
 		return nil, nil
+	}
+	if (xt != nil && gotypes.IsInterface(xt)) || (yt != nil && gotypes.IsInterface(yt)) {
+		// 接口之间（或接口与具体值）的比较：带类型的 nil 与无类型的 nil 不等，交给 iface.eq。
+		return map[string]any{"iface.eq": []any{l, r}}, nil
 	}
 	for _, typ := range []gotypes.Type{xt, yt} {
 		if typ != nil && typ != gotypes.Typ[gotypes.Invalid] && !gotypes.Comparable(typ) {

@@ -118,3 +118,19 @@ func NilMapOfPointers() []any {
 	p, ok := m["x"]
 	return []any{m["x"] == nil, p == nil, ok, len(m)}
 }
+
+func AnyTypedNilEqualsNilInterface() []bool {
+	var p *int
+	var x any = p
+	var n any
+	var q *int
+	var y any = q
+	return []bool{x == n, n == x, x == y, n == n}
+}
+
+func AnyCompareMixed() []bool {
+	var x any = 3
+	var y any = 3
+	var z any = "3"
+	return []bool{x == y, x == z, x == 3}
+}

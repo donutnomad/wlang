@@ -89,7 +89,67 @@ func ifaceNil(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	return types.NewValue(types.TBoolean, untypedNil(v)), nil
+	return types.NewValue(types.TBoolean, e.untypedNilAt(v)), nil
+}
+
+// ifaceEq 是 {"iface.eq": [x, y]}：至少一侧静态类型为接口、两侧都不是 nil 字面量的比较
+// （wflang/v2 的翻译产生）。两侧都是无类型 nil 相等；无类型 nil 与其他值（含带类型的 nil）
+// 不等；其余按 equalValuesV2。
+func ifaceEq(e *Executor, c *ast.Call) (types.Value, error) {
+	if len(c.Args) != 2 {
+		return types.Value{}, werr.Newf(werr.CodeASTShape,
+			"iface.eq expects (x, y), got %d args", len(c.Args)).WithPath(c.Path())
+	}
+	a, err := e.Eval(c.Args[0])
+	if err != nil {
+		return types.Value{}, err
+	}
+	b, err := e.Eval(c.Args[1])
+	if err != nil {
+		return types.Value{}, err
+	}
+	ua, ub := e.untypedNilAt(a), e.untypedNilAt(b)
+	if ua || ub {
+		return types.NewValue(types.TBoolean, ua == ub), nil
+	}
+	eq, err := equalAt(e.Level(), a, b)
+	if err != nil {
+		if le, ok := err.(*werr.LangError); ok {
+			return types.Value{}, le.WithPath(c.Path())
+		}
+		return types.Value{}, err
+	}
+	return types.NewValue(types.TBoolean, eq), nil
+}
+
+// untypedNilAt 与 untypedNil 相同，另外按注册表的 descriptor 识别具名的 slice、map、指针类型
+// （type Items []string 的 nil 带有动态类型 Items）。
+func (e *Executor) untypedNilAt(v types.Value) bool {
+	if !untypedNil(v) {
+		return false
+	}
+	return !e.namedNilable(v.TypeName(), 0)
+}
+
+// namedNilable 报告具名类型的底层是不是 slice、map 或指针（经别名展开）。
+func (e *Executor) namedNilable(name string, depth int) bool {
+	if e.registry == nil || depth > 16 {
+		return false
+	}
+	if typedNilKind(name) {
+		return true
+	}
+	d, ok := e.registry.Descriptor(name)
+	if !ok {
+		return false
+	}
+	switch d.Kind {
+	case types.TypeKindPointer, types.TypeKindSlice, types.TypeKindMap:
+		return true
+	case types.TypeKindAlias:
+		return e.namedNilable(d.Underlying, depth+1)
+	}
+	return false
 }
 
 // nilPointerLike 是 null、nil carrier 与带类型的 nil 指针。

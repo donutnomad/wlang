@@ -1,0 +1,92 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "zero": "*int64"
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "p"
+        }
+      }
+    },
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "null",
+            "value": null
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "q": {
+          "zero": "*int64"
+        }
+      }
+    },
+    {
+      "let": {
+        "y": {
+          "var": "q"
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "iface.eq": [
+                {
+                  "var": "x"
+                },
+                {
+                  "var": "n"
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "var": "n"
+                },
+                {
+                  "var": "x"
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "var": "x"
+                },
+                {
+                  "var": "y"
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "var": "n"
+                },
+                {
+                  "var": "n"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

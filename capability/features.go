@@ -177,4 +177,6 @@ var table = []Feature{
 	// ---- P2b 追加 ----
 	{ID: "builtin.iface.nil", Layer: LayerBuiltin, Summary: "内建 iface.nil：静态类型为接口的值与 nil 比较，只有没有动态类型的 nil 为 true（v2 翻译产生）", V1: Supported, V2: Supported},
 	{ID: "syntax.compare.incomparable", Layer: LayerSyntax, Summary: "静态类型不可比较（slice、map、函数、含它们的结构体）的 ==、!=、switch case（与 nil 比较除外）。Go 类型检查已拒绝；v1 照常翻译、按内容比较，v2 翻译期拒绝", V1: Differs, V2: Rejected},
+	// ---- P2b 复审追加 ----
+	{ID: "builtin.iface.eq", Layer: LayerBuiltin, Summary: "内建 iface.eq：至少一侧静态类型为接口的比较，带类型的 nil 与无类型的 nil 不等（v2 翻译产生）", V1: Supported, V2: Supported},
 }

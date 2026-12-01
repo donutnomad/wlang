@@ -18,6 +18,10 @@ type PayloadIn struct {
 	H       RefHolder `json:"h"`
 	Plain   Plain     `json:"plain"`
 	SP      *[]string `json:"sp"`
+	RI      RItems    `json:"ri"`
+	RP      RIntPtr   `json:"rp"`
+	St      *RStatus  `json:"st"`
+	Sv      RStatus   `json:"sv"`
 }
 
 type RefHolder struct {
@@ -27,6 +31,12 @@ type RefHolder struct {
 type Plain struct {
 	N int `json:"n"`
 }
+
+type RItems []string
+
+type RIntPtr *int
+
+type RStatus string
 
 type Holder struct {
 	P *int
@@ -104,4 +114,14 @@ func PayloadSlicePointerDeref(ctx context.Context, in PayloadIn) []any {
 		n += len(x)
 	}
 	return []any{len(*in.SP), xs[1], n}
+}
+
+func PayloadNamedNilInAny(ctx context.Context, in PayloadIn) []bool {
+	var x any = in.RI
+	var y any = in.RP
+	return []bool{x == nil, y == nil, in.RI == nil}
+}
+
+func PayloadNamedStatusCompare(ctx context.Context, in PayloadIn) []bool {
+	return []bool{*in.St == RStatus("s"), in.Sv == RStatus("s"), in.Sv == "s"}
 }

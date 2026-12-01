@@ -84,6 +84,8 @@ var v1KnownCases = []v1KnownCase{
 	{fn: differential.PointerStructFields, feature: "semantics.pointer-cell", v1: "[true,true,true]", row: "P2b"},
 	{fn: differential.PointerDerefZero, feature: "semantics.pointer-cell", v1: "[0,0]", row: "P2b（Go 一致）"},
 	{fn: differential.NilMapOfPointers, feature: "semantics.pointer-cell", v1: "failure", row: "P2b nil map[string]*int 的读取：v1 E_TYPE bad value type"},
+	{fn: differential.AnyTypedNilEqualsNilInterface, feature: "semantics.pointer-cell", v1: "failure", row: "P2b 复审：any 之间带类型 nil 与 nil 接口：v1 没有 *int64 的零值"},
+	{fn: differential.AnyCompareMixed, feature: "semantics.pointer-cell", v1: "[true,false,true]", row: "P2b 复审：any 之间的一般比较（Go 一致）"},
 	{fn: differential.AnyTypedNilIsNotNil, feature: "semantics.pointer-cell", v1: "failure", row: "P2b any 里的带类型 nil：v1 没有 *int64 的零值"},
 	{fn: differential.AnyNilPointersOfDifferentTypes, feature: "semantics.pointer-cell", v1: "failure", row: "P2b any 里不同类型的 nil 指针：同上"},
 	{fn: differential.AnyNilInterfaceIsNil, feature: "semantics.pointer-cell", v1: "failure", row: "P2b nil 接口：v1 编译期拒绝 nil == y（E_NIL_RECEIVER）"},
@@ -601,10 +603,12 @@ type v1PayloadCase struct {
 	fn      any
 	feature string
 	v1      string
-	row     string
+	// v2Pending 是特性在 v2 尚未支持、但 v2 结果已与 v1 不同（受其他已完成特性影响）时的 v2 结果。
+	v2Pending string
+	row       string
 }
 
-const v1Payload = `{"count":3,"other":3,"ref":{"items":["a"]},"ref2":{"items":["a"]},"h":{"p":{"items":["a"]}},"plain":{"n":3},"sp":["x","yz"]}`
+const v1Payload = `{"count":3,"other":3,"ref":{"items":["a"]},"ref2":{"items":["a"]},"h":{"p":{"items":["a"]}},"plain":{"n":3},"sp":["x","yz"],"ri":null,"rp":null,"st":"s","sv":"s"}`
 
 var v1PayloadCases = []v1PayloadCase{
 	{fn: differential.PayloadDerefCount, feature: "semantics.pointer-cell", v1: "failure", row: "GD-7：E_TYPE ptr.deref expects pointer"},
@@ -620,6 +624,8 @@ var v1PayloadCases = []v1PayloadCase{
 	{fn: differential.PayloadStructWithStructPointerField, feature: "semantics.pointer-cell", v1: "[true,true]", row: "P2b 结构体里的结构体指针字段（GD-6）"},
 	{fn: differential.PayloadDecodedStructEqualsLiteral, feature: "semantics.pointer-cell", v1: "true", row: "P2b 载荷解码的结构体与字面量相等，字段别名不参与比较（Go 一致）"},
 	{fn: differential.PayloadSlicePointerDeref, feature: "semantics.pointer-cell", v1: "failure", row: "P2b *[]T 解引用后 len、下标、range：v1 E_TYPE ptr.deref expects pointer"},
+	{fn: differential.PayloadNamedNilInAny, feature: "semantics.pointer-cell", v1: "[true,true,true]", row: "P2b 复审：具名 slice / 指针类型的 nil 放进 any"},
+	{fn: differential.PayloadNamedStatusCompare, feature: "semantics.named-type-identity", v1: "failure", v2Pending: "[false,false,false]", row: "P2d 待修：载荷里的具名基础类型（含 *Status 解引用）与字面量比较；v1 解引用失败，v2 比较为 false"},
 	{fn: differential.PayloadNilPointer, feature: "semantics.pointer-cell", v1: "[false,true]", row: "P2b nil 指针（Go 一致）"},
 }
 
@@ -645,6 +651,8 @@ func TestV1FrozenPayloadResults(t *testing.T) {
 					want := tc.v1
 					if capability.Effective(level, tc.feature) == capability.Supported {
 						want = native.String()
+					} else if level != capability.V1 && tc.v2Pending != "" {
+						want = tc.v2Pending
 					}
 					if got.String() != want {
 						t.Fatalf("%s at %s: got %s %s, want %s (native %s)", tc.row, level, got, got.detail, want, native)
