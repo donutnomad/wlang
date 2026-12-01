@@ -92,10 +92,10 @@ var v1KnownCases = []v1KnownCase{
 	{fn: differential.ConvertRuneToString, feature: "syntax.conversion.repr-change", reject: "conversion from rune to string is not supported", row: "P2a"},
 	{fn: differential.ConvertInvalidCodePointToString, feature: "syntax.conversion.repr-change", reject: "conversion from rune to string is not supported", row: "P2a"},
 	{fn: differential.ConvertByteToString, feature: "syntax.conversion.repr-change", reject: "conversion from byte to string is not supported", row: "P2a"},
-	{fn: differential.ConvertDurationFromFloatMinutes, feature: "syntax.conversion.repr-change", reject: "conversion from float64 to int64 is not supported", row: "P2a"},
+	{fn: differential.ConvertFloatProductToInt64, feature: "syntax.conversion.repr-change", reject: "conversion from float64 to int64 is not supported", row: "P2a"},
 }
 
-// v2SaturationCases 是浮点越界与 NaN 转整数：Go 里由实现定义（amd64 与 arm64 不同），
+// v2SaturationCases 是浮点越界与 NaN 转整数：Go 里由实现定义（amd64 得最小负数，arm64 只对 32/64 位目标饱和、窄目标回绕），
 // v2 的 num.convert 固定为饱和，不与原生比较；v1 在翻译期拒绝。
 var v2SaturationCases = []struct {
 	fn any

@@ -50,7 +50,7 @@ func ConvertByteToString() string {
 	return string(b)
 }
 
-func ConvertDurationFromFloatMinutes() int64 {
+func ConvertFloatProductToInt64() int64 {
 	f := 1.5
 	return int64(f * 60)
 }
