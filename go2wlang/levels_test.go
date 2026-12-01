@@ -83,6 +83,7 @@ var v1KnownCases = []v1KnownCase{
 	{fn: differential.PointerInMap, feature: "semantics.pointer-cell", v1: "failure", row: "P2b：v1 不支持 map<string,*int64>（E_TYPE）"},
 	{fn: differential.PointerStructFields, feature: "semantics.pointer-cell", v1: "[true,true,true]", row: "P2b"},
 	{fn: differential.PointerDerefZero, feature: "semantics.pointer-cell", v1: "[0,0]", row: "P2b（Go 一致）"},
+	{fn: differential.NilMapOfPointers, feature: "semantics.pointer-cell", v1: "failure", row: "P2b nil map[string]*int 的读取：v1 E_TYPE bad value type"},
 	{fn: differential.AnyTypedNilIsNotNil, feature: "semantics.pointer-cell", v1: "failure", row: "P2b any 里的带类型 nil：v1 没有 *int64 的零值"},
 	{fn: differential.AnyNilPointersOfDifferentTypes, feature: "semantics.pointer-cell", v1: "failure", row: "P2b any 里不同类型的 nil 指针：同上"},
 	{fn: differential.AnyNilInterfaceIsNil, feature: "semantics.pointer-cell", v1: "failure", row: "P2b nil 接口：v1 编译期拒绝 nil == y（E_NIL_RECEIVER）"},

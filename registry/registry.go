@@ -4,6 +4,7 @@ package registry
 import (
 	"context"
 	"encoding/json"
+	"github.com/donutnomad/wlang/capability"
 	"reflect"
 	"sort"
 	"strings"
@@ -582,7 +583,19 @@ func (r *Registry) ResolveSymbol(name, path string) (types.Value, error) {
 }
 
 // ZeroValue returns the typed Go zero value for a primitive or registered type.
+// 它是 wflang/v1 的零值，等于 ZeroValueAt(capability.V1, ...)。
 func (r *Registry) ZeroValue(typeName, path string) (types.Value, error) {
+	return r.ZeroValueAt(capability.V1, typeName, path)
+}
+
+// ZeroValueAt 按语义级别返回零值。v2 下指向基础类型的指针（*int64）的零值是 nil 指针，
+// map 的值类型可以是指向基础类型的指针（map<string,*int64>）；v1 对这两者报错（冻结）。
+func (r *Registry) ZeroValueAt(level capability.Level, typeName, path string) (types.Value, error) {
+	if level == capability.V2 && strings.HasPrefix(typeName, "*") {
+		if _, err := primitiveReflectType(typeName[1:]); err == nil && typeName[1:] != types.TAny {
+			return types.NewValue(typeName, nil), nil
+		}
+	}
 	if v, ok := primitiveZero(typeName); ok {
 		return v, nil
 	}
@@ -603,6 +616,11 @@ func (r *Registry) ZeroValue(typeName, path string) (types.Value, error) {
 				"%s: bad key type: %v", typeName, err).WithPath(path)
 		}
 		vt, err := primitiveReflectType(v)
+		if level == capability.V2 && err != nil && strings.HasPrefix(v, "*") && v[1:] != types.TAny {
+			if elem, elemErr := primitiveReflectType(v[1:]); elemErr == nil {
+				vt, err = reflect.PointerTo(elem), nil
+			}
+		}
 		if err != nil {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"%s: bad value type: %v", typeName, err).WithPath(path)

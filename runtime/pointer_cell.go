@@ -238,3 +238,16 @@ func pointerReflectType(level capability.Level, typeName string) (reflect.Type, 
 	}
 	return reflect.PointerTo(elem), true
 }
+
+// levelZeroer 是按语义级别给零值的宿主注册表（*registry.Registry 实现它）。
+type levelZeroer interface {
+	ZeroValueAt(level capability.Level, typeName, path string) (types.Value, error)
+}
+
+// registryZero 按执行级别向注册表要零值；注册表不支持级别时用 ZeroValue（v1）。
+func (e *Executor) registryZero(typeName, path string) (types.Value, error) {
+	if z, ok := e.registry.(levelZeroer); ok {
+		return z.ZeroValueAt(e.Level(), typeName, path)
+	}
+	return e.registry.ZeroValue(typeName, path)
+}

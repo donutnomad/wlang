@@ -112,3 +112,9 @@ func AnyIncomparableComparePanics() bool {
 	var y any = []int{1}
 	return x == y
 }
+
+func NilMapOfPointers() []any {
+	var m map[string]*int
+	p, ok := m["x"]
+	return []any{m["x"] == nil, p == nil, ok, len(m)}
+}

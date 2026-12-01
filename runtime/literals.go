@@ -28,7 +28,7 @@ func (e *Executor) evalStructLit(x *ast.StructLit) (types.Value, error) {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"type %q is %s, expected record", x.TypeName, descriptor.Kind).WithPath(x.Path())
 		}
-		zero, err := e.registry.ZeroValue(x.TypeName, x.Path())
+		zero, err := e.registryZero(x.TypeName, x.Path())
 		if err != nil {
 			return types.Value{}, err
 		}
@@ -381,7 +381,7 @@ func mapZero(e *Executor, rv reflect.Value, valType, path string) (types.Value, 
 	if e.registry == nil {
 		zero, err = zeroPrimitive(valType, path)
 	} else {
-		zero, err = e.registry.ZeroValue(valType, path)
+		zero, err = e.registryZero(valType, path)
 	}
 	if err != nil {
 		// Value types without a registered zero (error, func, chan) are nil.

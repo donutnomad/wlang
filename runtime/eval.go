@@ -134,7 +134,7 @@ func (e *Executor) evalZero(z *ast.Zero) (types.Value, error) {
 	if e.registry == nil {
 		return zeroPrimitive(z.TypeName, z.Path())
 	}
-	return e.registry.ZeroValue(z.TypeName, z.Path())
+	return e.registryZero(z.TypeName, z.Path())
 }
 
 // pkgRef is a runtime marker for package receivers.

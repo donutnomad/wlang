@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/donutnomad/wlang/ast"
+	"github.com/donutnomad/wlang/capability"
 	"github.com/donutnomad/wlang/compiler"
 	werr "github.com/donutnomad/wlang/errors"
 	"github.com/donutnomad/wlang/registry"
@@ -1570,6 +1571,15 @@ func (t *tracingRegistry) ResolveSymbol(name, path string) (types.Value, error) 
 }
 
 func (t *tracingRegistry) ZeroValue(typeName, path string) (types.Value, error) {
+	return t.inner.ZeroValue(typeName, path)
+}
+
+func (t *tracingRegistry) ZeroValueAt(level capability.Level, typeName, path string) (types.Value, error) {
+	if z, ok := t.inner.(interface {
+		ZeroValueAt(capability.Level, string, string) (types.Value, error)
+	}); ok {
+		return z.ZeroValueAt(level, typeName, path)
+	}
 	return t.inner.ZeroValue(typeName, path)
 }
 

@@ -222,7 +222,7 @@ func fillSpareZeros(e *Executor, items reflect.Value, from int, elem, path strin
 		if e.registry == nil {
 			zero, err = zeroPrimitive(elem, path)
 		} else {
-			zero, err = e.registry.ZeroValue(elem, path)
+			zero, err = e.registryZero(elem, path)
 		}
 		if err != nil {
 			return err
