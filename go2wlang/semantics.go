@@ -1,6 +1,7 @@
 package go2wlang
 
 import (
+	"github.com/donutnomad/wlang/capability"
 	"go/ast"
 	"go/constant"
 	"go/token"
@@ -118,7 +119,44 @@ func (t *translator) conversion(call *ast.CallExpr, target gotypes.Type) (any, e
 	if source != nil {
 		from = source.String()
 	}
+	if t.level == capability.V2 {
+		// v2：数值之间、整数到 string 的转换按 Go 语义由 num.convert 完成；其余转换仍拒绝。
+		if to, ok := numericConversionTarget(source, target); ok {
+			x, err := t.expr(arg)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"num.convert": []any{x, lit("string", to)}}, nil
+		}
+		return nil, t.unsupported("syntax.conversion.other", call, "conversion from "+from+" to "+target.String()+" is not supported", "do the conversion in an activity or host function")
+	}
 	return nil, t.unsupported("syntax.conversion.repr-change", call, "conversion from "+from+" to "+target.String()+" is not supported", "do the conversion in an activity or host function")
+}
+
+// numericConversionTarget 返回 v2 由 num.convert 完成的转换的目标 WLang 类型：整数与浮点之间
+// （含具名基础类型）、整数（含 rune、byte）到 string。
+func numericConversionTarget(source, target gotypes.Type) (string, bool) {
+	if source == nil {
+		return "", false
+	}
+	sb, sok := source.Underlying().(*gotypes.Basic)
+	tb, tok := target.Underlying().(*gotypes.Basic)
+	if !sok || !tok {
+		return "", false
+	}
+	numeric := func(b *gotypes.Basic) bool {
+		return b.Info()&(gotypes.IsInteger|gotypes.IsFloat) != 0 && b.Info()&gotypes.IsUntyped == 0 && basicLiteralType(b) != ""
+	}
+	if !numeric(sb) {
+		return "", false
+	}
+	if numeric(tb) {
+		return basicLiteralType(tb), true
+	}
+	if tb.Info()&gotypes.IsString != 0 && sb.Info()&gotypes.IsInteger != 0 {
+		return "string", true
+	}
+	return "", false
 }
 
 func (t *translator) sameRepresentation(source, target gotypes.Type) bool {

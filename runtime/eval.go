@@ -490,6 +490,7 @@ func init() {
 		"type.assert.ok": typeAssertOK,
 		"type.is":        typeIs,
 		"bit.not":        bitNot,
+		"num.convert":    numConvert,
 		"copy":           copyBuiltin,
 		"complex":        complexBuiltin,
 		"real":           realBuiltin,

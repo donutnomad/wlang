@@ -81,8 +81,76 @@ var v1KnownCases = []v1KnownCase{
 	// differential 里已有的表示改变的转换拒绝用例，按级别再核对一次特性 ID。
 	{fn: differential.IntToFloat, feature: "syntax.conversion.repr-change", reject: "conversion from int to float64 is not supported", row: "同上"},
 	{fn: differential.FloatToIntTruncates, feature: "syntax.conversion.repr-change", reject: "conversion from float64 to int is not supported", row: "同上"},
-	{fn: differential.StringBytes, feature: "syntax.conversion.repr-change", reject: "conversion from string to []byte is not supported", row: "同上"},
 	{fn: differential.DurationConversionFromFloat, feature: "syntax.conversion.repr-change", reject: "conversion from float64 to time.Duration is not supported", row: "同上"},
+	// v2 新接受的数值转换（P2a），v2 与 Go 比较。
+	{fn: differential.ConvertNarrowInt64ToInt8, feature: "syntax.conversion.repr-change", reject: "conversion from int64 to int8 is not supported", row: "P2a"},
+	{fn: differential.ConvertNegativeToUint16, feature: "syntax.conversion.repr-change", reject: "conversion from int to uint16 is not supported", row: "P2a"},
+	{fn: differential.ConvertUintToInt, feature: "syntax.conversion.repr-change", reject: "conversion from uint64 to int is not supported", row: "P2a"},
+	{fn: differential.ConvertIntToFloat32, feature: "syntax.conversion.repr-change", reject: "conversion from int64 to float32 is not supported", row: "P2a"},
+	{fn: differential.ConvertFloatNegativeTruncates, feature: "syntax.conversion.repr-change", reject: "conversion from float64 to int is not supported", row: "P2a"},
+	{fn: differential.ConvertFloat64ToFloat32, feature: "syntax.conversion.repr-change", reject: "conversion from float64 to float32 is not supported", row: "P2a"},
+	{fn: differential.ConvertRuneToString, feature: "syntax.conversion.repr-change", reject: "conversion from rune to string is not supported", row: "P2a"},
+	{fn: differential.ConvertInvalidCodePointToString, feature: "syntax.conversion.repr-change", reject: "conversion from rune to string is not supported", row: "P2a"},
+	{fn: differential.ConvertByteToString, feature: "syntax.conversion.repr-change", reject: "conversion from byte to string is not supported", row: "P2a"},
+	{fn: differential.ConvertDurationFromFloatMinutes, feature: "syntax.conversion.repr-change", reject: "conversion from float64 to int64 is not supported", row: "P2a"},
+}
+
+// v2SaturationCases 是浮点越界与 NaN 转整数：Go 里由实现定义（amd64 与 arm64 不同），
+// v2 的 num.convert 固定为饱和，不与原生比较；v1 在翻译期拒绝。
+var v2SaturationCases = []struct {
+	fn any
+	v2 string
+}{
+	{differential.SaturateNaNToInt, "0"},
+	{differential.SaturateHugeToInt64, "9223372036854775807"},
+	{differential.SaturateNegativeHugeToInt32, "-2147483648"},
+	{differential.SaturateNegativeToUint8, "0"},
+	{differential.SaturateInfToUint64, "18446744073709551615"},
+}
+
+func TestV2ConversionSaturation(t *testing.T) {
+	for _, tc := range v2SaturationCases {
+		name := funcName(tc.fn)
+		t.Run(name, func(t *testing.T) {
+			filename := funcFile(tc.fn)
+			src, err := os.ReadFile(filename)
+			if err != nil {
+				t.Fatal(err)
+			}
+			opts := differentialOptions(name, filename)
+			if _, err := go2wlang.TranslateFileDetailed(src, opts); diagFeature(err) != "syntax.conversion.repr-change" {
+				t.Fatalf("v1: want repr-change rejection, got %v", err)
+			}
+			opts.Lang = string(capability.V2)
+			res, err := go2wlang.TranslateFileDetailed(src, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := runTranslated(res.JSON); got.String() != tc.v2 {
+				t.Fatalf("v2: got %s %s, want %s", got, got.detail, tc.v2)
+			}
+		})
+	}
+}
+
+// v2 仍拒绝的转换带 syntax.conversion.other；v1 的同一写法仍是 repr-change。
+func TestV2OtherConversionsStillRejected(t *testing.T) {
+	for _, fn := range []any{differential.StringBytes, differential.StringRunes} {
+		name := funcName(fn)
+		filename := funcFile(fn)
+		src, err := os.ReadFile(filename)
+		if err != nil {
+			t.Fatal(err)
+		}
+		opts := differentialOptions(name, filename)
+		if _, err := go2wlang.TranslateFileDetailed(src, opts); diagFeature(err) != "syntax.conversion.repr-change" {
+			t.Fatalf("%s v1: %v", name, err)
+		}
+		opts.Lang = string(capability.V2)
+		if _, err := go2wlang.TranslateFileDetailed(src, opts); diagFeature(err) != "syntax.conversion.other" {
+			t.Fatalf("%s v2: %v", name, err)
+		}
+	}
 }
 
 func TestV1FrozenKnownDifferences(t *testing.T) {
@@ -189,12 +257,17 @@ func goldenCases() []any {
 	return fns
 }
 
-const goldenDir = "testdata/golden/v1"
+const (
+	goldenDir   = "testdata/golden/v1"
+	goldenV2Dir = "testdata/golden/v2"
+)
 
 // TestV1TranslationGolden 冻结 v1 的翻译输出：任何字节变化都会让已部署程序的内容版本变化，
-// 必须显式 -update-golden 并在提交说明里写原因。v2 在 P1 与 v1 只差封套的 lang。
+// 必须显式 -update-golden 并在提交说明里写原因。v2 的翻译与 v1 只差 lang 时不另存；不同的
+// （v2 已支持的特性改变了翻译，或 v1 拒绝而 v2 接受）冻结在 testdata/golden/v2。
 func TestV1TranslationGolden(t *testing.T) {
 	expected := map[string]bool{}
+	expectedV2 := map[string]bool{}
 	for _, fn := range goldenCases() {
 		name := funcName(fn)
 		expected[name+".json"] = true
@@ -215,15 +288,53 @@ func TestV1TranslationGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := bytes.Replace(v1.JSON, []byte(`"wflang/v1"`), []byte(`"wflang/v2"`), 1); !bytes.Equal(v2.JSON, want) {
-				t.Fatalf("v2 translation differs from v1 beyond lang\n v1: %s\n v2: %s", v1.JSON, v2.JSON)
+			// v2 与 v1 只差 lang 时不存 v2 golden；不同（v2 已支持的特性改变了翻译）时冻结在 golden/v2。
+			v2Path := filepath.Join(goldenV2Dir, name+".json")
+			if bytes.Equal(v2.JSON, bytes.Replace(v1.JSON, []byte(`"wflang/v1"`), []byte(`"wflang/v2"`), 1)) {
+				if _, err := os.Stat(v2Path); err == nil {
+					t.Fatalf("%s: v2 translation equals v1 again; delete %s", name, v2Path)
+				}
+				return
 			}
+			expectedV2[name+".json"] = true
+			checkGolden(t, v2Path, append(bytes.TrimRight(v2.JSON, "\n"), '\n'))
+		})
+	}
+	// v1 拒绝、v2 接受的用例只有 v2 golden。
+	var v2Only []any
+	for _, tc := range v1KnownCases {
+		if tc.reject != "" && capability.Effective(capability.V2, tc.feature) == capability.Supported {
+			v2Only = append(v2Only, tc.fn)
+		}
+	}
+	for _, tc := range v2SaturationCases {
+		v2Only = append(v2Only, tc.fn)
+	}
+	for _, fn := range v2Only {
+		name := funcName(fn)
+		expectedV2[name+".json"] = true
+		t.Run("v2/"+name, func(t *testing.T) {
+			filename := funcFile(fn)
+			src, err := os.ReadFile(filename)
+			if err != nil {
+				t.Fatal(err)
+			}
+			opts := differentialOptions(name, filename)
+			opts.Lang = string(capability.V2)
+			v2, err := go2wlang.TranslateFileDetailed(src, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkGolden(t, filepath.Join(goldenV2Dir, name+".json"), append(bytes.TrimRight(v2.JSON, "\n"), '\n'))
 		})
 	}
 	for name := range resultGoldenNames() {
 		expected[name] = true
 	}
-	checkNoStaleGoldens(t, expected)
+	checkNoStaleGoldens(t, goldenDir, expected)
+	if !t.Failed() {
+		checkNoStaleGoldens(t, goldenV2Dir, expectedV2)
+	}
 }
 
 // checkGolden 比较 got 与 golden 文件；-update-golden 时只写有变化或新增的文件并记录差异。
@@ -254,15 +365,18 @@ func checkGolden(t *testing.T, path string, got []byte) {
 
 // checkNoStaleGoldens 要求 golden 目录里的每个文件都有对应用例；-update-golden 不删除文件，
 // 去掉用例时手工删除它的 golden。
-func checkNoStaleGoldens(t *testing.T, expected map[string]bool) {
+func checkNoStaleGoldens(t *testing.T, dir string, expected map[string]bool) {
 	t.Helper()
-	entries, err := os.ReadDir(goldenDir)
+	entries, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
 		if !expected[e.Name()] {
-			t.Errorf("golden %s has no test case; delete it by hand if the case was removed", filepath.Join(goldenDir, e.Name()))
+			t.Errorf("golden %s has no test case; delete it by hand if the case was removed", filepath.Join(dir, e.Name()))
 		}
 	}
 }

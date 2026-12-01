@@ -283,7 +283,13 @@ func testDifferentialAtLevel(t *testing.T, level capability.Level) {
 			opts := differentialOptions(name, filename)
 			opts.Lang = string(level)
 			result, err := go2wlang.TranslateFileDetailed(src, opts)
-			if tc.reject != "" {
+			if tc.reject != "" && level != capability.V1 && capability.Effective(level, v1RejectionFeature(t, src, name, filename)) == capability.Supported {
+				// v1 拒绝的特性在本级别已支持：译出则按原生比较；仍被别的规则拒绝时诊断须带登记的特性。
+				if err != nil {
+					assertRegisteredFeature(t, err)
+					return
+				}
+			} else if tc.reject != "" {
 				if err == nil {
 					t.Fatalf("translation accepted; want rejection mentioning %q\n%s", tc.reject, result.JSON)
 				}
@@ -306,6 +312,13 @@ func testDifferentialAtLevel(t *testing.T, level capability.Level) {
 			}
 		})
 	}
+}
+
+// v1RejectionFeature 是用例在 wflang/v1 下被拒绝的特性 ID。
+func v1RejectionFeature(t *testing.T, src []byte, name, filename string) string {
+	t.Helper()
+	_, err := go2wlang.TranslateFileDetailed(src, differentialOptions(name, filename))
+	return diagFeature(err)
 }
 
 // differentialOptions translates name from the differential package with its

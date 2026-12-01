@@ -1,0 +1,30 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "r": {
+          "literal": {
+            "type": "int32",
+            "value": "233"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "num.convert": [
+          {
+            "var": "r"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "string"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -55,11 +55,11 @@ func TestTableShape(t *testing.T) {
 }
 
 func TestPlannedFallsBackToV1(t *testing.T) {
-	f, ok := Lookup("syntax.conversion.repr-change")
+	f, ok := Lookup("semantics.int-type")
 	if !ok || f.At(V2) != Planned {
-		t.Fatalf("repr-change: %+v", f)
+		t.Fatalf("int-type: %+v", f)
 	}
-	if f.Effective(V2) != Rejected || Effective(V2, f.ID) != Rejected {
+	if f.Effective(V2) != Differs || Effective(V2, f.ID) != Differs {
 		t.Fatal("planned v2 feature must behave as v1")
 	}
 	if Effective(V1, "no.such.feature") != "" {

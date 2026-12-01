@@ -1,0 +1,30 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int64",
+            "value": "1099511627776"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "num.convert": [
+          {
+            "var": "n"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "int32"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

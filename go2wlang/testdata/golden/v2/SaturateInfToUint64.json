@@ -1,0 +1,40 @@
+{
+  "imports": [
+    "math"
+  ],
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "f": {
+          "Inf": [
+            {
+              "pkg": "math"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "num.convert": [
+          {
+            "var": "f"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "uint64"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

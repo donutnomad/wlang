@@ -1,0 +1,40 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "f": {
+          "literal": {
+            "type": "float64",
+            "value": "1.5"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "num.convert": [
+          {
+            "*": [
+              {
+                "var": "f"
+              },
+              {
+                "literal": {
+                  "type": "float64",
+                  "value": "1e+09"
+                }
+              }
+            ]
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "int64"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

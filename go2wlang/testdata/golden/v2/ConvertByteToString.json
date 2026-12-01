@@ -1,0 +1,30 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "b": {
+          "literal": {
+            "type": "uint8",
+            "value": "65"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "num.convert": [
+          {
+            "var": "b"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "string"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

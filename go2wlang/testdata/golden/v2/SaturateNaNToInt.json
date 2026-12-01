@@ -1,0 +1,34 @@
+{
+  "imports": [
+    "math"
+  ],
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "f": {
+          "NaN": [
+            {
+              "pkg": "math"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "num.convert": [
+          {
+            "var": "f"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "int64"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

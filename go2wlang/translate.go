@@ -717,6 +717,11 @@ func (t *translator) stmt(s ast.Stmt) ([]any, error) {
 		}); err != nil {
 			return nil, err
 		}
+		if t.level == capability.V2 {
+			// v2：裸块有自己的作用域。if 的分支在运行期压一层 Scope，块内 := 不写到外层。
+			return []any{map[string]any{"if": map[string]any{"cond": lit("boolean", "true"), "then": body}}}, nil
+		}
+		// v1：展平进外层（冻结）。
 		return body, nil
 	case *ast.LabeledStmt:
 		switch x.Stmt.(type) {

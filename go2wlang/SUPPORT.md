@@ -73,6 +73,7 @@
 - 多命名结果，例如 `func Rule(...) (out Out, err error)`、同组命名 `(a, b int64)`、空白 `_` 结果槽位
 - 显式 `return out, err`：先求值并赋给命名结果参数，再执行 defer，最后读取最终结果
 - `if cond { ... }`
+- 裸块 `{ ... }`：v1 展平进外层（块内 `:=` 写到外层同名变量，冻结）；`wflang/v2` 生成 `if true` 分支，块内变量只在块内可见，与 Go 相同
 - `if cond { ... } else { ... }`
 - `if cond { ... } else if cond { ... }`
 - `if init; cond { ... }`：init 声明的变量只在该 `if` 内可见，遮蔽同名外层变量
@@ -137,6 +138,7 @@
 - 函数字面量作为值。
 - 函数变量调用：`fn(args...)`。
 - 不改变 WLang 表示的转换原样传值：`int`↔`int64`、`time.Duration`↔`int64`、具名字符串类型↔`string`、转成接口类型。其余转换（`float64(n)`、`int(f)`、`string(b)`、`[]byte(s)` 等）翻译期拒绝。
+- `wflang/v2`：整数与浮点之间（含具名基础类型，如 `float64(n)`、`int(f)`、`int32(i64)`、`uint8(n)`、`float32(x)`、`float64(prio)`）与整数到 `string`（`string(r)`、`string(b)`）的转换生成 `num.convert`，结果与 Go 相同；浮点转整数越界或 NaN 时 Go 的结果由实现定义，`num.convert` 固定为饱和（NaN 得 0，正向越界得目标最大值，负向越界得最小值，无符号目标得 0）。`string` 与 `[]byte`、`[]rune` 互转等仍拒绝，特性 ID 为 `syntax.conversion.other`（v1 的同一写法仍是 `syntax.conversion.repr-change`）。
 
 翻译期拒绝：
 
@@ -391,7 +393,8 @@ type Result struct {
 | `syntax.composite.type` | rejected | rejected | 复合字面量的类型或元素类型无法表示 |
 | `syntax.computed-lvalue` | rejected | rejected | 计算值上的字段或元素赋值：xs[i].F = v、f().F = v |
 | `syntax.computed-selector` | rejected | rejected | 计算值上的字段访问：xs[i].F、f().F、x.(T).F |
-| `syntax.conversion.repr-change` | rejected | planned | 改变数值表示的转换：float64(n)、int(f)、int32(v)、string(n)、[]byte(s)。V2 目标是按 Go 转换 |
+| `syntax.conversion.other` | rejected | rejected | v2 仍拒绝的转换：string 与 []byte、[]rune 互转，complex 等。v1 的这些拒绝归入 syntax.conversion.repr-change |
+| `syntax.conversion.repr-change` | rejected | supported | 改变数值表示的转换：float64(n)、int(f)、int32(v)、string(n)。V2 由 num.convert 按 Go 转换（浮点越界与 NaN 饱和）；[]byte(s) 等见 syntax.conversion.other |
 | `syntax.dot-import` | rejected | rejected | 点导入的函数调用 |
 | `syntax.expression` | rejected | rejected | 其他未支持的表达式 |
 | `syntax.fallthrough` | rejected | rejected | fallthrough |
@@ -525,6 +528,7 @@ type Result struct {
 | `builtin.map.set` | supported | supported | 内建 map.set |
 | `builtin.map.value` | supported | supported | 内建 map.value |
 | `builtin.map.values` | supported | supported | 内建 map.values |
+| `builtin.num.convert` | supported | supported | 内建 num.convert：Go 数值转换（v2 翻译产生） |
 | `builtin.or` | supported | supported | 内建 or |
 | `builtin.ptr.deref` | supported | supported | 内建 ptr.deref |
 | `builtin.ptr.new` | supported | supported | 内建 ptr.new |
@@ -539,7 +543,7 @@ type Result struct {
 | ID | v1 | v2 | 说明 |
 | --- | --- | --- | --- |
 | `semantics.array-copy` | differs | differs | 定长数组的值语义：赋值与传参复制。V1 数组与 slice 同为 array<T>，赋值后共享元素 |
-| `semantics.block-scope` | differs | planned | 裸块 { ... } 的块作用域：块内 := 遮蔽外层变量。V1 把裸块展平，块内 := 写到外层变量 |
+| `semantics.block-scope` | differs | supported | 裸块 { ... } 的块作用域：块内 := 遮蔽外层变量。V1 把裸块展平，块内 := 写到外层变量 |
 | `semantics.int-type` | differs | planned | 独立的 int 类型：Go int 与 int64 是不同类型（GD-1）。V1 把 int 表示为 int64，any 中两者相等、互相断言成立 |
 | `semantics.interface-boxing` | differs | planned | 接口装箱：any 携带动态类型名，经 []any、map[string]any 传递后仍能断言回原类型（GD-4）。V1 容器里只保留值，断言回原类型不成立 |
 | `semantics.named-type-identity` | differs | planned | 具名类型身份：any(Status("a")) == "a" 为 false，x.(string) 不成立（GD-2、GD-3）。V1 按底层类型表示，any 中两者相等 |
