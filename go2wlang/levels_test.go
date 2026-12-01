@@ -604,7 +604,7 @@ type v1PayloadCase struct {
 	row     string
 }
 
-const v1Payload = `{"count":3,"other":3,"ref":{"items":["a"]},"ref2":{"items":["a"]},"h":{"p":{"items":["a"]}},"plain":{"n":3}}`
+const v1Payload = `{"count":3,"other":3,"ref":{"items":["a"]},"ref2":{"items":["a"]},"h":{"p":{"items":["a"]}},"plain":{"n":3},"sp":["x","yz"]}`
 
 var v1PayloadCases = []v1PayloadCase{
 	{fn: differential.PayloadDerefCount, feature: "semantics.pointer-cell", v1: "failure", row: "GD-7：E_TYPE ptr.deref expects pointer"},
@@ -619,6 +619,7 @@ var v1PayloadCases = []v1PayloadCase{
 	{fn: differential.PayloadScalarPointersCompare, feature: "semantics.pointer-cell", v1: "failure", row: "P2b 基础类型指针：v1 解引用失败"},
 	{fn: differential.PayloadStructWithStructPointerField, feature: "semantics.pointer-cell", v1: "[true,true]", row: "P2b 结构体里的结构体指针字段（GD-6）"},
 	{fn: differential.PayloadDecodedStructEqualsLiteral, feature: "semantics.pointer-cell", v1: "true", row: "P2b 载荷解码的结构体与字面量相等，字段别名不参与比较（Go 一致）"},
+	{fn: differential.PayloadSlicePointerDeref, feature: "semantics.pointer-cell", v1: "failure", row: "P2b *[]T 解引用后 len、下标、range：v1 E_TYPE ptr.deref expects pointer"},
 	{fn: differential.PayloadNilPointer, feature: "semantics.pointer-cell", v1: "[false,true]", row: "P2b nil 指针（Go 一致）"},
 }
 

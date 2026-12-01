@@ -17,6 +17,7 @@ type PayloadIn struct {
 	Missing *int      `json:"missing"`
 	H       RefHolder `json:"h"`
 	Plain   Plain     `json:"plain"`
+	SP      *[]string `json:"sp"`
 }
 
 type RefHolder struct {
@@ -94,4 +95,13 @@ func PayloadStructWithStructPointerField(ctx context.Context, in PayloadIn) []bo
 
 func PayloadDecodedStructEqualsLiteral(ctx context.Context, in PayloadIn) bool {
 	return in.Plain == Plain{N: 3}
+}
+
+func PayloadSlicePointerDeref(ctx context.Context, in PayloadIn) []any {
+	xs := *in.SP
+	n := 0
+	for _, x := range *in.SP {
+		n += len(x)
+	}
+	return []any{len(*in.SP), xs[1], n}
 }

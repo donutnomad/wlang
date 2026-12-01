@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/donutnomad/wlang/ast"
+	"github.com/donutnomad/wlang/capability"
 	werr "github.com/donutnomad/wlang/errors"
 	"github.com/donutnomad/wlang/types"
 )
@@ -30,6 +31,11 @@ func ptrDeref(e *Executor, c *ast.Call) (types.Value, error) {
 	if rv.IsNil() {
 		return types.Value{}, werr.New(werr.CodeNilReceiver,
 			"ptr.deref target is nil").WithPath(c.Args[0].Path())
+	}
+	if e.Level() == capability.V2 && isPointerTypeName(v.TypeName()) && rv.Type() != recordPtrType {
+		// v2：解引用的结果带指针类型名去掉 "*" 后的类型名（*[]string 得 array<string>），
+		// 不按 Go 反射类型重新推断。
+		return types.NewValue(v.TypeName()[1:], rv.Elem().Interface()), nil
 	}
 	return wrapGo(rv.Elem().Interface()), nil
 }
