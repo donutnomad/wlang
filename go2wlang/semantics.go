@@ -122,6 +122,13 @@ func (t *translator) conversion(call *ast.CallExpr, target gotypes.Type) (any, e
 	if t.level == capability.V2 {
 		// v2：数值之间、整数到 string 的转换按 Go 语义由 num.convert 完成；其余转换仍拒绝。
 		if to, ok := numericConversionTarget(source, target); ok {
+			// 常量的数值转换在 Go 里是常量表达式；类型检查没有给出常量值，说明它编译不过
+			// （例如 const n int64 = 300; int8(n) 溢出），拒绝而不是在运行期回绕。
+			if tv, found := t.info.Types[arg]; found && tv.Value != nil {
+				if ctv, found := t.info.Types[call]; !found || ctv.Value == nil {
+					return nil, t.unsupported("syntax.shape", call, "constant conversion from "+from+" to "+target.String()+" does not type-check", "fix the constant so the conversion compiles in Go")
+				}
+			}
 			x, err := t.expr(arg)
 			if err != nil {
 				return nil, err

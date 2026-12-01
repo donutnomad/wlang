@@ -672,3 +672,24 @@ func runTranslatedPayload(t *testing.T, res *go2wlang.Result, payload string) (o
 	raw, _ := json.Marshal(value.Go())
 	return outcome{value: normalJSON(raw)}
 }
+
+// v2 拒绝 Go 编译不过的常量转换（溢出），不在运行期回绕；合法的常量转换在翻译期折叠。
+func TestV2RejectsOverflowingConstantConversion(t *testing.T) {
+	src := []byte("package p\nfunc Bad() int8 {\n\tconst n int64 = 300\n\treturn int8(n)\n}\nfunc Good() int8 {\n\tconst n int64 = 100\n\treturn int8(n)\n}\n")
+	for _, level := range capability.Levels() {
+		_, err := go2wlang.TranslateFileDetailed(src, go2wlang.Options{FuncName: "Bad", Lang: string(level)})
+		if err == nil {
+			t.Fatalf("%s: overflowing constant conversion accepted", level)
+		}
+		if level == capability.V2 && !strings.Contains(err.Error(), "does not type-check") {
+			t.Fatalf("v2: %v", err)
+		}
+		res, err := go2wlang.TranslateFileDetailed(src, go2wlang.Options{FuncName: "Good", Lang: string(level)})
+		if err != nil {
+			t.Fatalf("%s: valid constant conversion rejected: %v", level, err)
+		}
+		if got := runTranslated(res.JSON); got.String() != "100" {
+			t.Fatalf("%s: got %s %s", level, got, got.detail)
+		}
+	}
+}
