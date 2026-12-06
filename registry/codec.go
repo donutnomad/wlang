@@ -45,7 +45,7 @@ func (r *Registry) EncodeJSONValue(value types.Value) (json.RawMessage, error) {
 	if err := r.validateValueByID(id, value, "/", map[*types.Record]bool{}); err != nil {
 		return nil, err
 	}
-	carrier, err := r.encodeCarrierByID(id, value.Go(), "/", map[*types.Record]bool{})
+	carrier, err := r.encodeCarrierByID(id, value.Go(), "/", map[any]bool{})
 	if err != nil {
 		return nil, err
 	}
@@ -651,9 +651,9 @@ func normalizeJSONAny(value any, path string) (any, error) {
 	}
 }
 
-// active 是正在编码的结构体（当前路径上的祖先）。结构体经指针成环时返回错误，与
+// active 是正在编码的结构体、[]any、map[string]any（当前路径上的祖先）。它们经引用成环时返回错误，与
 // encoding/json 对环的处理一致，而不是无限递归。
-func (r *Registry) encodeCarrierByID(id string, carrier any, path string, active map[*types.Record]bool) (any, error) {
+func (r *Registry) encodeCarrierByID(id string, carrier any, path string, active map[any]bool) (any, error) {
 	if isBuiltinTypeID(id) {
 		if id == types.TError {
 			return nil, codecError(path, "error is outside JSON payload values")
@@ -783,7 +783,15 @@ func (r *Registry) encodeCarrierByID(id string, carrier any, path string, active
 // encodeAnyCarrier encodes the dynamic value an any holds. A record carries
 // its own type name and encodes through its descriptor, wherever it sits
 // inside the arrays and maps of the value.
-func (r *Registry) encodeAnyCarrier(carrier any, path string, active map[*types.Record]bool) (any, error) {
+// anySliceKey 与 anyMapKey 标识 active 里的 []any、map[string]any：切片按数据地址与长度，map 按地址。
+type anySliceKey struct {
+	data uintptr
+	len  int
+}
+
+type anyMapKey uintptr
+
+func (r *Registry) encodeAnyCarrier(carrier any, path string, active map[any]bool) (any, error) {
 	switch current := carrier.(type) {
 	case *types.Record:
 		id, ok := r.resolveCodecType(current.TypeName())
@@ -795,6 +803,12 @@ func (r *Registry) encodeAnyCarrier(carrier any, path string, active map[*types.
 		if current == nil {
 			return nil, nil
 		}
+		key := anySliceKey{reflect.ValueOf(current).Pointer(), len(current)}
+		if active[key] {
+			return nil, codecError(path, "encode []any: encountered a cycle")
+		}
+		active[key] = true
+		defer delete(active, key)
 		out := make([]any, len(current))
 		for i, item := range current {
 			encoded, err := r.encodeAnyCarrier(item, codecIndexPath(path, i), active)
@@ -808,6 +822,12 @@ func (r *Registry) encodeAnyCarrier(carrier any, path string, active map[*types.
 		if current == nil {
 			return nil, nil
 		}
+		key := anyMapKey(reflect.ValueOf(current).Pointer())
+		if active[key] {
+			return nil, codecError(path, "encode map[string]any: encountered a cycle")
+		}
+		active[key] = true
+		defer delete(active, key)
 		out := make(map[string]any, len(current))
 		for key, item := range current {
 			encoded, err := r.encodeAnyCarrier(item, codecFieldPath(path, key), active)

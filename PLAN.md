@@ -194,6 +194,8 @@ P2b 审查中发现，与语义级别无关，两个级别行为相同；修复�
 - nil slice / nil map 与 nil 比较（`xs == nil`）为 false（Go 为 true）：v1 的 `equalValues` 把 nil carrier 当作 null，但翻译后的零值 slice 是带元素类型的 nil 数组值，不是 nil carrier；Tenuto 用 `workflow.IsNil` 绕开。v2 可在 `equalityV2` 里对静态 slice / map 与 nil 的比较生成专门判断（与 `iface.nil` 同法）。
 - **已修（分支 `donutnomad/v2-p2b-followup`）。** registry 值校验对自环结构体栈溢出，打崩宿主进程：校验（`validateValueByID` / `validateCarrierByID`）按 `*types.Record` 地址记录已校验的结构体，经指针成环的结构体只校验一次；编码（`encodeCarrierByID`）记录当前路径上的祖先，成环时返回 E_TYPE `encode ...: encountered a cycle`（与 `encoding/json` 一致），共享同一指针的无环结构照常编码。两个级别相同；v1 原来是进程崩溃，改为校验通过或编码返回错误，不改变任何能正常结束的程序的结果。复现与回归用例：`go2wlang` 的 `PayloadSelfLoop`（载荷 `*LoopNode`，`n.Next = n` 后赋给结构体字段）与 `registry/cycle_test.go`。
 
+- **已修（分支 `donutnomad/v2-p2c`）。** `[]any`、`map[string]any` 自包含（`xs := []any{1}; xs[0] = xs`，或 map 与 slice 互相包含）时 registry 编码无限递归、耗尽内存：`encodeAnyCarrier` 对 slice（数据地址与长度）、map（地址）也维护当前路径集合，成环返回与结构体成环相同风格的 E_TYPE `encountered a cycle`（`encoding/json` 同样报 cycle）。两个级别相同；v1 原来卡死的程序变为返回错误，其余结果不变。回归用例：`registry/cycle_test.go`。
+
 ## 实施顺序与分批
 
 | 批 | 内容 | 估计行数（含测试） | 说明 |

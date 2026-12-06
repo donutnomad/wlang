@@ -47,3 +47,31 @@ func TestSelfReferencingRecordValidatesAndFailsToEncode(t *testing.T) {
 		t.Fatalf("encode shared pointer = %s, %v", raw, err)
 	}
 }
+
+// []any、map[string]any 经引用包含自己时，编码与结构体成环相同：返回 E_TYPE 风格的 cycle 错误，
+// 而不是无限递归；共享同一个子容器的无环结构照常编码。
+func TestSelfContainingAnyContainersFailToEncode(t *testing.T) {
+	r := New()
+	xs := []any{int64(1)}
+	xs[0] = xs
+	if _, err := r.EncodeJSONValue(types.NewValue("array<any>", xs)); err == nil || !strings.Contains(err.Error(), "encountered a cycle") {
+		t.Fatalf("encode self-containing []any: %v", err)
+	}
+	m := map[string]any{}
+	m["self"] = m
+	if _, err := r.EncodeJSONValue(types.NewValue("map<string,any>", m)); err == nil || !strings.Contains(err.Error(), "encountered a cycle") {
+		t.Fatalf("encode self-containing map: %v", err)
+	}
+	// 间接成环：map -> []any -> map。
+	inner := []any{nil}
+	outer := map[string]any{"list": inner}
+	inner[0] = outer
+	if _, err := r.EncodeJSONValue(types.NewValue("map<string,any>", outer)); err == nil || !strings.Contains(err.Error(), "encountered a cycle") {
+		t.Fatalf("encode indirect cycle: %v", err)
+	}
+	shared := []any{int64(1), "a"}
+	raw, err := r.EncodeJSONValue(types.NewValue("array<any>", []any{shared, shared, map[string]any{"k": shared}}))
+	if err != nil || string(raw) != `[[1,"a"],[1,"a"],{"k":[1,"a"]}]` {
+		t.Fatalf("encode shared container = %s, %v", raw, err)
+	}
+}
