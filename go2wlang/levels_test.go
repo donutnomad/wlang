@@ -930,12 +930,14 @@ func TestV2RejectsFixedArrayBoxing(t *testing.T) {
 		{"struct field", "h := holder{V: [2]int{1, 2}}\n\t_ = h\n\treturn 0", true},
 		{"compare with any", "var x any\n\treturn len([]bool{x == [2]int{1, 2}})", true},
 		{"func lit return", "f := func() any { return [2]int{1, 2} }\n\t_ = f\n\treturn 0", true},
+		{"builtins are fine", "xs := make([]int, 0, 2)\n\txs = append(xs, 1)\n\tp := new(int)\n\tm := map[string]int{}\n\tdelete(m, \"a\")\n\treturn len(xs) + *p", false},
+		{"unresolved import call", "missing.Do(1)\n\treturn 0", false},
 		{"slice is fine", "xs := []any{[]int{1, 2}}\n\treturn len(xs)", false},
 		{"array alone is fine", "a := [2]int{1, 2}\n\tb := [2]int{1, 2}\n\tif a == b {\n\t\treturn 1\n\t}\n\treturn 0", false},
 		{"array in struct is fine", "h := plain{V: [2]int{1, 2}}\n\treturn h.V[0]", false},
 	}
 	for _, tc := range cases {
-		src := []byte("package p\ntype holder struct{ V any }\ntype plain struct{ V [2]int }\n" +
+		src := []byte("package p\nimport \"example.com/nothere/missing\"\ntype holder struct{ V any }\ntype plain struct{ V [2]int }\n" +
 			"func sink(x any) {}\nfunc sink2(n int, xs ...any) {}\nfunc F() int {\n\t" + tc.body + "\n}\n")
 		if _, err := go2wlang.TranslateFileDetailed(src, go2wlang.Options{FuncName: "F"}); err != nil && diagFeature(err) == feature {
 			t.Errorf("%s: v1 must not reject: %v", tc.name, err)

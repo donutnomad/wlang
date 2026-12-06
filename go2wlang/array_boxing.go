@@ -30,7 +30,7 @@ func (t *translator) rejectArrayBoxing(root ast.Node) error {
 		if src == nil || gotypes.IsInterface(src) {
 			return
 		}
-		if _, ok := gotypes.Unalias(src).Underlying().(*gotypes.Array); ok {
+		if _, ok := underOf(src).(*gotypes.Array); ok {
 			found = t.unsupported("syntax.array.interface-boxing", e,
 				"fixed-size array "+src.String()+" converted to an interface",
 				"use a slice, or keep the array inside a struct field")
@@ -81,7 +81,7 @@ func (t *translator) rejectArrayBoxing(root ast.Node) error {
 				}
 				break
 			}
-			sig, _ := gotypes.Unalias(t.info.TypeOf(x.Fun)).Underlying().(*gotypes.Signature)
+			sig, _ := underOf(t.info.TypeOf(x.Fun)).(*gotypes.Signature)
 			if sig == nil || x.Ellipsis.IsValid() {
 				break
 			}
@@ -106,7 +106,7 @@ func (t *translator) rejectArrayBoxing(root ast.Node) error {
 				}
 			}
 		case *ast.CompositeLit:
-			switch u := gotypes.Unalias(t.info.TypeOf(x)).Underlying().(type) {
+			switch u := underOf(t.info.TypeOf(x)).(type) {
 			case *gotypes.Slice:
 				t.checkElems(x, u.Elem(), u.Elem(), check)
 			case *gotypes.Array:
@@ -129,7 +129,7 @@ func (t *translator) rejectArrayBoxing(root ast.Node) error {
 				}
 			}
 		case *ast.SendStmt:
-			if ch, ok := gotypes.Unalias(t.info.TypeOf(x.Chan)).Underlying().(*gotypes.Chan); ok {
+			if ch, ok := underOf(t.info.TypeOf(x.Chan)).(*gotypes.Chan); ok {
 				check(x.Value, ch.Elem())
 			}
 		case *ast.BinaryExpr:
@@ -148,7 +148,7 @@ func (t *translator) rejectArrayBoxing(root ast.Node) error {
 func (t *translator) checkElems(x *ast.CompositeLit, key, elem gotypes.Type, check func(ast.Expr, gotypes.Type)) {
 	for _, el := range x.Elts {
 		if kv, ok := el.(*ast.KeyValueExpr); ok {
-			if _, isMap := gotypes.Unalias(t.info.TypeOf(x)).Underlying().(*gotypes.Map); isMap {
+			if _, isMap := underOf(t.info.TypeOf(x)).(*gotypes.Map); isMap {
 				check(kv.Key, key)
 			}
 			check(kv.Value, elem)
@@ -156,4 +156,12 @@ func (t *translator) checkElems(x *ast.CompositeLit, key, elem gotypes.Type, che
 		}
 		check(el, elem)
 	}
+}
+
+// underOf 返回类型的底层类型；类型信息缺失（nil）时返回 nil。
+func underOf(typ gotypes.Type) gotypes.Type {
+	if typ == nil {
+		return nil
+	}
+	return gotypes.Unalias(typ).Underlying()
 }
