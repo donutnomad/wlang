@@ -1,0 +1,325 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "any",
+            "items": [
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "1"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              },
+              {
+                "literal": {
+                  "type": "uint",
+                  "value": "2"
+                }
+              },
+              {
+                "literal": {
+                  "type": "uint64",
+                  "value": "2"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "a"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "b"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "c"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "d"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "uint"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "e"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "3"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "uint"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "var": "a"
+            },
+            {
+              "var": "b"
+            },
+            {
+              "var": "c"
+            },
+            {
+              "var": "d"
+            },
+            {
+              "var": "e"
+            },
+            {
+              "iface.eq": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "0"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "2"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "3"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "0"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

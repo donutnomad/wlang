@@ -22,6 +22,7 @@ import (
 	"github.com/donutnomad/wlang/capability"
 	"github.com/donutnomad/wlang/go2wlang"
 	"github.com/donutnomad/wlang/go2wlang/testdata/differential"
+	wltypes "github.com/donutnomad/wlang/types"
 	"github.com/donutnomad/wlang/wflang"
 )
 
@@ -165,6 +166,25 @@ var v1KnownCases = []v1KnownCase{
 	{fn: differential.AnyNilInterfaceIsNil, feature: "semantics.pointer-cell", v1: "failure", row: "P2b nil 接口：v1 编译期拒绝 nil == y（E_NIL_RECEIVER）"},
 	{fn: differential.SwitchAnyTypedNilCaseNil, feature: "semantics.pointer-cell", v1: "failure", row: "P2b switch any 的 case nil：v1 没有 *int64 的零值"},
 	{fn: differential.AnyIncomparableComparePanics, feature: "semantics.interface-boxing", v1: "true", row: "P2e：any 中动态类型不可比较时 Go panic，v1/v2 按内容比较"},
+	// P2e：接口装箱（v2box.go）。v1 的值待在 P2e 之前的 main 上实测。
+	{fn: differential.BoxSliceNamedAssert, feature: "semantics.interface-boxing", v1: `[false,true,false,false,false,true]`, row: "P2e"},
+	{fn: differential.BoxSliceIntVsInt64, feature: "semantics.interface-boxing", v1: `[true,true,true,false,false,true,true,false,false]`, row: "P2e"},
+	{fn: differential.BoxMapValuesAssert, feature: "semantics.interface-boxing", v1: `[true,true,false,true,false,false,false]`, row: "P2e"},
+	{fn: differential.BoxMapSetAndRead, feature: "semantics.interface-boxing", v1: `[true,false,true,true]`, row: "P2e"},
+	{fn: differential.BoxTypeSwitchSlots, feature: "semantics.interface-boxing", v1: `["string","string","int","int","other","other","nil","float64","other"]`, row: "P2e"},
+	{fn: differential.BoxCompareSlots, feature: "semantics.interface-boxing", v1: `[true,true,true,false,true,true,true]`, row: "P2e"},
+	{fn: differential.BoxIncomparableSlotsPanic, feature: "semantics.interface-boxing", v1: "true", row: "P2e"},
+	{fn: differential.BoxIncomparableMapValuesPanic, feature: "semantics.interface-boxing", v1: "true", row: "P2e"},
+	{fn: differential.BoxComparableMixedKindsDoNotPanic, feature: "semantics.interface-boxing", v1: "false", row: "P2e（Go 一致）"},
+	{fn: differential.BoxStructAnyField, feature: "semantics.interface-boxing", v1: `[false,true,true,false]`, row: "P2e"},
+	{fn: differential.BoxAppendAny, feature: "semantics.interface-boxing", v1: `[false,true,false,true]`, row: "P2e"},
+	{fn: differential.BoxNestedContainers, feature: "semantics.interface-boxing", v1: "failure", row: "P2e"},
+	{fn: differential.BoxChanAny, feature: "semantics.interface-boxing", v1: `[false,true,true]`, row: "P2e"},
+	{fn: differential.BoxCopyAndSlice, feature: "semantics.interface-boxing", v1: `[false,false,true]`, row: "P2e"},
+	{fn: differential.BoxPointerInSlot, feature: "semantics.interface-boxing", v1: `[true,true,true,true]`, row: "P2e"},
+	{fn: differential.BoxNilInSlot, feature: "semantics.interface-boxing", v1: `[true,false,false,true]`, row: "P2e（Go 一致）"},
+	{fn: differential.BoxFuncArgFromSlot, feature: "semantics.interface-boxing", v1: `[false,true,false,true]`, row: "P2e"},
+	{fn: differential.BoxStructInSlot, feature: "semantics.interface-boxing", v1: "failure", row: "P2e"},
 	{fn: differential.KnownBareBlockShadow, feature: "semantics.block-scope", v1: "2", row: "lower_typed.go 裸块 if true 包裹"},
 	{fn: differential.KnownBareBlockClosureCapture, feature: "semantics.block-scope", v1: "10", row: "裸块（Go 一致）"},
 	{fn: differential.KnownArrayAssignShares, feature: "semantics.array-copy", v1: "9", row: "go-subset 定长数组生成期拒绝"},
@@ -840,7 +860,8 @@ func runTranslatedPayload(t *testing.T, level capability.Level, res *go2wlang.Re
 	if err != nil {
 		return outcome{failed: true, detail: err.Error()}
 	}
-	raw, _ := json.Marshal(value.Go())
+	// 宿主读程序结果：v2 的 any 槽位装箱，经 types.Unbox 还原成 v1 形态的 Go 值（接口装箱的宿主边界）。
+	raw, _ := json.Marshal(wltypes.Unbox(value))
 	return outcome{value: normalJSON(raw)}
 }
 

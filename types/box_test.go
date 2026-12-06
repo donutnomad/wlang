@@ -1,0 +1,92 @@
+package types
+
+import (
+	"reflect"
+	"testing"
+)
+
+func TestBoxAny(t *testing.T) {
+	if BoxAny(NewValue(TNull, nil)) != nil || BoxAny(NewValue(TAny, nil)) != nil || BoxAny(NewValue(TError, nil)) != nil {
+		t.Fatal("untyped nil must stay a bare nil")
+	}
+	if got := BoxAny(NewValue("*int", nil)); got != NewValue("*int", nil) {
+		t.Fatalf("typed nil pointer must be boxed, got %#v", got)
+	}
+	if got := BoxAny(NewValue(TAny, "raw")); got != "raw" {
+		t.Fatalf("a value without dynamic type stays bare, got %#v", got)
+	}
+	named := NewValue("p.Status", "a")
+	if got := BoxAny(named); got != named {
+		t.Fatalf("named value must be boxed as is, got %#v", got)
+	}
+}
+
+func TestNewArrayAtBoxesAnyOnlyAtV2(t *testing.T) {
+	elems := []Value{NewValue("p.Status", "a"), NewValue(TInt64, int64(2))}
+	v1, err := NewArrayAt("wflang/v1", TAny, elems)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v1.Go().([]any); got[0] != "a" || got[1] != int64(2) {
+		t.Fatalf("v1 carriers must stay bare: %#v", got)
+	}
+	v2, err := NewArrayAt("wflang/v2", TAny, elems)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v2.Go().([]any); got[0] != elems[0] || got[1] != elems[1] {
+		t.Fatalf("v2 carriers must be boxed: %#v", got)
+	}
+}
+
+func TestUnboxRestoresV1Shape(t *testing.T) {
+	inner := NewValue("array<any>", []any{NewValue(TInt64, int64(1)), NewValue("p.Status", "a")})
+	m := NewValue("map<string,any>", map[string]any{
+		"xs": inner,
+		"n":  NewValue(TString, "s"),
+		"z":  nil,
+	})
+	got := Unbox(m).(map[string]any)
+	want := map[string]any{"xs": []any{int64(1), "a"}, "n": "s", "z": nil}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("Unbox = %#v, want %#v", got, want)
+	}
+	// 原容器不被改写。
+	if _, ok := m.Go().(map[string]any)["n"].(Value); !ok {
+		t.Fatal("Unbox modified its input")
+	}
+}
+
+func TestUnboxKeepsAliasWhenNothingIsBoxed(t *testing.T) {
+	items := []any{int64(1), map[string]any{"k": "v"}}
+	got := Unbox(NewValue("array<any>", items)).([]any)
+	if &got[0] != &items[0] {
+		t.Fatal("Unbox copied a carrier without boxed elements")
+	}
+	typed := []string{"a"}
+	if got := Unbox(NewValue("array<string>", typed)).([]string); &got[0] != &typed[0] {
+		t.Fatal("typed slice must be returned as is")
+	}
+}
+
+func TestUnboxRecordFieldsAndCycles(t *testing.T) {
+	rec := NewRecord("p.Doc", map[string]Value{
+		"Meta": NewValue(TAny, []any{NewValue(TInt64, int64(1))}),
+		"N":    NewValue(TInt64, int64(2)),
+	})
+	got := Unbox(rec).(*Record)
+	meta, _ := got.Field("Meta")
+	if !reflect.DeepEqual(meta.Go(), []any{int64(1)}) || meta.TypeName() != TAny {
+		t.Fatalf("unboxed record field = %s %#v", meta.TypeName(), meta.Go())
+	}
+	if orig, _ := rec.Go().(*Record).Field("Meta"); !reflect.DeepEqual(orig.Go(), []any{NewValue(TInt64, int64(1))}) {
+		t.Fatal("Unbox modified the record")
+	}
+	loop := map[string]any{}
+	loop["self"] = NewValue("map<string,any>", loop)
+	loop["n"] = NewValue(TInt64, int64(1))
+	out := Unbox(NewValue("map<string,any>", loop)).(map[string]any)
+	if out["n"] != int64(1) {
+		t.Fatalf("cyclic map: %#v", out["n"])
+	}
+}

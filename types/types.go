@@ -323,6 +323,13 @@ func arrayElemCarrierOK(level capability.Level, elem string, val any) bool {
 func buildTypedSlice(level capability.Level, elem string, elems []Value) any {
 	if level == capability.V2 {
 		switch elem {
+		case TAny:
+			// v2：any 槽位装箱，元素保留动态类型名（box.go）。
+			out := make([]any, len(elems))
+			for i, e := range elems {
+				out[i] = BoxAny(e)
+			}
+			return out
 		case TInt:
 			out := make([]int, len(elems))
 			for i, e := range elems {

@@ -1,0 +1,231 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "a": {
+          "array": {
+            "elem": "any",
+            "items": [
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "a"
+                }
+              },
+              {
+                "array": {
+                  "elem": "string",
+                  "items": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "x"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "3"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "arr.make": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "any"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "3"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "expr": {
+        "copy": [
+          {
+            "var": "b"
+          },
+          {
+            "var": "a"
+          }
+        ]
+      }
+    },
+    {
+      "let": {
+        "c": {
+          "arr.slice": [
+            {
+              "var": "a"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "1"
+              }
+            },
+            {
+              "arr.len": [
+                {
+                  "var": "a"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "x"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "arr.get": [
+                {
+                  "var": "b"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Status"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "y"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "arr.get": [
+                {
+                  "var": "c"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Tags"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "z"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "arr.get": [
+                {
+                  "var": "c"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "var": "x"
+            },
+            {
+              "var": "y"
+            },
+            {
+              "var": "z"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Tags": {
+      "fingerprint": "f3b3a86605d2c0a58fd8205b4aaf98769519c94225bdae28197834c84397fe22",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Tags",
+      "kind": "alias",
+      "language_name": "differential.Tags",
+      "underlying": "[]string"
+    }
+  }
+}

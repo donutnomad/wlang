@@ -833,6 +833,12 @@ type anyMapKey uintptr
 
 func (r *Registry) encodeAnyCarrier(level capability.Level, carrier any, path string, active map[any]bool) (any, error) {
 	switch current := carrier.(type) {
+	case types.Value:
+		// v2 的 any 槽位装箱（types.BoxAny）：编码装箱值的载体，两个级别的 JSON 相同。
+		// v1 的槽位里没有 Value，保持原来的行为。
+		if level == capability.V2 {
+			return r.encodeAnyCarrier(level, current.Go(), path, active)
+		}
 	case *types.Record:
 		id, ok := r.resolveCodecType(level, current.TypeName())
 		if !ok {

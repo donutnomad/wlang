@@ -635,7 +635,7 @@ func (e *Executor) execForeach(x *ast.Foreach) (types.Value, Signal, error) {
 		e.scope = e.scope.Push()
 		iterScope := e.scope
 		if x.As != "" {
-			e.scope.Let(x.As, types.NewValue(elemName, items.Index(i).Interface()), "")
+			e.scope.Let(x.As, e.slotValue(elemName, items.Index(i).Interface()), "")
 		}
 		if x.Index != "" {
 			e.scope.Let(x.Index, e.intResult(i), "")

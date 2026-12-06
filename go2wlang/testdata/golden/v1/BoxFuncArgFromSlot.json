@@ -1,0 +1,226 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "check": {
+          "fn": {
+            "do": [
+              {
+                "let": [
+                  [
+                    "_",
+                    "a"
+                  ],
+                  {
+                    "type.assert.ok": [
+                      {
+                        "var": "x"
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "differential.Status"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "let": [
+                  [
+                    "_",
+                    "b"
+                  ],
+                  {
+                    "type.assert.ok": [
+                      {
+                        "var": "x"
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "string"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "return": {
+                  "array": {
+                    "elem": "boolean",
+                    "items": [
+                      {
+                        "var": "a"
+                      },
+                      {
+                        "var": "b"
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "params": [
+              [
+                "x",
+                "any"
+              ]
+            ],
+            "returns": [
+              "array\u003cboolean\u003e"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "any",
+            "items": [
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "a"
+                }
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "a"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "r1": {
+          "call": {
+            "args": [
+              {
+                "arr.get": [
+                  {
+                    "var": "xs"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "0"
+                    }
+                  }
+                ]
+              }
+            ],
+            "fn": {
+              "var": "check"
+            }
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "r2": {
+          "call": {
+            "args": [
+              {
+                "arr.get": [
+                  {
+                    "var": "xs"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            ],
+            "fn": {
+              "var": "check"
+            }
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "arr.get": [
+                {
+                  "var": "r1"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "r1"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "r2"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "r2"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    }
+  }
+}

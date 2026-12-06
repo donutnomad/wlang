@@ -1,0 +1,180 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "ch": {
+          "chan": [
+            "any",
+            {
+              "literal": {
+                "type": "int",
+                "value": "2"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "expr": {
+        "ch.send": [
+          {
+            "var": "ch"
+          },
+          {
+            "type.retag": [
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "a"
+                }
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "differential.Status"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expr": {
+        "ch.send": [
+          {
+            "var": "ch"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "let": [
+        [
+          "v",
+          "_"
+        ],
+        {
+          "ch.recv": [
+            {
+              "var": "ch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "w",
+          "_"
+        ],
+        {
+          "ch.recv": [
+            {
+              "var": "ch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "a"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "v"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Status"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "b"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "v"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "c"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "w"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "var": "a"
+            },
+            {
+              "var": "b"
+            },
+            {
+              "var": "c"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    }
+  }
+}

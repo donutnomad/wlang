@@ -1,0 +1,67 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "any",
+            "items": [
+              {
+                "array": {
+                  "elem": "int",
+                  "items": [
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "2"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "iface.eq": [
+          {
+            "arr.get": [
+              {
+                "var": "xs"
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "0"
+                }
+              }
+            ]
+          },
+          {
+            "arr.get": [
+              {
+                "var": "xs"
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "1"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

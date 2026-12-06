@@ -22,6 +22,12 @@ func equalAt(level capability.Level, a, b types.Value) (eq bool, err error) {
 	}
 	defer func() {
 		if r := recover(); r != nil {
+			if bad, ok := r.(incomparable); ok {
+				// 与 Go 一样：动态类型相同且不可比较的两个 any 比较时 panic。
+				eq, err = false, werr.Newf(werr.CodeRuntime,
+					"runtime error: comparing uncomparable type %s", bad.typeName)
+				return
+			}
 			bad, ok := r.(nonCellPointer)
 			if !ok {
 				panic(r)
@@ -30,7 +36,15 @@ func equalAt(level capability.Level, a, b types.Value) (eq bool, err error) {
 				"pointer value of type %s carries %T, not a pointer cell; decode wflang/v2 payloads with registry.DecodeJSONValueAt", bad.typeName, bad.carrier)
 		}
 	}()
-	return equalValuesV2(a, b), nil
+	return equalValuesV2(dynamicValue(level, a), dynamicValue(level, b)), nil
+}
+
+// incomparable 在 equalValuesV2 的递归里报告动态类型相同、但类型不可比较（slice、map、函数）的两个值，
+// 由 equalAt 转成 E_RUNTIME。
+type incomparable struct{ typeName string }
+
+func incomparableTypeName(name string) bool {
+	return strings.HasPrefix(name, "array<") || strings.HasPrefix(name, "map<") || types.IsFuncType(name)
 }
 
 // nonCellPointer 在 equalValuesV2 的递归里报告非单元的指针 carrier，由 equalAt 转成错误。
@@ -47,10 +61,16 @@ func equalValuesV2(a, b types.Value) bool {
 	if nilPointerLike(a) && nilPointerLike(b) {
 		// 两个 nil：类型相同，或一侧是没有类型的 nil（静态指针与 nil 字面量比较）时相等；
 		// 不同类型的 nil 只能经 any 相遇（nil *int 与 nil *string），与 Go 一样不相等。
+		if a.TypeName() == b.TypeName() && incomparableTypeName(a.TypeName()) {
+			panic(incomparable{a.TypeName()})
+		}
 		return a.TypeName() == b.TypeName() || untypedNil(a) || untypedNil(b)
 	}
 	if a.TypeName() != b.TypeName() {
 		return false
+	}
+	if incomparableTypeName(a.TypeName()) {
+		panic(incomparable{a.TypeName()})
 	}
 	switch a.TypeName() {
 	case types.TBigInt:

@@ -1,0 +1,201 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "map": {
+            "entries": [],
+            "type": [
+              "string",
+              "any"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "map.set": [
+          {
+            "var": "m"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "s"
+            }
+          },
+          {
+            "type.retag": [
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "a"
+                }
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "differential.Status"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expr": {
+        "map.set": [
+          {
+            "var": "m"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "n"
+            }
+          },
+          {
+            "literal": {
+              "type": "int64",
+              "value": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "let": [
+        [
+          "v",
+          "ok"
+        ],
+        {
+          "map.get": [
+            {
+              "var": "m"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "s"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isStatus"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "v"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Status"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "w": {
+          "map.value": [
+            {
+              "var": "m"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "n"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isInt64"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "w"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isInt"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "w"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "var": "ok"
+            },
+            {
+              "var": "isStatus"
+            },
+            {
+              "var": "isInt64"
+            },
+            {
+              "var": "isInt"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    }
+  }
+}

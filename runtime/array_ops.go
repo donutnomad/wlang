@@ -43,6 +43,22 @@ func carrierElement(item types.Value, t reflect.Type) (reflect.Value, bool) {
 	return reflect.Value{}, false
 }
 
+// carrierElement 在 v2 的 any 槽位里装箱，其余与包级 carrierElement 相同。
+func (e *Executor) carrierElement(elem string, item types.Value, t reflect.Type) (reflect.Value, bool) {
+	if !e.boxesAny(elem) {
+		return carrierElement(item, t)
+	}
+	boxed := types.BoxAny(item)
+	if boxed == nil {
+		return reflect.Zero(t), true
+	}
+	rv := reflect.ValueOf(boxed)
+	if rv.Type().AssignableTo(t) {
+		return rv, true
+	}
+	return reflect.Value{}, false
+}
+
 func arrayPush(e *Executor, c *ast.Call) (types.Value, error) {
 	if len(c.Args) != 2 {
 		return types.Value{}, werr.Newf(werr.CodeASTShape,
@@ -71,7 +87,7 @@ func arrayPush(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, err
 	}
 	item = e.coerceAssign(elem, item)
-	stored, ok := carrierElement(item, items.Type().Elem())
+	stored, ok := e.carrierElement(elem, item, items.Type().Elem())
 	if !ok || !e.valueAssignableTo(item, elem) {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.push element expects %s, got %s", elem, item.TypeName()).WithPath(c.Args[1].Path())
@@ -122,7 +138,7 @@ func arrayGet(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	return types.NewValue(elem, items.Index(idx).Interface()), nil
+	return e.slotValue(elem, items.Index(idx).Interface()), nil
 }
 
 func arraySet(e *Executor, c *ast.Call) (types.Value, error) {
@@ -153,7 +169,7 @@ func arraySet(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, err
 	}
 	item = e.coerceAssign(elem, item)
-	stored, ok := carrierElement(item, items.Type().Elem())
+	stored, ok := e.carrierElement(elem, item, items.Type().Elem())
 	if !ok || !e.valueAssignableTo(item, elem) {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.set element expects %s, got %s", elem, item.TypeName()).WithPath(c.Args[2].Path())

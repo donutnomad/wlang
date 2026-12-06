@@ -176,6 +176,7 @@ func (e *Executor) typeLanguageName(id string) string {
 // 不退回按载体的反射类型推断（Status("a") 不是 string）。
 func (e *Executor) valueMatches(v types.Value, target string) bool {
 	if e.Level() == capability.V2 {
+		v = dynamicValue(e.Level(), v)
 		if v.TypeName() == target {
 			return true
 		}

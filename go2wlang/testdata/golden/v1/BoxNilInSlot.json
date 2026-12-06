@@ -1,0 +1,142 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "any",
+            "items": [
+              {
+                "literal": {
+                  "type": "null",
+                  "value": null
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "0"
+                }
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": ""
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "m": {
+          "zero": "map\u003cstring,any\u003e"
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "==": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "0"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "2"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "map.value": [
+                    {
+                      "var": "m"
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "missing"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

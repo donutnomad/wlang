@@ -141,7 +141,7 @@ func (e *Executor) evalMapLit(x *ast.MapLit) (types.Value, error) {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"map key: %v", err).WithPath(x.Path())
 		}
-		rv, err := coerceToReflect(vv, vt)
+		rv, err := e.slotCarrier(x.ValType, vv, vt)
 		if err != nil {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"map value: %v", err).WithPath(x.Path())
@@ -185,7 +185,11 @@ func (e *Executor) evalDescriptorMapLit(x *ast.MapLit) (types.Value, error) {
 		if err := e.hostValidate(x.ValType, value, x.Path()); err != nil {
 			return types.Value{}, err
 		}
-		result[keyString] = value.Go()
+		if e.boxesAny(x.ValType) {
+			result[keyString] = types.BoxAny(value)
+		} else {
+			result[keyString] = value.Go()
+		}
 	}
 	return types.NewValue(types.MapType(x.KeyType, x.ValType), result), nil
 }
@@ -349,6 +353,12 @@ func mapGet(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.NewValue(types.TupleType([]string{valType, types.TBoolean}),
 			[]any{zero.Go(), false}), nil
 	}
+	if e.boxesAny(valType) {
+		// v2：any 槽位读出动态类型，tuple 的元素类型名是动态类型名，载体里没有装箱值。
+		slot := e.slotValue(valType, got.Interface())
+		return types.NewValue(types.TupleType([]string{slot.TypeName(), types.TBoolean}),
+			[]any{slot.Go(), true}), nil
+	}
 	return types.NewValue(types.TupleType([]string{valType, types.TBoolean}),
 		[]any{got.Interface(), true}), nil
 }
@@ -374,7 +384,7 @@ func mapValue(e *Executor, c *ast.Call) (types.Value, error) {
 	if !got.IsValid() {
 		return mapZero(e, rv, valType, c.Path())
 	}
-	return types.NewValue(valType, got.Interface()), nil
+	return e.slotValue(valType, got.Interface()), nil
 }
 
 // mapZero is the value a missing key reads as: the zero value of the map's
@@ -405,7 +415,7 @@ func mapZero(e *Executor, rv reflect.Value, valType, path string) (types.Value, 
 }
 
 func mapSet(e *Executor, c *ast.Call) (types.Value, error) {
-	rv, _, _, err := argMap(c, e)
+	rv, _, valType, err := argMap(c, e)
 	if err != nil {
 		return types.Value{}, err
 	}
@@ -425,7 +435,7 @@ func mapSet(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, werr.Newf(werr.CodeType, "map.set key: %v", err).WithPath(c.Path())
 	}
-	rvalue, err := coerceToReflect(vv, rv.Type().Elem())
+	rvalue, err := e.slotCarrier(valType, vv, rv.Type().Elem())
 	if err != nil {
 		return types.Value{}, werr.Newf(werr.CodeType, "map.set value: %v", err).WithPath(c.Path())
 	}
@@ -523,7 +533,7 @@ func mapValues(e *Executor, c *ast.Call) (types.Value, error) {
 	}
 	out := make([]types.Value, 0, rv.Len())
 	for _, key := range sortedMapKeys(rv) {
-		out = append(out, types.NewValue(valType, rv.MapIndex(key).Interface()))
+		out = append(out, e.slotValue(valType, rv.MapIndex(key).Interface()))
 	}
 	return types.NewArrayAt(e.Level(), valType, out)
 }
@@ -600,7 +610,7 @@ func (e *Executor) execSelect(x *ast.SelectStmt) (types.Value, Signal, error) {
 			if err != nil {
 				return types.Value{}, sigNone, err
 			}
-			rsend, err := coerceToReflect(sendV, chRV.Type().Elem())
+			rsend, err := e.slotCarrier(elem, sendV, chRV.Type().Elem())
 			if err != nil {
 				return types.Value{}, sigNone, werr.Newf(werr.CodeType,
 					"select case %d send: %v", i, err).WithPath(x.Path())
@@ -651,7 +661,7 @@ func (e *Executor) execSelect(x *ast.SelectStmt) (types.Value, Signal, error) {
 			if recv.IsValid() {
 				carrier = recv.Interface()
 			}
-			e.scope.Let(sc.BindVal, types.NewValue(p.elemTyp, carrier), "")
+			e.scope.Let(sc.BindVal, e.slotValue(p.elemTyp, carrier), "")
 		}
 		if sc.BindOK != "" && sc.BindOK != "_" {
 			e.scope.Let(sc.BindOK, types.NewValue(types.TBoolean, ok), "")
@@ -695,7 +705,7 @@ func splitChanTypeName(name string) (string, bool) {
 }
 
 func chanSend(e *Executor, c *ast.Call) (types.Value, error) {
-	rv, _, err := argChan(c, e)
+	rv, elem, err := argChan(c, e)
 	if err != nil {
 		return types.Value{}, err
 	}
@@ -707,7 +717,7 @@ func chanSend(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	rvalue, err := coerceToReflect(vv, rv.Type().Elem())
+	rvalue, err := e.slotCarrier(elem, vv, rv.Type().Elem())
 	if err != nil {
 		return types.Value{}, werr.Newf(werr.CodeType, "ch.send: %v", err).WithPath(c.Path())
 	}
@@ -748,6 +758,12 @@ func chanRecv(e *Executor, c *ast.Call) (types.Value, error) {
 		carrier = recv.Interface()
 	}
 	// Returns tuple<T, boolean> mirroring Go's `v, ok := <-ch`.
+	if e.boxesAny(elem) {
+		// v2：any 通道读出动态类型，tuple 的元素类型名是动态类型名（同 map.get）。
+		slot := e.slotValue(elem, carrier)
+		return types.NewValue(types.TupleType([]string{slot.TypeName(), types.TBoolean}),
+			[]any{slot.Go(), ok}), nil
+	}
 	return types.NewValue(types.TupleType([]string{elem, types.TBoolean}),
 		[]any{carrier, ok}), nil
 }

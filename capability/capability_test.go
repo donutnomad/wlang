@@ -55,12 +55,13 @@ func TestTableShape(t *testing.T) {
 }
 
 func TestPlannedFallsBackToV1(t *testing.T) {
-	f, ok := Lookup("semantics.interface-boxing")
-	if !ok || f.At(V2) != Planned {
-		t.Fatalf("interface-boxing: %+v", f)
-	}
-	if f.Effective(V2) != Differs || Effective(V2, f.ID) != Differs {
+	// P2e 之后表里没有 V2 planned 的特性，用合成特性验证回退规则。
+	f := Feature{ID: "semantics.synthetic", Layer: LayerSemantics, V1: Differs, V2: Planned}
+	if f.Effective(V2) != Differs || f.Effective(V1) != Differs {
 		t.Fatal("planned v2 feature must behave as v1")
+	}
+	if f, ok := Lookup("semantics.interface-boxing"); !ok || f.At(V2) != Supported || Effective(V2, f.ID) != Supported {
+		t.Fatalf("interface-boxing: %+v", f)
 	}
 	if Effective(V1, "no.such.feature") != "" {
 		t.Fatal("unknown feature has a status")

@@ -1,0 +1,261 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "any",
+            "items": [
+              {
+                "struct": [
+                  "differential.Order",
+                  {
+                    "ID": {
+                      "literal": {
+                        "type": "string",
+                        "value": "o1"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "struct": [
+                  "differential.Order",
+                  {
+                    "ID": {
+                      "literal": {
+                        "type": "string",
+                        "value": "o2"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "a",
+          "ok1"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Order"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "b",
+          "ok2"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Order"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok3"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "*differential.Order"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "var": "ok1"
+            },
+            {
+              "==": [
+                {
+                  "var": "a.ID"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "o1"
+                  }
+                }
+              ]
+            },
+            {
+              "var": "ok2"
+            },
+            {
+              "==": [
+                {
+                  "var": "b.ID"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "o2"
+                  }
+                }
+              ]
+            },
+            {
+              "var": "ok3"
+            },
+            {
+              "==": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "0"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "xs"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "0"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "struct": [
+                    "differential.Order",
+                    {
+                      "ID": {
+                        "literal": {
+                          "type": "string",
+                          "value": "o1"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Order": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Order",
+      "fingerprint": "5fa533216e5fada82bda1aea1c3c4e0a6a718b76ced64a3d48b7f145297543ad",
+      "id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Order",
+      "kind": "pointer",
+      "language_name": "*differential.Order"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Order": {
+      "fields": [
+        {
+          "go_name": "ID",
+          "json_name": "ID",
+          "type_id": "string"
+        }
+      ],
+      "fingerprint": "cc9f6cbb8c37455a043441e12e6e9d2d8025595cb42714565ab89d503d577432",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Order",
+      "kind": "record",
+      "language_name": "differential.Order"
+    }
+  }
+}

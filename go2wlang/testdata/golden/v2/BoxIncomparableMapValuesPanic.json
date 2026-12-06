@@ -1,0 +1,115 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "map": {
+            "entries": [
+              [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a"
+                  }
+                },
+                {
+                  "map": {
+                    "entries": [
+                      [
+                        {
+                          "literal": {
+                            "type": "string",
+                            "value": "k"
+                          }
+                        },
+                        {
+                          "literal": {
+                            "type": "int",
+                            "value": "1"
+                          }
+                        }
+                      ]
+                    ],
+                    "type": [
+                      "string",
+                      "int"
+                    ]
+                  }
+                }
+              ],
+              [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "b"
+                  }
+                },
+                {
+                  "map": {
+                    "entries": [
+                      [
+                        {
+                          "literal": {
+                            "type": "string",
+                            "value": "k"
+                          }
+                        },
+                        {
+                          "literal": {
+                            "type": "int",
+                            "value": "1"
+                          }
+                        }
+                      ]
+                    ],
+                    "type": [
+                      "string",
+                      "int"
+                    ]
+                  }
+                }
+              ]
+            ],
+            "type": [
+              "string",
+              "any"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "iface.eq": [
+          {
+            "map.value": [
+              {
+                "var": "m"
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "a"
+                }
+              }
+            ]
+          },
+          {
+            "map.value": [
+              {
+                "var": "m"
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "b"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
