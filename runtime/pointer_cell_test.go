@@ -194,11 +194,22 @@ func TestIfaceEqTable(t *testing.T) {
 		{"different typed nils", nilIntPtr, nilStrPtr, false},
 		{"nil slice vs untyped nil", nilSlice, untyped, false},
 		{"named nil slice vs untyped nil", namedNil, untyped, false},
-		{"named nil slice vs same", namedNil, types.NewValue("p.Items", nil), true},
 		{"named nil slice vs nil slice", namedNil, nilSlice, false},
 		{"untyped nil vs value", untyped, one, false},
 		{"equal values", one, types.NewValue(types.TInt64, int64(1)), true},
 	}
+	// 同一个具名 slice 类型的两个 nil 经 any 比较：Go panic（动态类型不可比较），与 nil 值无关。
+	t.Run("named nil slice vs same panics", func(t *testing.T) {
+		scope := NewScope()
+		scope.LetReadOnly("a", namedNil)
+		scope.LetReadOnly("b", types.NewValue("p.Items", nil))
+		e := NewExecutor(context.Background(), scope, reg, nil, Budget{})
+		e.SetLevel(capability.V2)
+		_, err := ifaceEq(e, &ast.Call{Op: "iface.eq", Args: []ast.Node{&ast.Var{Name: "a"}, &ast.Var{Name: "b"}}})
+		if err == nil || !strings.Contains(err.Error(), "comparing uncomparable type p.Items") {
+			t.Fatalf("err = %v", err)
+		}
+	})
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			scope := NewScope()

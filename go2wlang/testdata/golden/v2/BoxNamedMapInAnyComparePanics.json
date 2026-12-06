@@ -1,0 +1,133 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "any",
+            "items": [
+              {
+                "type.retag": [
+                  {
+                    "map": {
+                      "entries": [
+                        [
+                          {
+                            "literal": {
+                              "type": "string",
+                              "value": "a"
+                            }
+                          },
+                          {
+                            "literal": {
+                              "type": "int",
+                              "value": "1"
+                            }
+                          }
+                        ]
+                      ],
+                      "type": [
+                        "string",
+                        "int"
+                      ]
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "differential.FixDict"
+                    }
+                  }
+                ]
+              },
+              {
+                "type.retag": [
+                  {
+                    "map": {
+                      "entries": [
+                        [
+                          {
+                            "literal": {
+                              "type": "string",
+                              "value": "a"
+                            }
+                          },
+                          {
+                            "literal": {
+                              "type": "int",
+                              "value": "1"
+                            }
+                          }
+                        ]
+                      ],
+                      "type": [
+                        "string",
+                        "int"
+                      ]
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "differential.FixDict"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "iface.eq": [
+          {
+            "arr.get": [
+              {
+                "var": "xs"
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "0"
+                }
+              }
+            ]
+          },
+          {
+            "arr.get": [
+              {
+                "var": "xs"
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "1"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.FixDict": {
+      "fingerprint": "211f89c0b976f3c88be6966f13c4f5085cb2541178abaad42c33e56ca98c103d",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.FixDict",
+      "kind": "alias",
+      "language_name": "differential.FixDict",
+      "underlying": "map[string]int"
+    },
+    "map[string]int": {
+      "elem": "int",
+      "fingerprint": "87fafcfc26acfdb54d9a93bd8a055cfb5fec78047bfae1b944a90cae1ec6e85a",
+      "id": "map[string]int",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,int\u003e"
+    }
+  }
+}

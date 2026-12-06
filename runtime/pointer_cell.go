@@ -17,6 +17,21 @@ import (
 // equalAt 按语义级别比较两个值。v2 下遇到不是指针单元的指针 carrier（宿主用 v1 的
 // DecodeJSONValue 解码了 v2 程序的载荷）返回 E_TYPE，不静默退回按内容比较。
 func equalAt(level capability.Level, a, b types.Value) (eq bool, err error) {
+	return v2eq{}.equalAt(level, a, b)
+}
+
+// v2eq 是 v2 比较的上下文：named 判断具名类型（经注册表 descriptor 展开别名）的底层是不是
+// slice、map、函数，为 nil 时只按类型名本身判断。
+type v2eq struct{ named func(name string) bool }
+
+func (q v2eq) incomparable(name string) bool {
+	if incomparableTypeName(name) {
+		return true
+	}
+	return q.named != nil && q.named(name)
+}
+
+func (q v2eq) equalAt(level capability.Level, a, b types.Value) (eq bool, err error) {
 	if level != capability.V2 {
 		return equalValues(a, b), nil
 	}
@@ -36,7 +51,7 @@ func equalAt(level capability.Level, a, b types.Value) (eq bool, err error) {
 				"pointer value of type %s carries %T, not a pointer cell; decode wflang/v2 payloads with registry.DecodeJSONValueAt", bad.typeName, bad.carrier)
 		}
 	}()
-	return equalValuesV2(dynamicValue(level, a), dynamicValue(level, b)), nil
+	return q.equalValuesV2(dynamicValue(level, a), dynamicValue(level, b)), nil
 }
 
 // incomparable 在 equalValuesV2 的递归里报告动态类型相同、但类型不可比较（slice、map、函数）的两个值，
@@ -57,11 +72,11 @@ type nonCellPointer struct {
 //   - 类型名以 "*" 开头的值是指针：按单元身份比较（carrier 的地址；指向结构体的指针的
 //     carrier 是共享的 *types.Record，同样按地址）；nil 指针（含带类型的 nil）与 nil 相等。
 //   - 其余值逐层比较，遇到类型名以 "*" 开头的字段或元素同样按地址比较。
-func equalValuesV2(a, b types.Value) bool {
+func (q v2eq) equalValuesV2(a, b types.Value) bool {
 	if nilPointerLike(a) && nilPointerLike(b) {
 		// 两个 nil：类型相同，或一侧是没有类型的 nil（静态指针与 nil 字面量比较）时相等；
 		// 不同类型的 nil 只能经 any 相遇（nil *int 与 nil *string），与 Go 一样不相等。
-		if a.TypeName() == b.TypeName() && incomparableTypeName(a.TypeName()) {
+		if a.TypeName() == b.TypeName() && q.incomparable(a.TypeName()) {
 			panic(incomparable{a.TypeName()})
 		}
 		return a.TypeName() == b.TypeName() || untypedNil(a) || untypedNil(b)
@@ -69,7 +84,7 @@ func equalValuesV2(a, b types.Value) bool {
 	if a.TypeName() != b.TypeName() {
 		return false
 	}
-	if incomparableTypeName(a.TypeName()) {
+	if q.incomparable(a.TypeName()) {
 		panic(incomparable{a.TypeName()})
 	}
 	switch a.TypeName() {
@@ -81,7 +96,7 @@ func equalValuesV2(a, b types.Value) bool {
 	if isPointerTypeName(a.TypeName()) {
 		return sameCell(a.TypeName(), a.Go(), b.Go())
 	}
-	return deepEqualV2(reflect.ValueOf(a.Go()), reflect.ValueOf(b.Go()))
+	return q.deepEqualV2(reflect.ValueOf(a.Go()), reflect.ValueOf(b.Go()))
 }
 
 func isPointerTypeName(name string) bool { return strings.HasPrefix(name, "*") }
@@ -132,7 +147,7 @@ func ifaceEq(e *Executor, c *ast.Call) (types.Value, error) {
 	if ua || ub {
 		return types.NewValue(types.TBoolean, ua == ub), nil
 	}
-	eq, err := equalAt(e.Level(), a, b)
+	eq, err := e.equalAt(a, b)
 	if err != nil {
 		if le, ok := err.(*werr.LangError); ok {
 			return types.Value{}, le.WithPath(c.Path())
@@ -174,6 +189,37 @@ func (e *Executor) namedNilable(name string, depth int) bool {
 	return false
 }
 
+// namedIncomparable 报告具名类型的底层是不是 slice、map 或函数（经别名展开）：这样的两个
+// 同类型 any 比较时 Go panic。没有注册表时不存在具名类型，按「可比较」处理。
+func (e *Executor) namedIncomparable(name string) bool {
+	for depth := 0; e.registry != nil && depth <= 16; depth++ {
+		if incomparableTypeName(name) {
+			return true
+		}
+		d, ok := e.registry.Descriptor(name)
+		if !ok {
+			return false
+		}
+		switch d.Kind {
+		case types.TypeKindSlice, types.TypeKindMap:
+			return true
+		case types.TypeKindAlias:
+			name = d.Underlying
+			continue
+		}
+		return false
+	}
+	return false
+}
+
+// equalAt 是 v2 比较的入口：具名 slice、map 的不可比较性按 descriptor 判断。
+func (e *Executor) equalAt(a, b types.Value) (bool, error) {
+	if e.Level() != capability.V2 {
+		return equalValues(a, b), nil
+	}
+	return v2eq{named: e.namedIncomparable}.equalAt(e.Level(), a, b)
+}
+
 // nilPointerLike 是 null、nil carrier 与带类型的 nil 指针。
 func nilPointerLike(v types.Value) bool {
 	if nullLike(v) {
@@ -204,7 +250,7 @@ var recordPtrType = reflect.TypeOf((*types.Record)(nil))
 // deepEqualV2 与 reflect.DeepEqual 相同，只是：types.Value 按 equalValuesV2 比较（指针类型名
 // 按地址）；*types.Record 是结构体值的 carrier，按 equalRecordsV2 逐字段比较；其余 Go 指针按地址比较。
 // 只用 Kind 访问器读取叶子值，不调用 Interface，未导出字段也能比较。
-func deepEqualV2(a, b reflect.Value) bool {
+func (q v2eq) deepEqualV2(a, b reflect.Value) bool {
 	if !a.IsValid() || !b.IsValid() {
 		return a.IsValid() == b.IsValid()
 	}
@@ -212,7 +258,7 @@ func deepEqualV2(a, b reflect.Value) bool {
 		return false
 	}
 	if a.Type() == valueType && a.CanInterface() && b.CanInterface() {
-		return equalValuesV2(a.Interface().(types.Value), b.Interface().(types.Value))
+		return q.equalValuesV2(a.Interface().(types.Value), b.Interface().(types.Value))
 	}
 	switch a.Kind() {
 	case reflect.Bool:
@@ -235,24 +281,24 @@ func deepEqualV2(a, b reflect.Value) bool {
 			if a.Pointer() == b.Pointer() {
 				return true
 			}
-			return equalRecordsV2(recordAt(a), recordAt(b))
+			return q.equalRecordsV2(recordAt(a), recordAt(b))
 		}
 		return a.Pointer() == b.Pointer()
 	case reflect.Interface:
 		if a.IsNil() || b.IsNil() {
 			return a.IsNil() == b.IsNil()
 		}
-		return deepEqualV2(a.Elem(), b.Elem())
+		return q.deepEqualV2(a.Elem(), b.Elem())
 	case reflect.Struct:
 		for i := 0; i < a.NumField(); i++ {
-			if !deepEqualV2(a.Field(i), b.Field(i)) {
+			if !q.deepEqualV2(a.Field(i), b.Field(i)) {
 				return false
 			}
 		}
 		return true
 	case reflect.Array:
 		for i := 0; i < a.Len(); i++ {
-			if !deepEqualV2(a.Index(i), b.Index(i)) {
+			if !q.deepEqualV2(a.Index(i), b.Index(i)) {
 				return false
 			}
 		}
@@ -262,7 +308,7 @@ func deepEqualV2(a, b reflect.Value) bool {
 			return false
 		}
 		for i := 0; i < a.Len(); i++ {
-			if !deepEqualV2(a.Index(i), b.Index(i)) {
+			if !q.deepEqualV2(a.Index(i), b.Index(i)) {
 				return false
 			}
 		}
@@ -274,7 +320,7 @@ func deepEqualV2(a, b reflect.Value) bool {
 		iter := a.MapRange()
 		for iter.Next() {
 			bv := b.MapIndex(iter.Key())
-			if !bv.IsValid() || !deepEqualV2(iter.Value(), bv) {
+			if !bv.IsValid() || !q.deepEqualV2(iter.Value(), bv) {
 				return false
 			}
 		}
@@ -299,7 +345,7 @@ func recordAt(v reflect.Value) *types.Record {
 // equalRecordsV2 按 Go 比较两个结构体值：类型名相同，各字段按 equalValuesV2 比较（字段的类型名
 // 决定比较方式，*X 字段按地址）。字段别名表（JSON 名）不参与比较，载荷解码与字面量构造的
 // 同值结构体相等。指针字段不递归，自环结构体不会无限递归。
-func equalRecordsV2(a, b *types.Record) bool {
+func (q v2eq) equalRecordsV2(a, b *types.Record) bool {
 	if a.TypeName() != b.TypeName() {
 		return false
 	}
@@ -309,7 +355,7 @@ func equalRecordsV2(a, b *types.Record) bool {
 	}
 	for name, va := range fa {
 		vb, ok := fb[name]
-		if !ok || !equalValuesV2(va, vb) {
+		if !ok || !q.equalValuesV2(va, vb) {
 			return false
 		}
 	}

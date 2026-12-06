@@ -210,7 +210,7 @@ func (e *Executor) evalMatch(m *ast.Match) (types.Value, error) {
 		if err != nil {
 			return types.Value{}, err
 		}
-		eq, err := equalAt(e.Level(), v, w)
+		eq, err := e.equalAt(v, w)
 		if err != nil {
 			if le, ok := err.(*werr.LangError); ok {
 				return types.Value{}, le.WithPath(c.When.Path())
@@ -1124,7 +1124,7 @@ func equalityOp(want bool) opHandler {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"equality expects 2 args").WithPath(c.Path())
 		}
-		eq, err := equalAt(e.Level(), vals[0], vals[1])
+		eq, err := e.equalAt(vals[0], vals[1])
 		if err != nil {
 			if le, ok := err.(*werr.LangError); ok {
 				return types.Value{}, le.WithPath(c.Path())

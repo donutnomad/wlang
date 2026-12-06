@@ -1,0 +1,90 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "any",
+            "items": [
+              {
+                "array": {
+                  "elem": "string",
+                  "items": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "a"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "array": {
+                  "elem": "string",
+                  "items": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "a"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "==": [
+          {
+            "arr.get": [
+              {
+                "var": "xs"
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "0"
+                }
+              }
+            ]
+          },
+          {
+            "arr.get": [
+              {
+                "var": "xs"
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.FixNames": {
+      "fingerprint": "160537d1ddda0678ff2166d878b4b37a64b403a13a5431c2617b3eb275f288ff",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.FixNames",
+      "kind": "alias",
+      "language_name": "differential.FixNames",
+      "underlying": "[]string"
+    }
+  }
+}

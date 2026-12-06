@@ -1,0 +1,113 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "any",
+            "items": [
+              {
+                "map": {
+                  "entries": [
+                    [
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "a"
+                        }
+                      },
+                      {
+                        "literal": {
+                          "type": "int64",
+                          "value": "1"
+                        }
+                      }
+                    ]
+                  ],
+                  "type": [
+                    "string",
+                    "int64"
+                  ]
+                }
+              },
+              {
+                "map": {
+                  "entries": [
+                    [
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "a"
+                        }
+                      },
+                      {
+                        "literal": {
+                          "type": "int64",
+                          "value": "1"
+                        }
+                      }
+                    ]
+                  ],
+                  "type": [
+                    "string",
+                    "int64"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "==": [
+          {
+            "arr.get": [
+              {
+                "var": "xs"
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "0"
+                }
+              }
+            ]
+          },
+          {
+            "arr.get": [
+              {
+                "var": "xs"
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.FixDict": {
+      "fingerprint": "b6105fe7dcc682b266e03a7a15b63bfce8a819860221bfb93cdc76275ef33f1a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.FixDict",
+      "kind": "alias",
+      "language_name": "differential.FixDict",
+      "underlying": "map[string]int64"
+    },
+    "map[string]int64": {
+      "elem": "int64",
+      "fingerprint": "e1e336f42b47129f3af093e0bb2604c195825f7b3f104b498c3187be3b0a1941",
+      "id": "map[string]int64",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,int64\u003e"
+    }
+  }
+}
