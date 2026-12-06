@@ -447,7 +447,7 @@ func unwrapReflect(value reflect.Value) (reflect.Value, bool) {
 
 func (r *Registry) decodeJSONByID(level capability.Level, id string, raw json.RawMessage, path string) (types.Value, error) {
 	if isBuiltinTypeIDAt(level, id) {
-		return decodeJSONBuiltin(id, raw, path)
+		return decodeJSONBuiltin(level, id, raw, path)
 	}
 	descriptor, ok := r.collectionDescriptor(level, id)
 	if !ok {
@@ -576,7 +576,7 @@ func (r *Registry) decodeJSONByID(level capability.Level, id string, raw json.Ra
 	}
 }
 
-func decodeJSONBuiltin(typeName string, raw json.RawMessage, path string) (types.Value, error) {
+func decodeJSONBuiltin(level capability.Level, typeName string, raw json.RawMessage, path string) (types.Value, error) {
 	if typeName == types.TAny {
 		if isJSONNull(raw) {
 			return types.NewValue(types.TAny, nil), nil
@@ -587,7 +587,7 @@ func decodeJSONBuiltin(typeName string, raw json.RawMessage, path string) (types
 		if err := decoder.Decode(&value); err != nil {
 			return types.Value{}, decodeError(path, "decode any: %v", err)
 		}
-		value, err := normalizeJSONAny(value, path)
+		value, err := normalizeJSONAny(level, value, path)
 		if err != nil {
 			return types.Value{}, err
 		}
@@ -648,10 +648,20 @@ func decodeJSONBuiltin(typeName string, raw json.RawMessage, path string) (types
 	return types.NewValue(typeName, reflect.ValueOf(target).Elem().Interface()), nil
 }
 
-func normalizeJSONAny(value any, path string) (any, error) {
+// normalizeJSONAny 规整 any 槽位里解码出的 JSON 值。数字：v1 整数解成 int64（放不下再 uint64）、带小数或指数
+// 的解成 float64；v2 与 encoding/json 解码进 any 一致，一律是 float64（超过 2^53 的整数丢精度，
+// 需要精确值的字段声明成 int64 或字符串）。
+func normalizeJSONAny(level capability.Level, value any, path string) (any, error) {
 	switch current := value.(type) {
 	case json.Number:
 		raw := current.String()
+		if level == capability.V2 {
+			decoded, err := strconv.ParseFloat(raw, 64)
+			if err != nil {
+				return nil, decodeError(path, "decode any number %q: %v", raw, err)
+			}
+			return decoded, nil
+		}
 		if strings.ContainsAny(raw, ".eE") {
 			decoded, err := strconv.ParseFloat(raw, 64)
 			if err != nil {
@@ -669,7 +679,7 @@ func normalizeJSONAny(value any, path string) (any, error) {
 	case []any:
 		out := make([]any, len(current))
 		for i, item := range current {
-			decoded, err := normalizeJSONAny(item, codecIndexPath(path, i))
+			decoded, err := normalizeJSONAny(level, item, codecIndexPath(path, i))
 			if err != nil {
 				return nil, err
 			}
@@ -679,7 +689,7 @@ func normalizeJSONAny(value any, path string) (any, error) {
 	case map[string]any:
 		out := make(map[string]any, len(current))
 		for key, item := range current {
-			decoded, err := normalizeJSONAny(item, codecFieldPath(path, key))
+			decoded, err := normalizeJSONAny(level, item, codecFieldPath(path, key))
 			if err != nil {
 				return nil, err
 			}

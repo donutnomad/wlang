@@ -758,6 +758,8 @@ type v1PayloadCase struct {
 
 const namedPayload = `{"st":"s","sv":"s","tags":["a","b"],"counts":{"k":4},"pri":3,"prip":5,"mode":"fast","items":["x","y"],"Nested":{"s":"n","t":["q"],"p":7}}`
 
+const boxPayloadJSON = `{"meta":{"n":7,"s":"x","l":[1,2.5]},"items":[1,"a",true,null,{"k":2}],"m":{"x":3,"y":{"z":4}},"count":9}`
+
 const v1Payload = `{"count":3,"other":3,"ref":{"items":["a"]},"ref2":{"items":["a"]},"h":{"p":{"items":["a"]}},"plain":{"n":3},"sp":["x","yz"],"ri":null,"rp":null,"st":"s","sv":"s"}`
 
 var v1PayloadCases = []v1PayloadCase{
@@ -781,6 +783,11 @@ var v1PayloadCases = []v1PayloadCase{
 	{fn: differential.PayloadNamedAssign, feature: "semantics.named-type-identity", v1: "failure", row: "P2d：载荷字段赋值", payload: namedPayload},
 	{fn: differential.PayloadSelfLoop, feature: "semantics.pointer-cell", v1: `"a"`, row: "自环结构体赋值经 registry 校验（Go 一致；修复前校验无限递归、栈溢出打崩进程）", payload: `{"node":{"name":"a"}}`},
 	{fn: differential.PayloadNilPointer, feature: "semantics.pointer-cell", v1: "[false,true]", row: "P2b nil 指针（Go 一致）"},
+	// P2e：any 槽位里的 JSON 数字与容器（v2box.go）。
+	{fn: differential.PayloadAnyNumberTypes, feature: "semantics.interface-boxing", v1: "failure", row: "P2e：any 槽位的 JSON 数字（v1 int64，v2 float64）", payload: boxPayloadJSON},
+	{fn: differential.PayloadAnyContainersAssert, feature: "semantics.interface-boxing", v1: "failure", row: "P2e", payload: boxPayloadJSON},
+	{fn: differential.PayloadAnyArithmeticOnSlots, feature: "semantics.interface-boxing", v1: "failure", row: "P2e", payload: boxPayloadJSON},
+	{fn: differential.PayloadAnySlotWrite, feature: "semantics.interface-boxing", v1: `[false,true,false]`, row: "P2e", payload: boxPayloadJSON},
 }
 
 func TestV1FrozenPayloadResults(t *testing.T) {

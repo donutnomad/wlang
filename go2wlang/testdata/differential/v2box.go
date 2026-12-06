@@ -1,5 +1,7 @@
 package differential
 
+import "context"
+
 // 本文件是 wflang/v2 接口装箱（semantics.interface-boxing）的差分用例：`[]any`、`map[string]any`、
 // 结构体的 any 字段与 chan any 里的值保留动态类型名，取出后的断言、type switch 与比较都和 Go 一致。
 // 每个函数原生 Go 运行一次、翻译后在解释器里按语义级别运行一次；v1 的结果冻结在
@@ -189,4 +191,51 @@ func BoxStructInSlot() []bool {
 	b, ok2 := xs[1].(Order)
 	_, ok3 := xs[0].(*Order)
 	return []bool{ok1, a.ID == "o1", ok2, b.ID == "o2", ok3, xs[0] == xs[1], xs[0] == Order{ID: "o1"}}
+}
+
+// ---- 载荷：any 槽位里的 JSON 数字与容器 ----
+
+type BoxPayloadIn struct {
+	Meta  any            `json:"meta"`
+	Items []any          `json:"items"`
+	M     map[string]any `json:"m"`
+	Count int64          `json:"count"`
+}
+
+func PayloadAnyNumberTypes(ctx context.Context, in BoxPayloadIn) []bool {
+	meta := in.Meta.(map[string]any)
+	_, a := meta["n"].(float64)
+	_, b := meta["n"].(int64)
+	_, c := in.Items[0].(float64)
+	_, d := in.Items[0].(int)
+	_, e := in.M["x"].(float64)
+	return []bool{a, b, c, d, e}
+}
+
+func PayloadAnyContainersAssert(ctx context.Context, in BoxPayloadIn) []bool {
+	meta, ok1 := in.Meta.(map[string]any)
+	l, ok2 := meta["l"].([]any)
+	inner, ok3 := in.M["y"].(map[string]any)
+	_, ok4 := in.Items[4].(map[string]any)
+	return []bool{ok1, ok2, len(l) == 2, ok3, inner["z"] == 4.0, ok4, in.Items[3] == nil, in.Items[2] == true}
+}
+
+func PayloadAnyArithmeticOnSlots(ctx context.Context, in BoxPayloadIn) float64 {
+	sum := 0.0
+	for _, x := range in.Items {
+		if f, ok := x.(float64); ok {
+			sum += f
+		}
+	}
+	return sum + in.M["x"].(float64)
+}
+
+func PayloadAnySlotWrite(ctx context.Context, in BoxPayloadIn) []bool {
+	m := in.M
+	m["s"] = Status("a")
+	m["n"] = int64(5)
+	_, a := m["s"].(Status)
+	_, b := m["n"].(int64)
+	_, c := m["x"].(float64)
+	return []bool{a, b, c}
 }
