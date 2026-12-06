@@ -6,8 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/donutnomad/wlang/ast"
 	"github.com/donutnomad/wlang/compiler"
 	werr "github.com/donutnomad/wlang/errors"
+	"github.com/donutnomad/wlang/registry"
 
 	"github.com/donutnomad/wlang/capability"
 	"github.com/donutnomad/wlang/types"
@@ -160,5 +162,54 @@ func TestV2MatchComparisonErrorHasPath(t *testing.T) {
 			}
 			return ""
 		}())
+	}
+}
+
+// iface.eq 的直接表测试：无类型 nil 只等于无类型 nil；带类型的 nil（指针、slice、具名 slice）
+// 与无类型 nil 不等，类型不同的 nil 之间不等。
+func TestIfaceEqTable(t *testing.T) {
+	reg := registry.New()
+	if err := reg.BindDescriptors(map[string]types.TypeDescriptor{
+		"p.Items":  {ID: "p.Items", LanguageName: "p.Items", Kind: types.TypeKindAlias, Underlying: "[]string"},
+		"[]string": {ID: "[]string", LanguageName: "array<string>", Kind: types.TypeKindSlice, Elem: "string"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	null, _ := types.NewNull()
+	untyped := types.NewValue(types.TAny, nil)
+	nilIntPtr := types.NewValue("*int64", nil)
+	nilStrPtr := types.NewValue("*string", nil)
+	nilSlice := types.NewNilArray(types.TString)
+	namedNil := types.NewValue("p.Items", nil)
+	one := types.NewValue(types.TInt64, int64(1))
+	cases := []struct {
+		name string
+		a, b types.Value
+		want bool
+	}{
+		{"untyped nil vs untyped nil", untyped, null, true},
+		{"typed nil vs untyped nil", nilIntPtr, untyped, false},
+		{"untyped nil vs typed nil", null, nilIntPtr, false},
+		{"same typed nil", nilIntPtr, types.NewValue("*int64", nil), true},
+		{"different typed nils", nilIntPtr, nilStrPtr, false},
+		{"nil slice vs untyped nil", nilSlice, untyped, false},
+		{"named nil slice vs untyped nil", namedNil, untyped, false},
+		{"named nil slice vs same", namedNil, types.NewValue("p.Items", nil), true},
+		{"named nil slice vs nil slice", namedNil, nilSlice, false},
+		{"untyped nil vs value", untyped, one, false},
+		{"equal values", one, types.NewValue(types.TInt64, int64(1)), true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			scope := NewScope()
+			scope.LetReadOnly("a", tc.a)
+			scope.LetReadOnly("b", tc.b)
+			e := NewExecutor(context.Background(), scope, reg, nil, Budget{})
+			e.SetLevel(capability.V2)
+			got, err := ifaceEq(e, &ast.Call{Op: "iface.eq", Args: []ast.Node{&ast.Var{Name: "a"}, &ast.Var{Name: "b"}}})
+			if err != nil || got.Go() != tc.want {
+				t.Fatalf("iface.eq = %#v, %v; want %v", got.Go(), err, tc.want)
+			}
+		})
 	}
 }
