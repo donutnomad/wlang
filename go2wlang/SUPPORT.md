@@ -388,6 +388,7 @@ runtime 按「两侧类型名相同、底层可运算」做算术与比较（`re
 | `syntax.address-of` | rejected | rejected | 调用实参之外的取址与复杂取址：p := &a、&xs[i]、&T{...} |
 | `syntax.append.expr` | rejected | rejected | 表达式里的 append：ys := append(xs, v)、f(append(xs, v)) |
 | `syntax.append.form` | rejected | rejected | append 语句的目标与第一个实参不同，或没有追加的值 |
+| `syntax.array.interface-boxing` | supported | rejected | 把定长数组装进接口（赋值、传参、return、转换、复合字面量元素、与接口比较）。定长数组与 slice 的类型名同为 array<T>，装箱后无法区分「可比较的数组」与「比较时 panic 的 slice」，v2 拒绝；V1 不受影响 |
 | `syntax.assign.count` | rejected | rejected | 左右个数不对应且右侧不是单个调用的赋值 |
 | `syntax.assign.op` | rejected | rejected | 位运算复合赋值 <<= >>= &= \|= ^= &^=，以及多目标的复合赋值 |
 | `syntax.assign.target` | rejected | rejected | 无法表示的赋值目标（自增、赋值左侧是复杂表达式） |
@@ -558,7 +559,7 @@ runtime 按「两侧类型名相同、底层可运算」做算术与比较（`re
 
 | ID | v1 | v2 | 说明 |
 | --- | --- | --- | --- |
-| `semantics.array-copy` | differs | differs | 定长数组的值语义：赋值与传参复制。V1 数组与 slice 同为 array<T>，赋值后共享元素 |
+| `semantics.array-copy` | differs | differs | 定长数组的值语义：赋值与传参复制。V1 数组与 slice 同为 array<T>，赋值后共享元素；V2 同样（另见 syntax.array.interface-boxing：定长数组装进接口在 V2 被拒绝） |
 | `semantics.block-scope` | differs | supported | 裸块 { ... } 的块作用域：块内 := 遮蔽外层变量。V1 把裸块展平，块内 := 写到外层变量 |
 | `semantics.int-type` | differs | supported | 独立的 int、uint 类型：Go int 与 int64、uint 与 uint64 是不同类型（GD-1）。V1 把 int、uint 表示为 int64、uint64，any 中两者相等、互相断言成立；V2 的 int、uint 是独立类型（位宽固定 64，amd64 与 arm64） |
 | `semantics.interface-boxing` | differs | supported | 接口装箱：any 携带动态类型名，经 []any、map[string]any 传递后仍能断言回原类型（GD-4）。V1 容器里只保留值，断言回原类型不成立 |

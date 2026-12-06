@@ -183,6 +183,9 @@ func TranslateFileDetailed(src []byte, opts Options) (*Result, error) {
 	if err := t.rejectPackageVariables(fn.Body); err != nil {
 		return nil, err
 	}
+	if err := t.rejectArrayBoxing(fn); err != nil {
+		return nil, err
+	}
 	descriptors, entry, err := t.extractDescriptors(fn)
 	if err != nil {
 		return nil, err

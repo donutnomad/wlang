@@ -169,7 +169,10 @@ var table = []Feature{
 	{ID: "semantics.interface-boxing", Layer: LayerSemantics, Summary: "接口装箱：any 携带动态类型名，经 []any、map[string]any 传递后仍能断言回原类型（GD-4）。V1 容器里只保留值，断言回原类型不成立", V1: Differs, V2: Supported},
 	{ID: "semantics.pointer-cell", Layer: LayerSemantics, Summary: "非 struct 指针的指针单元：*int、*Status、*[]T 按地址比较（GD-5、GD-6）。V1 按指向的内容比较", V1: Differs, V2: Supported},
 	{ID: "semantics.block-scope", Layer: LayerSemantics, Summary: "裸块 { ... } 的块作用域：块内 := 遮蔽外层变量。V1 把裸块展平，块内 := 写到外层变量", V1: Differs, V2: Supported},
-	{ID: "semantics.array-copy", Layer: LayerSemantics, Summary: "定长数组的值语义：赋值与传参复制。V1 数组与 slice 同为 array<T>，赋值后共享元素", V1: Differs, V2: Differs},
+	{ID: "semantics.array-copy", Layer: LayerSemantics, Summary: "定长数组的值语义：赋值与传参复制。V1 数组与 slice 同为 array<T>，赋值后共享元素；V2 同样（另见 syntax.array.interface-boxing：定长数组装进接口在 V2 被拒绝）", V1: Differs, V2: Differs},
+
+	// ---- P2e 审查追加 ----
+	{ID: "syntax.array.interface-boxing", Layer: LayerSyntax, Summary: "把定长数组装进接口（赋值、传参、return、转换、复合字面量元素、与接口比较）。定长数组与 slice 的类型名同为 array<T>，装箱后无法区分「可比较的数组」与「比较时 panic 的 slice」，v2 拒绝；V1 不受影响", V1: Supported, V2: Rejected},
 
 	// ---- P2a 追加 ----
 	{ID: "syntax.conversion.other", Layer: LayerSyntax, Summary: "v2 仍拒绝的转换：string 与 []byte、[]rune 互转，complex 等。v1 的这些拒绝归入 syntax.conversion.repr-change", V1: Rejected, V2: Rejected},

@@ -181,6 +181,7 @@ var v1KnownCases = []v1KnownCase{
 	{fn: differential.BoxNestedContainers, feature: "semantics.interface-boxing", v1: "failure", row: "P2e"},
 	{fn: differential.BoxChanAny, feature: "semantics.interface-boxing", v1: `[false,true,true]`, row: "P2e"},
 	{fn: differential.BoxCopyAndSlice, feature: "semantics.interface-boxing", v1: `[false,false,true]`, row: "P2e"},
+	{fn: differential.BoxFixedArrayInAnyCompare, feature: "syntax.array.interface-boxing", v1: "true", reject: "fixed-size array [2]int converted to an interface", row: "P2e 审查（Go 一致）：定长数组装进 any，v2 拒绝（与 slice 同名 array<T>，无法区分可比较性）"},
 	{fn: differential.BoxNamedSliceInAnyComparePanics, feature: "semantics.interface-boxing", v1: "true", row: "P2e 审查"},
 	{fn: differential.BoxNamedMapInAnyComparePanics, feature: "semantics.interface-boxing", v1: "true", row: "P2e 审查"},
 	{fn: differential.BoxNamedSliceVsOtherType, feature: "semantics.interface-boxing", v1: "true", row: "P2e 审查"},
@@ -908,5 +909,40 @@ func TestV2RejectsIncomparableComparison(t *testing.T) {
 	}
 	if _, err := go2wlang.TranslateFileDetailed(src, go2wlang.Options{FuncName: "G", Lang: string(capability.V2)}); err != nil {
 		t.Fatalf("v2 comparison with nil rejected: %v", err)
+	}
+}
+
+// v2 拒绝把定长数组装进接口（各个装箱位置）；v1 不变；数组本身、struct 字段里的数组、slice 不受影响。
+func TestV2RejectsFixedArrayBoxing(t *testing.T) {
+	const feature = "syntax.array.interface-boxing"
+	cases := []struct {
+		name   string
+		body   string
+		reject bool
+	}{
+		{"assign", "var x any\n\tx = [2]int{1, 2}\n\t_ = x\n\treturn 0", true},
+		{"var decl", "var x any = [2]int{1, 2}\n\t_ = x\n\treturn 0", true},
+		{"call arg", "sink([2]int{1, 2})\n\treturn 0", true},
+		{"variadic arg", "sink2(1, [2]int{1, 2})\n\treturn 0", true},
+		{"conversion", "x := any([2]int{1, 2})\n\t_ = x\n\treturn 0", true},
+		{"composite elem", "xs := []any{[2]int{1, 2}}\n\treturn len(xs)", true},
+		{"map value", "m := map[string]any{\"a\": [2]int{1, 2}}\n\treturn len(m)", true},
+		{"struct field", "h := holder{V: [2]int{1, 2}}\n\t_ = h\n\treturn 0", true},
+		{"compare with any", "var x any\n\treturn len([]bool{x == [2]int{1, 2}})", true},
+		{"func lit return", "f := func() any { return [2]int{1, 2} }\n\t_ = f\n\treturn 0", true},
+		{"slice is fine", "xs := []any{[]int{1, 2}}\n\treturn len(xs)", false},
+		{"array alone is fine", "a := [2]int{1, 2}\n\tb := [2]int{1, 2}\n\tif a == b {\n\t\treturn 1\n\t}\n\treturn 0", false},
+		{"array in struct is fine", "h := plain{V: [2]int{1, 2}}\n\treturn h.V[0]", false},
+	}
+	for _, tc := range cases {
+		src := []byte("package p\ntype holder struct{ V any }\ntype plain struct{ V [2]int }\n" +
+			"func sink(x any) {}\nfunc sink2(n int, xs ...any) {}\nfunc F() int {\n\t" + tc.body + "\n}\n")
+		if _, err := go2wlang.TranslateFileDetailed(src, go2wlang.Options{FuncName: "F"}); err != nil && diagFeature(err) == feature {
+			t.Errorf("%s: v1 must not reject: %v", tc.name, err)
+		}
+		_, err := go2wlang.TranslateFileDetailed(src, go2wlang.Options{FuncName: "F", Lang: string(capability.V2)})
+		if got := diagFeature(err) == feature; got != tc.reject {
+			t.Errorf("%s: v2 rejected=%v, want %v (err %v)", tc.name, got, tc.reject, err)
+		}
 	}
 }
