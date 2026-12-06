@@ -175,7 +175,7 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
   - 新内建 `type.retag`（只由 v2 翻译产生，v1 下按未知宿主调用处理，runtime 用 `v2OnlyOps` 门控）；能力表 `semantics.named-type-identity` v2 supported，追加 `builtin.type.retag`。
   - P2c 遗留：`zeroByID` 的 `primitiveZero` 按级别门控（v1 不出现 `int`/`uint` 零值）；`val.TypeOf` 经 `FuncSpec.ImplV2` 在 v2 对 Go `int`/`uint` 载体返回 `int`/`uint`。
   - 偏离设计：(1) 没有新增 `registry.Underlying`，而是 `UnderlyingAt(level, name)`；缓存只存正例，所以晚绑定的类型照样可见。(2) 常量折叠不直接生成具名 literal，而是 `type.retag`（`withIdentity`），翻译层只有一处改写。(3) `map[any]V` 不在 WLang 里（键只能是 string 或整数），没有覆盖。(4) 写具名类型的 `array<>`/`map<>` 字段时，`coerceAssign` 在结构体字面量、字段赋值、形参、返回值处隐式加类型名。
-  - 留给 P2e：`[]any`、`map[string]any`、record `any` 字段里取出的具名值仍丢类型名（容器装箱）。
+  - P2e 已处理：`[]any`、`map[string]any`、`chan any` 里取出的具名值保留类型名（容器装箱，见第 6 项）。
   - 对 Tenuto 的影响（P3 接入 v2 时）：(1) DTO 的具名字段（`Status OrderStatus`、`*OrderStatus`）在 v2 解码后类型名是 descriptor 语言名，与字面量、转换同名，直接比较成立；Tenuto 里按 `string`、`array<string>` 等底层类型名判断载荷值的地方（interpreter 的类型名分支）要改成先查 descriptor 的底层类型。(2) 宿主函数签名的具名参数（`func(Status)`）收到底层载体，`coerce` 已解包；返回具名类型的宿主函数要使用 `ImplV2` 或让 `AutoHostTypeName` 与 descriptor ID 对应，否则结果丢类型名。(3) 宿主构造 `types.Value` 传入具名类型的值需带 descriptor 的语言名。(4) 生成器 `-lang=v2` 的 descriptor 输出必须包含所有被引用的具名类型（`UnderlyingAt` 靠它们查底层类型）。
 
 - **P3 之前必须解决（P2b 复审登记）。** 载荷里的具名基础类型与字面量比较结果与 Go 不同：`type RStatus string`，载荷字段 `Sv RStatus`、`St *RStatus`，`*in.St == RStatus("s")`、`in.Sv == RStatus("s")`、`in.Sv == "s"` 在 Go 都为 true；v1 因 `*in.St` 解引用失败整体报错，v2（P2b 之后）三者都为 false——载荷解码保留具名类型名 `RStatus`，而字面量与转换按底层类型 `string` 打标签，类型名不同即不等。Tenuto 的 DTO 常写 `Status *OrderStatus` 这类可选字段，这是 v2 进入 P3 前的阻断项。差分用例 `PayloadNamedStatusCompare`（`v1PayloadCases`，特性 `semantics.named-type-identity`，带 v2 暂定值），本项完成时它必须等于 Go。
@@ -189,6 +189,16 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 - 依赖：第 4 项（`type Priority int` 的底层是 `int`）。
 
 ### 6. 接口装箱（`semantics.interface-boxing`）
+
+- **已完成（P2e，三个提交：容器存取、codec 与 any 数字、宿主边界）。** 做法与设计一致，细节：
+  - 装箱载体：`types.BoxAny(v)`。没有动态类型的 nil（类型名 null、any、error 且载体为 nil）存裸 nil；类型名为 `any` 的值只有载体、没有动态类型，存裸载体；其余存 `types.Value` 本身（带类型的 nil 指针、nil slice 也保留类型名）。`types.NewArrayAt(V2, "any", ...)` 装箱，`NewArray`（v1）保持裸载体。
+  - 存取点（runtime 的 `boxesAny(elem)` / `slotValue` / `slotCarrier` / `carrierElement`，只在 v2 且元素或值类型是 `any` 时生效）：写入：数组字面量（`NewArrayAt`）、map 字面量（含 descriptor 路径）、`arr.set`、`arr.push`、`map.set`、`ch.send`、select 的 send；读出：`arr.get`、`foreach`、`map.value`、`map.values`、`map.get`（tuple 元素类型名是动态类型名，载体里没有装箱值）、`ch.recv`、select 的 recv。`arr.slice`、`copy`、`append` 共享或搬运槽位，不需要改。record 的 any 字段本来存 `types.Value`（`Record.SetField`），没有改动。
+  - 读取同时接受裸载体：`inferBare` 按 Go 反射类型补类型名（比 v1 多：`[]any` 是 `array<any>`、`map[string]any` 是 `map<string,any>`、元素是基础类型的无名 slice 是 `array<T>`、`*types.Record` 用自己的类型名）；类型名为 `any` 且有载体的值（record 的 any 字段解码结果、宿主构造的值）在 `type.assert`、`type.is`、type switch（`valueMatches`）与比较（`equalAt`）前经 `dynamicValue` 补推断的类型名。
+  - 比较：`equalValuesV2` 在动态类型名相同且是 `array<`、`map<`、函数类型时 panic，`equalAt` 转成 E_RUNTIME `runtime error: comparing uncomparable type T`（含两个同类型的 nil slice）；record 逐字段比较时递归触发。具名 slice、map 类型（需要 descriptor）与含 slice 字段的结构体本身不检查（静态不可比较的比较 go2wlang 在翻译期已拒绝，只有经 any 才会到达）。
+  - codec：`normalizeJSONAny(level, ...)`：v2 的 any 槽位里 JSON 数字一律 `float64`，v1 保持 `int64`/`uint64`/`float64`；`encodeAnyCarrier` 在 v2 下遇到 `types.Value` 编码其载体（v1 的槽位里没有 Value，保持原样）；JSON 解码不装箱，仍产出裸载体。
+  - 宿主边界：`types.Unbox(v)` / `types.UnboxCarrier`：递归还原 `[]any`、`map[string]any` 的元素与 `*types.Record` 的字段值，容器里没有装箱元素时返回同一个载体（保持别名），有装箱元素时返回拷贝，成环处保持原样。`(*registry.Registry).ExportGo(level, v)`：按 descriptor 走 `encodeCarrierByID` 导出纯 Go 值（record 变键为 JSON 名的 `map[string]any`，数字保持 Go 类型），没有 descriptor 的类型等于 `Unbox`，error 原样返回，null 得 nil。`coerceArg` 在 v2 下对宿主参数（含 `out` 的当前值）先 `unboxArg`，`types.Value` 形参原样接收；拆箱后用 `boxedLeak` 反射遍历断言没有 `types.Value` 载体（`*types.Record` 内部与按类型判定不可能含 Value 的值跳过），发现时报 E_TYPE，信息带路径（如 `.V`、`[2]["k"]`）。
+  - 偏离设计：(1) `ExportGo` 是 `*Registry` 的方法（要 descriptor），不是包级函数。(2) 增加了 `chan<any>` 的装箱（设计只列了数组、map、record）。(3) 不覆盖非 Record 的宿主 Go 结构体载体（没有 descriptor 的宿主结构体）的 `any` 字段，它们仍按裸载体读写；Tenuto 的 DTO 都有 descriptor。(4) `Unbox` 对 record 返回拷贝（字段值拆箱），宿主 `any` 参数收到的是拆箱后的 record，不是原对象。(5) 不可比较检查不含具名类型。(6) 能力表 v2 列除 `semantics.array-copy` 外没有 `planned`/`differs`；`TestPlannedFallsBackToV1` 改用合成特性验证回退规则。
+  - 对 Tenuto 的影响（P3）：(1) 宿主读 v2 程序结果、闭包输出、record 字段、容器元素一律经 `types.Unbox` 或 `registry.ExportGo`，不再 `v.Go()` 后断言 `map[string]any`/`[]any` 的元素类型；`record` 的 any 字段是 `Value{any, 裸载体}`，读取元素前同样 Unbox。(2) 编码 v2 值必须用 `EncodeJSONValueAt(level, ...)`、解码用 `DecodeJSONValueAt(level, ...)`：v1 入口不展开装箱值，v2 的 `int`/`uint` 类型名在 v1 入口没有 descriptor。(3) any 槽位里的 JSON 数字是 `float64`（与 `encoding/json` 一致），Tenuto 里为 v1 的 `int64` 补偿（`GoJSONNumbers` 等）在 v2 下与 Go 解码一致。(4) 宿主函数的参数拆箱是自动的；形参为 `types.Value` 的宿主函数需要自己 `Unbox`；`workflow.Equal`/`TypeAssert*` 补偿在 v2 程序里不会再被生成，读参数时仍要拆箱。(5) 宿主构造 `map<string,any>`/`[]any` 可以继续用裸载体（读取同时接受），需要保留动态类型名时才用 `types.BoxAny`、`types.NewArrayAt(V2, ...)`。
 
 - 现状：`any` 变量本身持有带类型名的 `types.Value`，但 `[]any`、`map[string]any`、record 的 `any` 字段的 carrier 是裸 Go 值，存入时丢掉类型名，取出时按 Go 反射类型重新推断（GD-4；`KnownMapAnyTypedSliceAssertBack` v1 = false）。
 - 改法：v2 下 `any` 槽位（数组元素、map 值、record 字段的声明类型是 `any`）的 carrier 是 `types.Value`（装箱），读出时直接得到原值与类型名；比较按「动态类型名相同且值相等」，动态类型不可比较时与 Go 一样 panic（E_RUNTIME）。
@@ -223,6 +233,6 @@ P2b 审查中发现，与语义级别无关，两个级别行为相同；修复�
 | P2b | 3 指针单元 | 约 280 | 比较与 codec 两处，独立于类型名 |
 | P2c | 4 独立 int 类型 | 约 400 | 引入新语言类型，registry 映射按级别分开 |
 | P2d（已完成） | 5 具名类型身份 | 约 450 | 依赖 P2c；`any` 之外的具名类型比较与断言先与 Go 一致 |
-| P2e | 6 接口装箱 | wlang 约 860 + Tenuto 约 300 | 单独成批；拆成「容器存取」「codec 与 any 数字」「宿主边界 Unbox/ExportGo」三个提交。完成判据：wlang 冻结与 golden 不变；Tenuto interpreter 按上文受影响点完成 v2 适配，语料库三路径与表达式矩阵在 v2 下零差异 |
+| P2e（已完成） | 6 接口装箱 | wlang 约 860 + Tenuto 约 300 | 单独成批；拆成「容器存取」「codec 与 any 数字」「宿主边界 Unbox/ExportGo」三个提交。完成判据：wlang 冻结与 golden 不变；Tenuto interpreter 按上文受影响点完成 v2 适配，语料库三路径与表达式矩阵在 v2 下零差异 |
 
 每批合并前：wlang `go test ./...` 通过（v1 冻结与 golden 不变）；用该批的 wlang 替换 Tenuto 依赖，Tenuto v1 门禁结果不变、表达式矩阵 v2 下该批覆盖的格子零差异。P2 全部完成后能力表 v2 列除 `semantics.array-copy`（不在 v2 范围，Tenuto 继续生成期拒绝定长数组）外没有 `planned`/`differs`，Tenuto 才进入 P3（生成器 `-lang=v2`）。

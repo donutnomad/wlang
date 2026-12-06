@@ -2071,14 +2071,31 @@ func (p preparedOutArg) commit() error {
 // coerceArg converts a typed Value into a reflect.Value of target type.
 func coerceArg(level capability.Level, v types.Value, target reflect.Type, outByName map[string]*preparedOutArg, registry *Registry) (reflect.Value, *preparedOutArg, error) {
 	if out, ok := v.Go().(*types.OutArg); ok && v.TypeName() == types.TOut {
+		if level == capability.V2 && out.Current.Go() != nil {
+			// v2：out 的当前值初始化宿主指针，同样拆开装箱的 any 槽位。
+			unboxed := *out
+			unboxed.Current = unboxArg(out.Current)
+			out = &unboxed
+		}
 		rv, prepared, err := prepareOutArg(out, target, outByName, registry)
 		if prepared != nil {
 			prepared.level = level
 		}
 		return rv, prepared, err
 	}
-	rv, err := coerce(v, target)
-	return rv, nil, err
+	if level != capability.V2 || target == languageValueType {
+		rv, err := coerce(v, target)
+		return rv, nil, err
+	}
+	// v2：宿主函数的参数拆箱，拆箱后再断言没有 types.Value 漏给宿主。
+	rv, err := coerce(unboxArg(v), target)
+	if err != nil {
+		return rv, nil, err
+	}
+	if path, leaked := boxedLeak(rv); leaked {
+		return reflect.Value{}, nil, leakError(path)
+	}
+	return rv, nil, nil
 }
 
 func prepareOutArg(out *types.OutArg, target reflect.Type, outByName map[string]*preparedOutArg, registry *Registry) (reflect.Value, *preparedOutArg, error) {
