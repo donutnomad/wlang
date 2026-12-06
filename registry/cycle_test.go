@@ -75,3 +75,36 @@ func TestSelfContainingAnyContainersFailToEncode(t *testing.T) {
 		t.Fatalf("encode shared container = %s, %v", raw, err)
 	}
 }
+
+// 环检测不误报：共享底层数组的不同前缀与后缀、祖先里包含自己较短前缀的切片、空切片、
+// 零长度 map、同一子容器出现在兄弟位置，都能正常编码；后缀成环仍报错。
+func TestAnyContainerCycleDetectionHasNoFalsePositives(t *testing.T) {
+	r := New()
+	encode := func(v any) (string, error) {
+		raw, err := r.EncodeJSONValue(types.NewValue("array<any>", v))
+		return string(raw), err
+	}
+	base := []any{int64(1), int64(2), int64(3), int64(4)}
+	if got, err := encode([]any{base[:2], base[2:], base[:2]}); err != nil || got != `[[1,2],[3,4],[1,2]]` {
+		t.Fatalf("prefix and suffix of one array = %s, %v", got, err)
+	}
+	anc := make([]any, 3)
+	anc[0] = int64(1)
+	anc[1] = anc[:1]
+	if got, err := encode(anc[:2]); err != nil || got != `[1,[1]]` {
+		t.Fatalf("ancestor containing its own shorter prefix = %s, %v", got, err)
+	}
+	if got, err := encode([]any{[]any{}, []any{}, map[string]any{}, map[string]any{}}); err != nil || got != `[[],[],{},{}]` {
+		t.Fatalf("empty containers = %s, %v", got, err)
+	}
+	sub := map[string]any{"k": int64(1)}
+	if got, err := encode([]any{sub, sub, map[string]any{"a": sub, "b": sub}}); err != nil || got != `[{"k":1},{"k":1},{"a":{"k":1},"b":{"k":1}}]` {
+		t.Fatalf("one sub-container in sibling positions = %s, %v", got, err)
+	}
+	// 后缀成环：a[1] 是 a[1:2]，它的第 0 个元素又是它自己。
+	a := []any{int64(0), nil}
+	a[1] = a[1:2]
+	if _, err := encode(a); err == nil || !strings.Contains(err.Error(), "encountered a cycle") {
+		t.Fatalf("suffix cycle: %v", err)
+	}
+}
