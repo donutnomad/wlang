@@ -244,11 +244,11 @@ func copyBuiltin(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	dst, elem, ok := arrayCarrier(dstV)
+	dst, elem, ok := arrayCarrier(e.Level(), dstV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType, "copy dst must be array, got %s", dstV.TypeName()).WithPath(c.Args[0].Path())
 	}
-	src, srcElem, ok := arrayCarrier(srcV)
+	src, srcElem, ok := arrayCarrier(e.Level(), srcV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType, "copy src must be array, got %s", srcV.TypeName()).WithPath(c.Args[1].Path())
 	}

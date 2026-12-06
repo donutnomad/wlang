@@ -309,6 +309,11 @@ func descriptorReferences(descriptor types.TypeDescriptor) []string {
 	}
 }
 
+// isBuiltinTypeIDAt 在 v1 下不把 int、uint 当作内建类型（v1 没有这两个类型）。
+func isBuiltinTypeIDAt(level capability.Level, id string) bool {
+	return isBuiltinTypeID(id) && (level == capability.V2 || !isLevel2Primitive(id))
+}
+
 func isBuiltinTypeID(id string) bool {
 	switch id {
 	case types.TString, types.TBoolean,
@@ -634,10 +639,10 @@ func (r *Registry) ZeroValueAt(level capability.Level, typeName, path string) (t
 		return v, nil
 	}
 	if descriptor, ok := r.Descriptor(typeName); ok {
-		return r.zeroDescriptor(descriptor, path, map[string]bool{})
+		return r.zeroDescriptor(level, descriptor, path, map[string]bool{})
 	}
 	if strings.HasPrefix(typeName, "array<") && strings.HasSuffix(typeName, ">") {
-		return types.NewNilArray(typeName[6 : len(typeName)-1]), nil
+		return types.NewNilArrayAt(level, typeName[6:len(typeName)-1]), nil
 	}
 	if types.IsFuncType(typeName) {
 		// The zero value of a function type is a nil function (Go `var f func(int) int`).
@@ -675,7 +680,7 @@ func (r *Registry) ZeroValueAt(level capability.Level, typeName, path string) (t
 	return types.NewValue(typeName, reflect.Zero(bt.rt).Interface()), nil
 }
 
-func (r *Registry) zeroDescriptor(descriptor types.TypeDescriptor, path string, stack map[string]bool) (types.Value, error) {
+func (r *Registry) zeroDescriptor(level capability.Level, descriptor types.TypeDescriptor, path string, stack map[string]bool) (types.Value, error) {
 	if stack[descriptor.ID] {
 		return types.Value{}, werr.Newf(werr.CodeType, "recursive type descriptor %q", descriptor.ID).WithPath(path)
 	}
@@ -686,7 +691,7 @@ func (r *Registry) zeroDescriptor(descriptor types.TypeDescriptor, path string, 
 	next[descriptor.ID] = true
 	switch descriptor.Kind {
 	case types.TypeKindAlias:
-		value, err := r.zeroByID(descriptor.Underlying, path, next)
+		value, err := r.zeroByID(level, descriptor.Underlying, path, next)
 		if err != nil {
 			return types.Value{}, err
 		}
@@ -695,7 +700,7 @@ func (r *Registry) zeroDescriptor(descriptor types.TypeDescriptor, path string, 
 		fields := make(map[string]types.Value, len(descriptor.Fields))
 		aliases := make(map[string]string, len(descriptor.Fields))
 		for _, field := range descriptor.Fields {
-			value, err := r.zeroByID(field.TypeID, path+"/"+field.GoName, next)
+			value, err := r.zeroByID(level, field.TypeID, path+"/"+field.GoName, next)
 			if err != nil {
 				return types.Value{}, err
 			}
@@ -710,13 +715,13 @@ func (r *Registry) zeroDescriptor(descriptor types.TypeDescriptor, path string, 
 	case types.TypeKindSlice:
 		name := descriptor.LanguageName
 		if strings.HasPrefix(name, "array<") && strings.HasSuffix(name, ">") {
-			return types.NewNilArray(name[6 : len(name)-1]), nil
+			return types.NewNilArrayAt(level, name[6:len(name)-1]), nil
 		}
 		return types.NewValue(name, []any(nil)), nil
 	case types.TypeKindArray:
 		items := make([]any, descriptor.Length)
 		for i := range items {
-			value, err := r.zeroByID(descriptor.Elem, path, next)
+			value, err := r.zeroByID(level, descriptor.Elem, path, next)
 			if err != nil {
 				return types.Value{}, err
 			}
@@ -730,7 +735,7 @@ func (r *Registry) zeroDescriptor(descriptor types.TypeDescriptor, path string, 
 	}
 }
 
-func (r *Registry) zeroByID(id, path string, stack map[string]bool) (types.Value, error) {
+func (r *Registry) zeroByID(level capability.Level, id, path string, stack map[string]bool) (types.Value, error) {
 	if value, ok := primitiveZero(id); ok {
 		return value, nil
 	}
@@ -738,7 +743,7 @@ func (r *Registry) zeroByID(id, path string, stack map[string]bool) (types.Value
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeSymbol, "type descriptor %q is not defined", id).WithPath(path)
 	}
-	return r.zeroDescriptor(descriptor, path, stack)
+	return r.zeroDescriptor(level, descriptor, path, stack)
 }
 
 func splitMapTypeName(typeName string) (string, string, bool) {
@@ -1915,7 +1920,7 @@ func (p preparedOutArg) commit() error {
 		next = decoded
 	} else if p.registry != nil {
 		if _, ok := p.registry.Descriptor(p.template.TypeName()); ok {
-			decoded, err := p.registry.ImportGoValue(p.template.TypeName(), elem.Interface())
+			decoded, err := p.registry.ImportGoValueAt(p.level, p.template.TypeName(), elem.Interface())
 			if err != nil {
 				return err
 			}

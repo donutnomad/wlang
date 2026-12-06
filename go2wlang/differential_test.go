@@ -415,7 +415,7 @@ func runTranslated(program []byte) (out outcome) {
 		if v.IsNull() {
 			return json.RawMessage("null"), nil
 		}
-		return reg.EncodeJSONValue(v)
+		return reg.EncodeJSONValueAt(prog.Level(), v)
 	}
 	if items, ok := types.UnpackTuple(value); ok {
 		parts := make([]json.RawMessage, len(items))

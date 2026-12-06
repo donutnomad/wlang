@@ -47,7 +47,7 @@ func (e *Executor) evalStructLit(x *ast.StructLit) (types.Value, error) {
 			if err != nil {
 				return types.Value{}, err
 			}
-			if err := e.registry.ValidateValue(fields[field.Name].TypeID, value, x.Path()); err != nil {
+			if err := e.hostValidate(fields[field.Name].TypeID, value, x.Path()); err != nil {
 				return types.Value{}, err
 			}
 			record.SetField(field.Name, value)
@@ -169,7 +169,7 @@ func (e *Executor) evalDescriptorMapLit(x *ast.MapLit) (types.Value, error) {
 		if err != nil {
 			return types.Value{}, err
 		}
-		if err := e.registry.ValidateValue(x.KeyType, key, x.Path()); err != nil {
+		if err := e.hostValidate(x.KeyType, key, x.Path()); err != nil {
 			return types.Value{}, err
 		}
 		keyString, ok := key.Go().(string)
@@ -181,7 +181,7 @@ func (e *Executor) evalDescriptorMapLit(x *ast.MapLit) (types.Value, error) {
 		if err != nil {
 			return types.Value{}, err
 		}
-		if err := e.registry.ValidateValue(x.ValType, value, x.Path()); err != nil {
+		if err := e.hostValidate(x.ValType, value, x.Path()); err != nil {
 			return types.Value{}, err
 		}
 		result[keyString] = value.Go()
@@ -202,7 +202,7 @@ func (e *Executor) evalChanLit(x *ast.ChanLit) (types.Value, error) {
 		if err != nil {
 			return types.Value{}, err
 		}
-		n, ok := integerOperand(bv)
+		n, ok := e.integerOperand(bv)
 		if !ok {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"chan buffer must be an integer, got %s", bv.TypeName()).WithPath(x.Path())
@@ -507,7 +507,7 @@ func mapKeys(e *Executor, c *ast.Call) (types.Value, error) {
 	for _, k := range keys {
 		out = append(out, types.NewValue(keyType, k.Interface()))
 	}
-	return types.NewArray(keyType, out)
+	return types.NewArrayAt(e.Level(), keyType, out)
 }
 
 func mapValues(e *Executor, c *ast.Call) (types.Value, error) {
@@ -523,7 +523,7 @@ func mapValues(e *Executor, c *ast.Call) (types.Value, error) {
 	for _, key := range sortedMapKeys(rv) {
 		out = append(out, types.NewValue(valType, rv.MapIndex(key).Interface()))
 	}
-	return types.NewArray(valType, out)
+	return types.NewArrayAt(e.Level(), valType, out)
 }
 
 // sortedMapKeys returns the keys in ascending order so that map.keys,

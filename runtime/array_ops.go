@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/donutnomad/wlang/ast"
+	"github.com/donutnomad/wlang/capability"
 	werr "github.com/donutnomad/wlang/errors"
 	"github.com/donutnomad/wlang/types"
 )
@@ -16,14 +17,14 @@ import (
 
 // arrayCarrier returns the Go slice behind an array<T> value and its element
 // type name.
-func arrayCarrier(v types.Value) (reflect.Value, string, bool) {
+func arrayCarrier(level capability.Level, v types.Value) (reflect.Value, string, bool) {
 	name := v.TypeName()
 	if len(name) < 7 || name[:6] != "array<" || name[len(name)-1] != '>' {
 		return reflect.Value{}, "", false
 	}
 	elem := name[6 : len(name)-1]
 	rv := reflect.ValueOf(v.Go())
-	if rv.Kind() != reflect.Slice || rv.Type() != reflect.TypeOf(types.NewNilArray(elem).Go()) {
+	if rv.Kind() != reflect.Slice || rv.Type() != reflect.TypeOf(types.NewNilArrayAt(level, elem).Go()) {
 		return reflect.Value{}, "", false
 	}
 	return rv, elem, true
@@ -56,7 +57,7 @@ func arrayPush(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	items, elem, ok := arrayCarrier(arrV)
+	items, elem, ok := arrayCarrier(e.Level(), arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.push target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -90,7 +91,7 @@ func arrayIndex(e *Executor, c *ast.Call, op string, items reflect.Value) (int, 
 	if err != nil {
 		return 0, err
 	}
-	idx, ok := integerOperand(idxV)
+	idx, ok := e.integerOperand(idxV)
 	if !ok {
 		return 0, werr.Newf(werr.CodeType,
 			"%s index must be an integer, got %s", op, idxV.TypeName()).WithPath(c.Args[1].Path())
@@ -111,7 +112,7 @@ func arrayGet(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	items, elem, ok := arrayCarrier(arrV)
+	items, elem, ok := arrayCarrier(e.Level(), arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.get target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -137,7 +138,7 @@ func arraySet(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	items, elem, ok := arrayCarrier(arrV)
+	items, elem, ok := arrayCarrier(e.Level(), arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.set target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -171,7 +172,7 @@ func arraySlice(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	items, elem, ok := arrayCarrier(arrV)
+	items, elem, ok := arrayCarrier(e.Level(), arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.slice target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -184,8 +185,8 @@ func arraySlice(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	low, lowOK := integerOperand(lowV)
-	high, highOK := integerOperand(highV)
+	low, lowOK := e.integerOperand(lowV)
+	high, highOK := e.integerOperand(highV)
 	if !lowOK || !highOK {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.slice indexes must be integers, got %s and %s", lowV.TypeName(), highV.TypeName()).WithPath(c.Path())
@@ -250,7 +251,7 @@ func arrayLen(e *Executor, c *ast.Call) (types.Value, error) {
 	if s, ok := arrV.Go().(string); ok && arrV.TypeName() == types.TString {
 		return e.intResult(len(s)), nil
 	}
-	items, _, ok := arrayCarrier(arrV)
+	items, _, ok := arrayCarrier(e.Level(), arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.len target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -268,7 +269,7 @@ func arrayCap(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	items, _, ok := arrayCarrier(arrV)
+	items, _, ok := arrayCarrier(e.Level(), arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.cap target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -299,7 +300,7 @@ func arrayMake(e *Executor, c *ast.Call) (types.Value, error) {
 		if err != nil {
 			return types.Value{}, err
 		}
-		n, ok := integerOperand(v)
+		n, ok := e.integerOperand(v)
 		if !ok {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"arr.make sizes must be integers, got %s", v.TypeName()).WithPath(arg.Path())
@@ -320,7 +321,7 @@ func arrayMake(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, werr.Newf(werr.CodeBudget,
 			"MaxArrayLength exceeded (%d)", e.budget.MaxArrayLength).WithPath(c.Path())
 	}
-	carrier := reflect.TypeOf(types.NewNilArray(elem).Go())
+	carrier := reflect.TypeOf(types.NewNilArrayAt(e.Level(), elem).Go())
 	items := reflect.MakeSlice(carrier, int(length), int(capacity))
 	if err := fillSpareZeros(e, items, 0, elem, c.Path()); err != nil {
 		return types.Value{}, err
@@ -332,19 +333,28 @@ func arrayMake(e *Executor, c *ast.Call) (types.Value, error) {
 // same messages for sizes it cannot allocate.
 const maxSliceLen = 1<<62 - 1
 
+// integerOperand 是 v 作为 int64：v2 的 int、uint 载体（Go 的 int、uint）也接受，v1 没有这两个类型。
+func (e *Executor) integerOperand(v types.Value) (int64, bool) {
+	if e.Level() == capability.V2 {
+		switch n := v.Go().(type) {
+		case int:
+			return int64(n), true
+		case uint:
+			if uint64(n) > math.MaxInt64 {
+				return math.MaxInt64, true
+			}
+			return int64(n), true
+		}
+	}
+	return integerOperand(v)
+}
+
 // integerOperand is v as an int64 when v has any integer type, so sizes,
 // indexes and loop bounds accept int8..int64 and uint8..uint64 like Go. A
 // uint64 above MaxInt64 reports MaxInt64: it is out of range for every
 // slice, make size and loop bound.
 func integerOperand(v types.Value) (int64, bool) {
 	switch n := v.Go().(type) {
-	case int:
-		return int64(n), true
-	case uint:
-		if uint64(n) > math.MaxInt64 {
-			return math.MaxInt64, true
-		}
-		return int64(n), true
 	case int8:
 		return int64(n), true
 	case int16:

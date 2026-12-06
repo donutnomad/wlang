@@ -56,3 +56,34 @@ func (e *Executor) hostResolveSymbol(name, path string) (types.Value, error) {
 	}
 	return e.registry.ResolveSymbol(name, path)
 }
+
+type levelValidator interface {
+	ValidateValueAt(level capability.Level, typeName string, value types.Value, path string) error
+}
+
+func (e *Executor) hostValidate(typeName string, value types.Value, path string) error {
+	if h, ok := e.registry.(levelValidator); ok {
+		return h.ValidateValueAt(e.Level(), typeName, value, path)
+	}
+	return e.registry.ValidateValue(typeName, value, path)
+}
+
+// execValidator 是 scope 里字段赋值校验用的校验器：按执行器当前的语义级别调用注册表。
+type execValidator struct{ e *Executor }
+
+func (v execValidator) Descriptor(name string) (types.TypeDescriptor, bool) {
+	return v.e.registry.Descriptor(name)
+}
+
+func (v execValidator) ValidateValue(typeName string, value types.Value, path string) error {
+	return v.e.hostValidate(typeName, value, path)
+}
+
+// bindValidator 让 scope 用执行器的注册表与级别校验记录字段赋值；没有注册表时不校验。
+func (e *Executor) bindValidator(scope *Scope) {
+	if e.registry == nil {
+		scope.setValueValidator(nil)
+		return
+	}
+	scope.setValueValidator(execValidator{e})
+}

@@ -164,7 +164,7 @@ func (e *Executor) evalArray(a *ast.Array) (types.Value, error) {
 		}
 		vals = append(vals, v)
 	}
-	v, err := types.NewArray(a.Elem, vals)
+	v, err := types.NewArrayAt(e.Level(), a.Elem, vals)
 	if err != nil {
 		if le, ok := err.(*werr.LangError); ok {
 			return types.Value{}, le.WithPath(a.Path())

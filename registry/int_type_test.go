@@ -76,7 +76,7 @@ func TestDescriptorsIntByLevel(t *testing.T) {
 	if n.TypeName() != types.TInt || n.Go() != -3 || u.TypeName() != types.TUint || u.Go() != uint(4) {
 		t.Fatalf("decoded N=%s %#v U=%s %#v", n.TypeName(), n.Go(), u.TypeName(), u.Go())
 	}
-	raw, err := r.EncodeJSONValue(v)
+	raw, err := r.EncodeJSONValueAt(capability.V2, v)
 	if err != nil || string(raw) != `{"n":-3,"u":4}` {
 		t.Fatalf("encode = %s, %v", raw, err)
 	}

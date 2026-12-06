@@ -375,7 +375,7 @@ func (p *parser) parseLiteral(body any, path string) (ast.Node, error) {
 			}
 			elems = append(elems, ev)
 		}
-		v, err := types.NewArray(elem, elems)
+		v, err := types.NewArrayAt(p.level, elem, elems)
 		if err != nil {
 			if le, ok := err.(*werr.LangError); ok {
 				return nil, le.WithPath(path)

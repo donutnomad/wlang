@@ -1637,6 +1637,15 @@ func (t *tracingRegistry) ValidateValue(typeName string, value types.Value, path
 	return t.inner.ValidateValue(typeName, value, path)
 }
 
+func (t *tracingRegistry) ValidateValueAt(level capability.Level, typeName string, value types.Value, path string) error {
+	if h, ok := t.inner.(interface {
+		ValidateValueAt(capability.Level, string, types.Value, string) error
+	}); ok {
+		return h.ValidateValueAt(level, typeName, value, path)
+	}
+	return t.inner.ValidateValue(typeName, value, path)
+}
+
 // StructType forwards to the wrapped registry so struct-literal evaluation
 // keeps working under tracing.
 func (t *tracingRegistry) StructType(name string) (reflect.Type, bool) {

@@ -5,6 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/donutnomad/wlang/ast"
+	"github.com/donutnomad/wlang/capability"
 	werr "github.com/donutnomad/wlang/errors"
 	"github.com/donutnomad/wlang/types"
 )
@@ -30,7 +31,7 @@ func numConvert(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, err
 	}
 	target, _ := targetV.Go().(string)
-	out, ok := convertNumber(v, target)
+	out, ok := convertNumberAt(e.Level(), v, target)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"num.convert cannot convert %s to %s", v.TypeName(), target).WithPath(c.Path())
@@ -38,12 +39,24 @@ func numConvert(e *Executor, c *ast.Call) (types.Value, error) {
 	return out, nil
 }
 
+// convertNumberAt 按语义级别转换：int、uint 的载体与目标只有 v2 有。
+func convertNumberAt(level capability.Level, v types.Value, target string) (types.Value, bool) {
+	if level != capability.V2 && (target == types.TInt || target == types.TUint) {
+		return types.Value{}, false
+	}
+	if level == capability.V2 {
+		switch x := v.Go().(type) {
+		case int:
+			return fromSigned(int64(x), target)
+		case uint:
+			return fromUnsigned(uint64(x), target)
+		}
+	}
+	return convertNumber(v, target)
+}
+
 func convertNumber(v types.Value, target string) (types.Value, bool) {
 	switch x := v.Go().(type) {
-	case int:
-		return fromSigned(int64(x), target)
-	case uint:
-		return fromUnsigned(uint64(x), target)
 	case int8:
 		return fromSigned(int64(x), target)
 	case int16:

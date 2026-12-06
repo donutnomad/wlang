@@ -232,31 +232,50 @@ func ArrayType(elem string) string { return "array<" + elem + ">" }
 // NewNilArray is the zero value of array<T>: a nil slice with the carrier type
 // NewArray would use. It has length 0 and encodes as JSON null, like a nil
 // Go slice.
-func NewNilArray(elem string) Value {
-	carrier := reflect.ValueOf(buildTypedSlice(elem, nil))
+func NewNilArray(elem string) Value { return NewNilArrayAt(capability.V1, elem) }
+
+// NewNilArrayAt 按语义级别给 array<T> 的零值：v2 的 int、uint 元素有类型化的载体 []int、[]uint；
+// v1 没有这两个类型，元素类型名 int、uint 的载体是 []any。
+func NewNilArrayAt(level capability.Level, elem string) Value {
+	carrier := reflect.ValueOf(buildTypedSlice(level, elem, nil))
 	return Value{typ: ArrayType(elem), val: reflect.Zero(carrier.Type()).Interface()}
 }
 
 // NewArray builds an array<T> typed value. Every element's TypeName must match
 // the declared element type (TC-014, TC-904).
 func NewArray(elem string, elems []Value) (Value, error) {
+	return NewArrayAt(capability.V1, elem, elems)
+}
+
+// NewArrayAt 按语义级别构造 array<T>（见 NewNilArrayAt）。
+func NewArrayAt(level capability.Level, elem string, elems []Value) (Value, error) {
 	for i, e := range elems {
 		if elem != TAny && e.TypeName() != elem {
 			return Value{}, werr.Newf(werr.CodeType,
 				"array<%s> element %d has type %s", elem, i, e.TypeName())
 		}
-		if !arrayElemCarrierOK(elem, e.val) {
+		if !arrayElemCarrierOK(level, elem, e.val) {
 			return Value{}, werr.Newf(werr.CodeType,
 				"array<%s> element %d has invalid Go carrier %T", elem, i, e.val)
 		}
 	}
 	// Build a typed []T slice for well-known element types so Go consumers
 	// get the same carrier they would get from the underlying Go type.
-	goSlice := buildTypedSlice(elem, elems)
+	goSlice := buildTypedSlice(level, elem, elems)
 	return Value{typ: ArrayType(elem), val: goSlice}, nil
 }
 
-func arrayElemCarrierOK(elem string, val any) bool {
+func arrayElemCarrierOK(level capability.Level, elem string, val any) bool {
+	if level == capability.V2 {
+		switch elem {
+		case TInt:
+			_, ok := val.(int)
+			return ok
+		case TUint:
+			_, ok := val.(uint)
+			return ok
+		}
+	}
 	switch elem {
 	case TAny:
 		return true
@@ -271,12 +290,6 @@ func arrayElemCarrierOK(elem string, val any) bool {
 		return ok
 	case TInt64:
 		_, ok := val.(int64)
-		return ok
-	case TInt:
-		_, ok := val.(int)
-		return ok
-	case TUint:
-		_, ok := val.(uint)
 		return ok
 	case TUint8:
 		_, ok := val.(uint8)
@@ -307,7 +320,23 @@ func arrayElemCarrierOK(elem string, val any) bool {
 	}
 }
 
-func buildTypedSlice(elem string, elems []Value) any {
+func buildTypedSlice(level capability.Level, elem string, elems []Value) any {
+	if level == capability.V2 {
+		switch elem {
+		case TInt:
+			out := make([]int, len(elems))
+			for i, e := range elems {
+				out[i] = e.val.(int)
+			}
+			return out
+		case TUint:
+			out := make([]uint, len(elems))
+			for i, e := range elems {
+				out[i] = e.val.(uint)
+			}
+			return out
+		}
+	}
 	switch elem {
 	case TInt8:
 		out := make([]int8, len(elems))
@@ -331,18 +360,6 @@ func buildTypedSlice(elem string, elems []Value) any {
 		out := make([]int64, len(elems))
 		for i, e := range elems {
 			out[i] = e.val.(int64)
-		}
-		return out
-	case TInt:
-		out := make([]int, len(elems))
-		for i, e := range elems {
-			out[i] = e.val.(int)
-		}
-		return out
-	case TUint:
-		out := make([]uint, len(elems))
-		for i, e := range elems {
-			out[i] = e.val.(uint)
 		}
 		return out
 	case TUint8:

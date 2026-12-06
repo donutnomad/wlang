@@ -227,14 +227,15 @@ func NewExecutor(ctx context.Context, scope *Scope, reg HostRegistry,
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	scope.setValueValidator(reg)
 	if limits := budget.Limits(); limits != (types.Limits{}) {
 		ctx = types.WithLimits(ctx, limits)
 	}
-	return &Executor{
+	e := &Executor{
 		ctx: ctx, scope: scope, registry: reg, pkgs: pkgs, budget: budget,
 		routineCount: new(atomicInt32),
 	}
+	e.bindValidator(scope)
+	return e
 }
 
 // Scope returns the current scope.
@@ -615,7 +616,7 @@ func (e *Executor) execForeach(x *ast.Foreach) (types.Value, Signal, error) {
 	// Only array<T> types are iterable. Like Go's range over a slice, the
 	// length is fixed when the loop starts and each element is read when its
 	// iteration begins.
-	items, elemName, ok := arrayCarrier(tv)
+	items, elemName, ok := arrayCarrier(e.Level(), tv)
 	if !ok {
 		return types.Value{}, sigNone, werr.Newf(werr.CodeType,
 			"foreach target must be array, got %s", tv.TypeName()).WithPath(x.Target.Path())
@@ -678,8 +679,8 @@ func (e *Executor) execFori(x *ast.Fori) (types.Value, Signal, error) {
 	}
 	// Bounds of any integer type (Go's `for i := range n` with n int32 or
 	// uint8); the loop variable keeps that type.
-	from, fromOK := integerOperand(fromV)
-	to, toOK := integerOperand(toV)
+	from, fromOK := e.integerOperand(fromV)
+	to, toOK := e.integerOperand(toV)
 	if !fromOK || !toOK {
 		return types.Value{}, sigNone, werr.Newf(werr.CodeType,
 			"fori bounds must be integers, got %s", fromV.TypeName()).WithPath(x.Path())
@@ -691,7 +692,7 @@ func (e *Executor) execFori(x *ast.Fori) (types.Value, Signal, error) {
 		if err != nil {
 			return types.Value{}, sigNone, err
 		}
-		n, ok := integerOperand(stV)
+		n, ok := e.integerOperand(stV)
 		if !ok {
 			return types.Value{}, sigNone, werr.Newf(werr.CodeType,
 				"fori step must be an integer, got %s", stV.TypeName()).WithPath(x.Step.Path())
@@ -1198,7 +1199,7 @@ func (e *Executor) evalRoutine(x *ast.Routine) (types.Value, error) {
 		level:        e.level,
 	}
 	child.scope = NewScope()
-	child.scope.setValueValidator(e.registry)
+	child.bindValidator(child.scope)
 	go func() {
 		defer func() {
 			if e.budget.MaxRoutines > 0 {
