@@ -419,7 +419,7 @@ func valPackage() registry.PackageSpec {
 	return registry.PackageSpec{
 		Functions: []registry.FuncSpec{
 			{GoName: "IsNull", Impl: valIsNull, Pure: true},
-			{GoName: "TypeOf", Impl: valTypeOf, Pure: true},
+			{GoName: "TypeOf", Impl: valTypeOf, ImplV2: valTypeOfV2, Pure: true},
 			{GoName: "IsEmpty", Impl: valIsEmpty, Pure: true},
 			{GoName: "Coalesce", Impl: valCoalesce, Pure: true},
 			{GoName: "IsError", Impl: valIsError, Pure: true},
@@ -428,6 +428,18 @@ func valPackage() registry.PackageSpec {
 }
 
 func valIsNull(v any) bool { return v == nil }
+
+// valTypeOfV2 是 v2 程序调用的 val.TypeOf：Go 的 int、uint 是独立的 int、uint 类型（P2c），
+// 其余与 valTypeOf 相同。v1 仍走 valTypeOf（int 报 int64，冻结）。
+func valTypeOfV2(v any) string {
+	switch v.(type) {
+	case int:
+		return types.TInt
+	case uint:
+		return types.TUint
+	}
+	return valTypeOf(v)
+}
 
 func valTypeOf(v any) string {
 	if v == nil {

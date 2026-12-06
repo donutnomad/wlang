@@ -774,9 +774,9 @@ func (t *translator) varDecl(decl *ast.GenDecl) ([]any, error) {
 			if len(vs.Values) == 0 {
 				expr = t.zeroLiteral(vs.Type)
 			} else if len(vs.Values) == 1 {
-				expr, err = t.expr(vs.Values[0])
+				expr, err = t.exprAs(vs.Values[0], t.declaredType(vs))
 			} else {
-				expr, err = t.expr(vs.Values[i])
+				expr, err = t.exprAs(vs.Values[i], t.declaredType(vs))
 			}
 			if err != nil {
 				return nil, err
@@ -1128,7 +1128,13 @@ func (t *translator) assign(x *ast.AssignStmt) ([]any, error) {
 			}
 			return t.appendStatements(name, call)
 		}
-		rhs, err := t.expr(x.Rhs[0])
+		var rhs any
+		var err error
+		if x.Tok == token.ASSIGN {
+			rhs, err = t.exprAs(x.Rhs[0], t.info.TypeOf(id))
+		} else {
+			rhs, err = t.expr(x.Rhs[0])
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -2094,6 +2100,9 @@ func (t *translator) funcLit(x *ast.FuncLit) (any, error) {
 }
 
 func (t *translator) functionFieldTypeName(expr ast.Expr) string {
+	if name, ok := t.namedIdentityOf(expr); ok {
+		return name
+	}
 	// A named scalar type (time.Duration, type Status string) is its scalar
 	// in WLang, so the values a function receives and returns carry that type.
 	if scalar := t.scalarType(expr); scalar != "" {
@@ -2112,7 +2121,11 @@ func (t *translator) functionFieldTypeName(expr ast.Expr) string {
 func (t *translator) makeExpr(x *ast.CallExpr) (any, error) {
 	if len(x.Args) > 0 {
 		if elem, ok := t.makeSliceElem(x.Args[0]); ok {
-			return t.makeSlice(x, elem)
+			node, err := t.makeSlice(x, elem)
+			if err != nil {
+				return nil, err
+			}
+			return t.withIdentity(node, t.info.TypeOf(x)), nil
 		}
 	}
 	if len(x.Args) == 0 || len(x.Args) > 2 {
@@ -2271,7 +2284,8 @@ func (t *translator) collectionLiteral(x *ast.CompositeLit) (any, bool, error) {
 	}
 	switch underlying := typ.Underlying().(type) {
 	case *gotypes.Slice:
-		return t.collectionElemLiteral(x, underlying.Elem(), func(elem string) (any, error) { return t.arrayLiteral(x, elem) })
+		literal, ok, err := t.collectionElemLiteral(x, underlying.Elem(), func(elem string) (any, error) { return t.arrayLiteral(x, elem) })
+		return t.withIdentity(literal, typ), ok, err
 	case *gotypes.Array:
 		return t.collectionElemLiteral(x, underlying.Elem(), func(elem string) (any, error) { return t.arrayLiteral(x, elem) })
 	case *gotypes.Map:
@@ -2279,7 +2293,8 @@ func (t *translator) collectionLiteral(x *ast.CompositeLit) (any, bool, error) {
 		if key == "" {
 			return nil, true, t.unsupported("syntax.composite.type", x.Type, "map key/value type is not supported", "")
 		}
-		return t.collectionElemLiteral(x, underlying.Elem(), func(elem string) (any, error) { return t.mapLiteral(x, key, elem) })
+		literal, ok, err := t.collectionElemLiteral(x, underlying.Elem(), func(elem string) (any, error) { return t.mapLiteral(x, key, elem) })
+		return t.withIdentity(literal, typ), ok, err
 	}
 	return nil, false, nil
 }
@@ -2868,6 +2883,10 @@ func isPredeclaredTypeName(name string) bool {
 }
 
 func (t *translator) zeroLiteral(e ast.Expr) any {
+	if name, ok := t.namedIdentityOf(e); ok {
+		// v2：具名类型的零值带具名类型名，由 registry 按 descriptor 给出。
+		return zeroNode(name)
+	}
 	if scalar := t.scalarType(e); scalar != "" {
 		// Named scalar types such as time.Duration are their underlying
 		// scalar in WLang.

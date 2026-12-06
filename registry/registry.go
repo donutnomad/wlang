@@ -44,6 +44,9 @@ type FuncSpec struct {
 	// (LANGUAGE.md §13.2). The string is the migration guidance shown to users.
 	Deprecated string
 	Impl       any
+	// ImplV2 是 wflang/v2 程序调用时用的实现，签名必须与 Impl 相同；不设置时两个级别都用 Impl。
+	// 结果随语义级别不同的宿主函数（例如 val.TypeOf 在 v2 里区分 int 与 int64）用它，v1 的结果不变。
+	ImplV2 any
 	// Guard, when set, runs before Impl with the call's arguments (variadic
 	// ones spread out) and the execution's limits. It computes the size of the
 	// result from the arguments and returns an E_BUDGET error for a result
@@ -67,6 +70,9 @@ type Registry struct {
 	symbolSources      map[string]any
 	descriptors        map[string]types.TypeDescriptor
 	descriptorNameToID map[string]string
+	// underlyingCache 缓存 UnderlyingAt 的结果（键是 underlyingKey）。alias descriptor 绑定后不可变
+	// （同 ID 的不同定义在绑定时报冲突），所以只缓存命中的结果。
+	underlyingCache sync.Map
 }
 
 // New returns an empty Registry.
@@ -343,6 +349,43 @@ func cloneDescriptor(descriptor types.TypeDescriptor) types.TypeDescriptor {
 	return descriptor
 }
 
+type underlyingKey struct {
+	level capability.Level
+	name  string
+}
+
+// UnderlyingAt 返回具名类型 typeName（语言类型名或 descriptor ID）的底层类型的语言类型名：
+// 沿 alias descriptor 一路展开到第一个非 alias 的类型，基础类型返回基础类型名（"string"、"int"），
+// slice 与 map 返回 "array<T>"、"map<K,V>"。typeName 不是 alias descriptor 时返回 false。
+// v1 没有 int、uint 类型，level 决定它们是不是内建类型。
+func (r *Registry) UnderlyingAt(level capability.Level, typeName string) (string, bool) {
+	key := underlyingKey{level, typeName}
+	if cached, ok := r.underlyingCache.Load(key); ok {
+		return cached.(string), true
+	}
+	descriptor, ok := r.Descriptor(typeName)
+	if !ok || descriptor.Kind != types.TypeKindAlias {
+		return "", false
+	}
+	id := descriptor.Underlying
+	for depth := 0; depth <= maxDescriptorDepth; depth++ {
+		if isBuiltinTypeIDAt(level, id) {
+			r.underlyingCache.Store(key, id)
+			return id, true
+		}
+		next, ok := r.collectionDescriptor(level, id)
+		if !ok {
+			return "", false
+		}
+		if next.Kind != types.TypeKindAlias {
+			r.underlyingCache.Store(key, next.LanguageName)
+			return next.LanguageName, true
+		}
+		id = next.Underlying
+	}
+	return "", false
+}
+
 // DescriptorID resolves a language name to its canonical ID.
 func (r *Registry) DescriptorID(name string) (string, bool) {
 	r.mu.RLock()
@@ -356,13 +399,15 @@ func (r *Registry) DescriptorID(name string) (string, bool) {
 
 // boundFunc captures a host function via reflect.
 type boundFunc struct {
-	registry   *Registry
-	name       string
-	impl       reflect.Value
-	inTypes    []reflect.Type
-	outTypes   []reflect.Type
-	wantsCtx   bool
-	wantsEnv   bool
+	registry *Registry
+	name     string
+	impl     reflect.Value
+	inTypes  []reflect.Type
+	outTypes []reflect.Type
+	wantsCtx bool
+	wantsEnv bool
+	// implV2 非零时，v2 程序调用它而不是 impl（见 FuncSpec.ImplV2）。
+	implV2     reflect.Value
 	variadic   bool
 	pure       bool
 	capability []string
@@ -736,7 +781,8 @@ func (r *Registry) zeroDescriptor(level capability.Level, descriptor types.TypeD
 }
 
 func (r *Registry) zeroByID(level capability.Level, id, path string, stack map[string]bool) (types.Value, error) {
-	if value, ok := primitiveZero(id); ok {
+	// int、uint 是 v2 才有的内建类型：同一个 Registry 先绑过 v2 的类型图时，v1 的零值不出现它们。
+	if value, ok := primitiveZero(id); ok && (level == capability.V2 || !isLevel2Primitive(id)) {
 		return value, nil
 	}
 	descriptor, ok := r.Descriptor(id)
@@ -1155,6 +1201,12 @@ func (r *Registry) BindGoPackage(name string, spec PackageSpec) error {
 		bf.registry = r
 		bf.deprecated = fs.Deprecated
 		bf.guard = fs.Guard
+		if fs.ImplV2 != nil {
+			if reflect.TypeOf(fs.ImplV2) != reflect.TypeOf(fs.Impl) {
+				return werr.Newf(werr.CodeASTShape, "ImplV2 of %q must have the signature of Impl", fs.GoName)
+			}
+			bf.implV2 = reflect.ValueOf(fs.ImplV2)
+		}
 		pkg.funcs[fs.GoName] = bf
 	}
 	r.packages[name] = pkg
@@ -1740,7 +1792,11 @@ func (bf *boundFunc) call(ctx context.Context, level capability.Level, recv *typ
 			return types.Value{}, err
 		}
 	}
-	out, panicErr := safeCall(bf.impl, in, bf.name, path)
+	impl := bf.impl
+	if level == capability.V2 && bf.implV2.IsValid() {
+		impl = bf.implV2
+	}
+	out, panicErr := safeCall(impl, in, bf.name, path)
 	if panicErr != nil {
 		return types.Value{}, panicErr
 	}
@@ -1776,7 +1832,7 @@ func (bf *boundFunc) call(ctx context.Context, level capability.Level, recv *typ
 		if isErrorType(bf.outTypes[0]) {
 			return errValue(out[0]), nil
 		}
-		return wrapResultAt(level, out[0]), nil
+		return bf.wrapResultAt(level, out[0]), nil
 	}
 	// Multi-return: always tuple. If last return is error, include it as a
 	// typed `error` slot; otherwise treat all as data slots.
@@ -1791,7 +1847,7 @@ func (bf *boundFunc) call(ctx context.Context, level capability.Level, recv *typ
 			vals[i] = ev.Go()
 			continue
 		}
-		wv := wrapResultAt(level, ov)
+		wv := bf.wrapResultAt(level, ov)
 		names[i] = wv.TypeName()
 		vals[i] = wv.Go()
 	}
@@ -1849,6 +1905,66 @@ func wrapResultAt(level capability.Level, v reflect.Value) types.Value {
 		}
 	}
 	return wrapResult(v)
+}
+
+// wrapResultAt 在 v2 下先识别宿主返回的具名类型（type Status string 等，descriptor 登记过的）：
+// 结果带 descriptor 的语言类型名、载体是底层类型的值，与 v2 程序里同类型的值（常量、转换、载荷解码）
+// 类型名一致，可以直接比较与运算。其余结果（包括整个 v1）按 wrapResultAt 包装。
+func (bf *boundFunc) wrapResultAt(level capability.Level, v reflect.Value) types.Value {
+	if level == capability.V2 && bf.registry != nil {
+		if named, ok := bf.registry.wrapNamedResult(v); ok {
+			return named
+		}
+	}
+	return wrapResultAt(level, v)
+}
+
+// wrapNamedResult 包装 Go 的具名基础类型，以及元素是基础类型的具名 slice、map（见 boundFunc.wrapResultAt）。
+func (r *Registry) wrapNamedResult(v reflect.Value) (types.Value, bool) {
+	if !v.IsValid() || !v.CanInterface() {
+		return types.Value{}, false
+	}
+	t := v.Type()
+	if t.PkgPath() == "" || t.Name() == "" {
+		return types.Value{}, false
+	}
+	var carrier reflect.Type
+	switch kind := t.Kind(); {
+	case kind == reflect.Slice && isScalarKind(t.Elem().Kind()):
+		carrier = reflect.SliceOf(t.Elem())
+	case kind == reflect.Map && t.Key().Kind() == reflect.String && isScalarKind(t.Elem().Kind()):
+		carrier = reflect.MapOf(t.Key(), t.Elem())
+	case isScalarKind(kind):
+	default:
+		return types.Value{}, false
+	}
+	descriptor, ok := r.Descriptor(types.AutoHostTypeName(t))
+	if !ok || descriptor.Kind != types.TypeKindAlias {
+		return types.Value{}, false
+	}
+	if carrier == nil {
+		under, ok := r.UnderlyingAt(capability.V2, descriptor.ID)
+		if !ok {
+			return types.Value{}, false
+		}
+		var err error
+		if carrier, err = primitiveReflectType(under); err != nil {
+			return types.Value{}, false
+		}
+	}
+	if !t.ConvertibleTo(carrier) {
+		return types.Value{}, false
+	}
+	return types.NewValue(descriptor.LanguageName, v.Convert(carrier).Interface()), true
+}
+
+func isScalarKind(k reflect.Kind) bool {
+	switch k {
+	case reflect.Bool, reflect.String, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Float32, reflect.Float64:
+		return true
+	}
+	return false
 }
 
 // wrapResult produces a typed Value from a reflect.Value result.

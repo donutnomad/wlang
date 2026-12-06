@@ -47,6 +47,7 @@ func (e *Executor) evalStructLit(x *ast.StructLit) (types.Value, error) {
 			if err != nil {
 				return types.Value{}, err
 			}
+			value = e.coerceAssign(e.typeLanguageName(fields[field.Name].TypeID), value)
 			if err := e.hostValidate(fields[field.Name].TypeID, value, x.Path()); err != nil {
 				return types.Value{}, err
 			}
@@ -291,6 +292,7 @@ func argMap(c *ast.Call, e *Executor) (reflect.Value, string, string, error) {
 	if err != nil {
 		return reflect.Value{}, "", "", err
 	}
+	mv = e.stripNamed(mv)
 	k, v, ok := splitMapTypeName(mv.TypeName())
 	if !ok {
 		return reflect.Value{}, "", "", werr.Newf(werr.CodeType,

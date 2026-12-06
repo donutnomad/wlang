@@ -89,7 +89,8 @@ func (r *Registry) validateValueByID(level capability.Level, id string, value ty
 		return codecError(path, "type %s does not accept null", r.languageNameForTypeID(level, id))
 	}
 	expected := r.languageNameForTypeID(level, id)
-	if value.TypeName() != expected && !r.assignableToNamed(level, id, value.TypeName()) {
+	if value.TypeName() != expected && !r.assignableToNamed(level, id, value.TypeName()) &&
+		!r.assignableFromNamed(level, expected, value.TypeName()) {
 		return codecError(path, "expected %s, got %s", expected, value.TypeName())
 	}
 	return r.validateCarrierByID(level, id, value.Go(), path, seen)
@@ -100,7 +101,26 @@ func (r *Registry) validateValueByID(level capability.Level, id string, value ty
 // Amounts []int64: the named type's underlying type is typeName itself.
 func (r *Registry) assignableToNamed(level capability.Level, id, typeName string) bool {
 	descriptor, ok := r.collectionDescriptor(level, id)
-	return ok && descriptor.Kind == types.TypeKindAlias && r.languageNameForTypeID(level, descriptor.Underlying) == typeName
+	if !ok || descriptor.Kind != types.TypeKindAlias || r.languageNameForTypeID(level, descriptor.Underlying) != typeName {
+		return false
+	}
+	// v2：只有 slice、map 的具名类型与底层类型之间可以隐式赋值；具名基础类型（Status 与 string）
+	// 是不同的类型，没有隐式转换（无类型常量在翻译期已经带上具名类型）。
+	return level != capability.V2 || r.isCompositeID(level, descriptor.Underlying)
+}
+
+// assignableFromNamed 是 v2 下反方向的隐式赋值：具名 slice、map 的值存进底层类型（[]string）的位置。
+func (r *Registry) assignableFromNamed(level capability.Level, expected, typeName string) bool {
+	if level != capability.V2 {
+		return false
+	}
+	under, ok := r.UnderlyingAt(level, typeName)
+	return ok && under == expected && r.isCompositeID(level, under)
+}
+
+func (r *Registry) isCompositeID(level capability.Level, id string) bool {
+	descriptor, ok := r.collectionDescriptor(level, id)
+	return ok && (descriptor.Kind == types.TypeKindSlice || descriptor.Kind == types.TypeKindMap)
 }
 
 // seen 记录已经校验过的结构体（按 *types.Record 地址）。经指针相互引用或自环的结构体只校验

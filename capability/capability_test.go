@@ -55,9 +55,9 @@ func TestTableShape(t *testing.T) {
 }
 
 func TestPlannedFallsBackToV1(t *testing.T) {
-	f, ok := Lookup("semantics.named-type-identity")
+	f, ok := Lookup("semantics.interface-boxing")
 	if !ok || f.At(V2) != Planned {
-		t.Fatalf("named-type-identity: %+v", f)
+		t.Fatalf("interface-boxing: %+v", f)
 	}
 	if f.Effective(V2) != Differs || Effective(V2, f.ID) != Differs {
 		t.Fatal("planned v2 feature must behave as v1")

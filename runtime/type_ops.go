@@ -112,13 +112,13 @@ func typeAssert(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	if !valueMatchesType(e.Level(), v, target) {
+	if !e.valueMatches(v, target) {
 		err := werr.Newf(werr.CodeType,
 			"type.assert cannot pass %s as %s", v.TypeName(), target).WithPath(c.Path())
 		err.Cause = werr.ErrTypeAssertion
 		return types.Value{}, err
 	}
-	return retagAssertedValue(v, target), nil
+	return e.retagAsserted(v, target), nil
 }
 
 func typeAssertOK(e *Executor, c *ast.Call) (types.Value, error) {
@@ -126,12 +126,12 @@ func typeAssertOK(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	ok := valueMatchesType(e.Level(), v, target)
+	ok := e.valueMatches(v, target)
 	var out types.Value
 	if ok {
-		out = retagAssertedValue(v, target)
+		out = e.retagAsserted(v, target)
 	} else {
-		out = zeroAssertedValue(e.Level(), target)
+		out = e.zeroAsserted(target)
 	}
 	return types.NewValue(types.TupleType([]string{target, types.TBoolean}), []any{out.Go(), ok}), nil
 }
@@ -141,7 +141,7 @@ func typeIs(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	return types.NewValue(types.TBoolean, valueMatchesType(e.Level(), v, target)), nil
+	return types.NewValue(types.TBoolean, e.valueMatches(v, target)), nil
 }
 
 func typeAssertArgs(e *Executor, c *ast.Call, op string) (types.Value, string, error) {
@@ -181,6 +181,14 @@ func retagAssertedValue(v types.Value, target string) types.Value {
 		return v
 	}
 	return types.NewValue(target, v.Go())
+}
+
+// retagAsserted 是 retagAssertedValue；v2 下具名类型的值已经按类型名精确命中，不换成别的类型名。
+func (e *Executor) retagAsserted(v types.Value, target string) types.Value {
+	if _, named := e.underlyingOf(v.TypeName()); named {
+		return v
+	}
+	return retagAssertedValue(v, target)
 }
 
 func zeroAssertedValue(level capability.Level, target string) types.Value {
@@ -244,11 +252,11 @@ func copyBuiltin(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	dst, elem, ok := arrayCarrier(e.Level(), dstV)
+	dst, elem, ok := e.arrayCarrier(dstV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType, "copy dst must be array, got %s", dstV.TypeName()).WithPath(c.Args[0].Path())
 	}
-	src, srcElem, ok := arrayCarrier(e.Level(), srcV)
+	src, srcElem, ok := e.arrayCarrier(srcV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType, "copy src must be array, got %s", srcV.TypeName()).WithPath(c.Args[1].Path())
 	}

@@ -284,6 +284,9 @@ func setRecordPath(validator valueValidator, record *types.Record, segs []string
 	}
 	if len(segs) == 1 {
 		if validator != nil {
+			if c, ok := validator.(valueCoercer); ok {
+				value = c.CoerceAssign(fieldDescriptor.TypeID, value)
+			}
 			if err := validator.ValidateValue(fieldDescriptor.TypeID, value, path); err != nil {
 				return err
 			}

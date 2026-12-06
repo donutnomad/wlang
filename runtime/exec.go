@@ -470,7 +470,7 @@ func (e *Executor) execDefer(x *ast.Defer) (types.Value, Signal, error) {
 	}
 	switch call := x.Expr.(type) {
 	case *ast.Call:
-		if _, isBuiltin := builtinOps[call.Op]; isBuiltin {
+		if _, isBuiltin := e.builtin(call.Op); isBuiltin {
 			return types.Value{}, sigNone, werr.Newf(werr.CodeASTShape,
 				"defer body must be a host call, got builtin %q", call.Op).WithPath(x.Path())
 		}
@@ -616,7 +616,7 @@ func (e *Executor) execForeach(x *ast.Foreach) (types.Value, Signal, error) {
 	// Only array<T> types are iterable. Like Go's range over a slice, the
 	// length is fixed when the loop starts and each element is read when its
 	// iteration begins.
-	items, elemName, ok := arrayCarrier(e.Level(), tv)
+	items, elemName, ok := e.arrayCarrier(tv)
 	if !ok {
 		return types.Value{}, sigNone, werr.Newf(werr.CodeType,
 			"foreach target must be array, got %s", tv.TypeName()).WithPath(x.Target.Path())

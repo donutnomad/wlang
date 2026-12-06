@@ -100,20 +100,23 @@ func (t *translator) constantLiteral(e ast.Expr) (any, bool, error) {
 	}
 	typ := basicLiteralTypeAt(t.level, b)
 	value := tv.Value
+	var folded any
 	switch typ {
 	case "boolean":
-		return lit(typ, strconv.FormatBool(constant.BoolVal(value))), true, nil
+		folded = lit(typ, strconv.FormatBool(constant.BoolVal(value)))
 	case "string":
-		return lit(typ, constant.StringVal(value)), true, nil
+		folded = lit(typ, constant.StringVal(value))
 	case "float64", "float32":
 		f, _ := constant.Float64Val(constant.ToFloat(value))
-		return lit(typ, strconv.FormatFloat(f, 'g', -1, 64)), true, nil
+		folded = lit(typ, strconv.FormatFloat(f, 'g', -1, 64))
 	case "":
 		// Complex constants keep their builtin-call translation.
 		return nil, false, nil
 	default:
-		return lit(typ, constant.ToInt(value).ExactString()), true, nil
+		folded = lit(typ, constant.ToInt(value).ExactString())
 	}
+	// v2：具名类型的常量（const Active Status = "a"、无类型常量在 Status 上下文里）带具名类型名。
+	return t.withIdentity(folded, tv.Type), true, nil
 }
 
 // conversion translates T(x). A conversion that keeps the WLang
@@ -133,6 +136,9 @@ func (t *translator) conversion(call *ast.CallExpr, target gotypes.Type) (any, e
 		if b, ok := target.Underlying().(*gotypes.Basic); ok && basicLiteralTypeAt(t.level, b) == "int64" {
 			return t.expr(arg)
 		}
+	}
+	if node, handled, err := t.namedConversion(call, target); handled || err != nil {
+		return node, err
 	}
 	if source != nil && t.sameRepresentation(source, target) {
 		return t.expr(arg)
@@ -206,20 +212,12 @@ func (t *translator) sameRepresentation(source, target gotypes.Type) bool {
 
 // typedOne is the literal 1 of e's type, used by ++ and --.
 func (t *translator) typedOne(e ast.Expr) any {
-	typ := t.scalarType(e)
-	if typ == "" {
-		typ = t.defaultIntType()
-	}
-	return lit(typ, "1")
+	return t.typedConstant(e, "1")
 }
 
 // typedZero is the literal 0 of e's type, used to negate e.
 func (t *translator) typedZero(e ast.Expr) any {
-	typ := t.scalarType(e)
-	if typ == "" {
-		typ = t.defaultIntType()
-	}
-	return lit(typ, "0")
+	return t.typedConstant(e, "0")
 }
 
 // incDec translates x++ and x-- on a variable, field path or element.

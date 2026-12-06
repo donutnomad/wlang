@@ -144,7 +144,7 @@ func (e *Executor) invokePreparedFuncCall(call preparedFuncCall) (types.Value, e
 	defer func() { e.scope = prev }()
 
 	for i, p := range cl.params {
-		arg := call.args[i]
+		arg := e.coerceAssign(p.Type, call.args[i])
 		if !e.valueAssignableTo(arg, p.Type) {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"function arg %q expects %s, got %s", p.Name, p.Type, arg.TypeName()).
@@ -191,6 +191,7 @@ func (e *Executor) checkFunctionReturn(cl *Closure, v types.Value, path string) 
 		return null, nil
 	}
 	if len(cl.returns) == 1 {
+		v = e.coerceAssign(cl.returns[0], v)
 		if !e.valueAssignableTo(v, cl.returns[0]) {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"function return expects %s, got %s", cl.returns[0], v.TypeName()).
@@ -205,6 +206,7 @@ func (e *Executor) checkFunctionReturn(cl *Closure, v types.Value, path string) 
 			WithPath(path)
 	}
 	for i, want := range cl.returns {
+		values[i] = e.coerceAssign(want, values[i])
 		if !e.valueAssignableTo(values[i], want) {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"function return %d expects %s, got %s", i, want, values[i].TypeName()).

@@ -162,7 +162,7 @@ func (e *Executor) evalArray(a *ast.Array) (types.Value, error) {
 		if err != nil {
 			return types.Value{}, err
 		}
-		vals = append(vals, v)
+		vals = append(vals, e.coerceAssign(a.Elem, v))
 	}
 	v, err := types.NewArrayAt(e.Level(), a.Elem, vals)
 	if err != nil {
@@ -262,7 +262,7 @@ type preparedHostCall struct {
 
 func (e *Executor) evalCall(c *ast.Call) (types.Value, error) {
 	// Arguments are evaluated left-to-right.
-	if handler, ok := builtinOps[c.Op]; ok {
+	if handler, ok := e.builtin(c.Op); ok {
 		return handler(e, c)
 	}
 	exit, err := e.enterHostCall(c.Path())
@@ -294,7 +294,7 @@ func (e *Executor) enterHostCall(path string) (func(), error) {
 }
 
 func (e *Executor) prepareHostCall(c *ast.Call) (preparedHostCall, error) {
-	if _, ok := builtinOps[c.Op]; ok {
+	if _, ok := e.builtin(c.Op); ok {
 		return preparedHostCall{}, werr.Newf(werr.CodeASTShape,
 			"host call required, got builtin operator %q", c.Op).WithPath(c.Path())
 	}
@@ -537,6 +537,7 @@ func init() {
 		"type.is":        typeIs,
 		"bit.not":        bitNot,
 		"num.convert":    numConvert,
+		"type.retag":     typeRetag,
 		"iface.nil":      ifaceNil,
 		"iface.eq":       ifaceEq,
 		"copy":           copyBuiltin,
@@ -609,6 +610,11 @@ func arithmeticOp(op string) opHandler {
 				"operator %q requires at least 2 args, got %d", op, len(vals)).
 				WithPath(c.Path())
 		}
+		// v2：具名类型按底层类型运算，结果仍是具名类型。
+		vals, named, err := e.namedOperands(op, vals, c)
+		if err != nil {
+			return types.Value{}, err
+		}
 		res := vals[0]
 		for _, rhs := range vals[1:] {
 			err := e.checkArithSize(op, res, rhs)
@@ -623,6 +629,9 @@ func arithmeticOp(op string) opHandler {
 				return types.Value{}, err
 			}
 			res = r
+		}
+		if named != "" {
+			res = types.NewValue(named, res.Go())
 		}
 		return res, nil
 	}
@@ -1007,6 +1016,10 @@ func compareOp(op string) opHandler {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"operator %q expects 2 args", op).WithPath(c.Path())
 		}
+		vals, _, err = e.namedOperands(op, vals, c)
+		if err != nil {
+			return types.Value{}, err
+		}
 		a, b := vals[0], vals[1]
 		if a.TypeName() != b.TypeName() {
 			return types.Value{}, werr.Newf(werr.CodeType,
@@ -1143,6 +1156,7 @@ func nullLike(v types.Value) bool {
 }
 
 func logicalAnd(e *Executor, c *ast.Call) (types.Value, error) {
+	name := types.TBoolean
 	for _, n := range c.Args {
 		v, err := e.Eval(n)
 		if err != nil {
@@ -1153,14 +1167,16 @@ func logicalAnd(e *Executor, c *ast.Call) (types.Value, error) {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"and requires boolean, got %s", v.TypeName()).WithPath(c.Path())
 		}
+		name = e.boolResultName(name, v)
 		if !b {
-			return types.NewValue(types.TBoolean, false), nil
+			return types.NewValue(name, false), nil
 		}
 	}
-	return types.NewValue(types.TBoolean, true), nil
+	return types.NewValue(name, true), nil
 }
 
 func logicalOr(e *Executor, c *ast.Call) (types.Value, error) {
+	name := types.TBoolean
 	for _, n := range c.Args {
 		v, err := e.Eval(n)
 		if err != nil {
@@ -1171,11 +1187,12 @@ func logicalOr(e *Executor, c *ast.Call) (types.Value, error) {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"or requires boolean, got %s", v.TypeName()).WithPath(c.Path())
 		}
+		name = e.boolResultName(name, v)
 		if b {
-			return types.NewValue(types.TBoolean, true), nil
+			return types.NewValue(name, true), nil
 		}
 	}
-	return types.NewValue(types.TBoolean, false), nil
+	return types.NewValue(name, false), nil
 }
 
 func logicalNot(e *Executor, c *ast.Call) (types.Value, error) {
@@ -1192,7 +1209,7 @@ func logicalNot(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"! requires boolean, got %s", v.TypeName()).WithPath(c.Path())
 	}
-	return types.NewValue(types.TBoolean, !b), nil
+	return types.NewValue(e.boolResultName(types.TBoolean, v), !b), nil
 }
 
 func stringBinOp(op string) opHandler {
@@ -1234,3 +1251,29 @@ func nodePath(n ast.Node) string {
 
 // ensure fmt import isn't dropped
 var _ = fmt.Sprintf
+
+// namedOperands 还原运算的具名操作数（见 stripOperands）；两侧类型名不同时报与原来相同的错误。
+// 没有具名操作数（包括 v1）时原样返回。
+func (e *Executor) namedOperands(op string, vals []types.Value, c *ast.Call) ([]types.Value, string, error) {
+	if e.Level() != capability.V2 || e.registry == nil {
+		return vals, "", nil
+	}
+	stripped, name, mismatch := e.stripOperands(vals)
+	if mismatch {
+		return nil, "", werr.Newf(werr.CodeType,
+			"operator %q requires matching types, got %s and %s",
+			op, vals[0].TypeName(), vals[1].TypeName()).WithPath(c.Path())
+	}
+	return stripped, name, nil
+}
+
+// boolResultName 是 &&、||、! 的结果类型名：v2 下操作数是具名 bool 类型（type Flag bool）时结果也是该类型。
+// 其余情况（包括 v1）是 boolean。
+func (e *Executor) boolResultName(current string, v types.Value) string {
+	if e.Level() == capability.V2 && v.TypeName() != types.TBoolean {
+		if _, named := e.underlyingOf(v.TypeName()); named {
+			return v.TypeName()
+		}
+	}
+	return current
+}

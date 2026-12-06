@@ -57,7 +57,7 @@ func arrayPush(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	items, elem, ok := arrayCarrier(e.Level(), arrV)
+	items, elem, ok := e.arrayCarrier(arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.push target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -70,6 +70,7 @@ func arrayPush(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
+	item = e.coerceAssign(elem, item)
 	stored, ok := carrierElement(item, items.Type().Elem())
 	if !ok || !e.valueAssignableTo(item, elem) {
 		return types.Value{}, werr.Newf(werr.CodeType,
@@ -112,7 +113,7 @@ func arrayGet(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	items, elem, ok := arrayCarrier(e.Level(), arrV)
+	items, elem, ok := e.arrayCarrier(arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.get target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -138,7 +139,7 @@ func arraySet(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	items, elem, ok := arrayCarrier(e.Level(), arrV)
+	items, elem, ok := e.arrayCarrier(arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.set target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -151,6 +152,7 @@ func arraySet(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
+	item = e.coerceAssign(elem, item)
 	stored, ok := carrierElement(item, items.Type().Elem())
 	if !ok || !e.valueAssignableTo(item, elem) {
 		return types.Value{}, werr.Newf(werr.CodeType,
@@ -172,7 +174,7 @@ func arraySlice(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	items, elem, ok := arrayCarrier(e.Level(), arrV)
+	items, elem, ok := e.arrayCarrier(arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.slice target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -248,10 +250,10 @@ func arrayLen(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	if s, ok := arrV.Go().(string); ok && arrV.TypeName() == types.TString {
+	if s, ok := arrV.Go().(string); ok && e.stripNamed(arrV).TypeName() == types.TString {
 		return e.intResult(len(s)), nil
 	}
-	items, _, ok := arrayCarrier(e.Level(), arrV)
+	items, _, ok := e.arrayCarrier(arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.len target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
@@ -269,7 +271,7 @@ func arrayCap(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	items, _, ok := arrayCarrier(e.Level(), arrV)
+	items, _, ok := e.arrayCarrier(arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.cap target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())

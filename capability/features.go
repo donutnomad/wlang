@@ -165,7 +165,7 @@ var table = []Feature{
 
 	// ---- 值语义 ----
 	{ID: "semantics.int-type", Layer: LayerSemantics, Summary: "独立的 int、uint 类型：Go int 与 int64、uint 与 uint64 是不同类型（GD-1）。V1 把 int、uint 表示为 int64、uint64，any 中两者相等、互相断言成立；V2 的 int、uint 是独立类型（位宽固定 64，amd64 与 arm64）", V1: Differs, V2: Supported},
-	{ID: "semantics.named-type-identity", Layer: LayerSemantics, Summary: "具名类型身份：any(Status(\"a\")) == \"a\" 为 false，x.(string) 不成立（GD-2、GD-3）。V1 按底层类型表示，any 中两者相等", V1: Differs, V2: Planned},
+	{ID: "semantics.named-type-identity", Layer: LayerSemantics, Summary: "具名类型身份：any(Status(\"a\")) == \"a\" 为 false，x.(string) 不成立（GD-2、GD-3）。V1 按底层类型表示，any 中两者相等；V2 的具名基础类型与具名 slice、map 的值带具名类型名", V1: Differs, V2: Supported},
 	{ID: "semantics.interface-boxing", Layer: LayerSemantics, Summary: "接口装箱：any 携带动态类型名，经 []any、map[string]any 传递后仍能断言回原类型（GD-4）。V1 容器里只保留值，断言回原类型不成立", V1: Differs, V2: Planned},
 	{ID: "semantics.pointer-cell", Layer: LayerSemantics, Summary: "非 struct 指针的指针单元：*int、*Status、*[]T 按地址比较（GD-5、GD-6）。V1 按指向的内容比较", V1: Differs, V2: Supported},
 	{ID: "semantics.block-scope", Layer: LayerSemantics, Summary: "裸块 { ... } 的块作用域：块内 := 遮蔽外层变量。V1 把裸块展平，块内 := 写到外层变量", V1: Differs, V2: Supported},
@@ -179,4 +179,6 @@ var table = []Feature{
 	{ID: "syntax.compare.incomparable", Layer: LayerSyntax, Summary: "静态类型不可比较（slice、map、函数、含它们的结构体）的 ==、!=、switch case（与 nil 比较除外）。Go 类型检查已拒绝；v1 照常翻译、按内容比较，v2 翻译期拒绝", V1: Differs, V2: Rejected},
 	// ---- P2b 复审追加 ----
 	{ID: "builtin.iface.eq", Layer: LayerBuiltin, Summary: "内建 iface.eq：至少一侧静态类型为接口的比较，带类型的 nil 与无类型的 nil 不等（v2 翻译产生）", V1: Supported, V2: Supported},
+	// ---- P2d 追加 ----
+	{ID: "builtin.type.retag", Layer: LayerBuiltin, Summary: "内建 type.retag：换类型名不换载体，具名类型的转换、常量与隐式赋值（v2 翻译产生；v1 下不存在，同名调用按宿主调用处理）", V1: Rejected, V2: Supported},
 }

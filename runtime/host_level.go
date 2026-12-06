@@ -87,3 +87,13 @@ func (e *Executor) bindValidator(scope *Scope) {
 	}
 	scope.setValueValidator(execValidator{e})
 }
+
+// valueCoercer 是 valueValidator 可以实现的可选接口：赋值前把值转成字段类型（v2 下 slice、map 的
+// 具名类型与底层类型之间的隐式赋值，见 coerceAssign）。
+type valueCoercer interface {
+	CoerceAssign(typeID string, value types.Value) types.Value
+}
+
+func (v execValidator) CoerceAssign(typeID string, value types.Value) types.Value {
+	return v.e.coerceAssign(v.e.typeLanguageName(typeID), value)
+}
