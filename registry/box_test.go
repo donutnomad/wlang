@@ -131,3 +131,18 @@ func TestExportGo(t *testing.T) {
 		t.Fatalf("ExportGo null = %#v %v", got, err)
 	}
 }
+
+type privateState struct {
+	scope any // 未导出：宿主私有状态，持有 types.Value 也不算泄漏
+	Pub   any
+}
+
+func TestBoxedLeakSkipsUnexportedFields(t *testing.T) {
+	boxed := types.NewValue(types.TInt, int64(1))
+	if p, ok := boxedLeak(reflect.ValueOf(&privateState{scope: boxed})); ok {
+		t.Fatalf("未导出字段不应报泄漏: %s", p)
+	}
+	if _, ok := boxedLeak(reflect.ValueOf(&privateState{Pub: boxed})); !ok {
+		t.Fatal("导出字段里的装箱值应报泄漏")
+	}
+}

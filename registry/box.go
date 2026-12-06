@@ -175,6 +175,10 @@ func findBoxed(rv reflect.Value, path string, seen map[leakKey]bool, depth int) 
 		}
 	case reflect.Struct:
 		for i := 0; i < rv.NumField(); i++ {
+			// 宿主结构体的未导出字段是宿主私有状态（如 workflow.Context 持有的 scope），不属于语言值通道
+			if !rv.Type().Field(i).IsExported() {
+				continue
+			}
 			if p, ok := findBoxed(rv.Field(i), path+"."+rv.Type().Field(i).Name, seen, depth+1); ok {
 				return p, true
 			}
