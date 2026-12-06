@@ -579,6 +579,12 @@ func TestRejectionPointsMatchCapabilityTable(t *testing.T) {
 			t.Errorf("Go builtin %s has no syntax.builtin.%s capability", name, name)
 		}
 	}
+	for id := range v2OnlyBuiltinFeatures {
+		f, ok := capability.Lookup(id)
+		if !ok || f.V1 != capability.Rejected || f.V2 != capability.Supported {
+			t.Errorf("v2-only builtin %s must be V1=rejected, V2=supported in the capability table, got %+v", id, f)
+		}
+	}
 	for _, f := range capability.Features() {
 		if (f.V1 != capability.Rejected && f.V2 != capability.Rejected) || used[f.ID] {
 			continue
@@ -586,14 +592,17 @@ func TestRejectionPointsMatchCapabilityTable(t *testing.T) {
 		if strings.HasPrefix(f.ID, "syntax.builtin.") {
 			continue
 		}
-		// builtin.* 行的 rejected 是 runtime 在该级别不提供这个内建（builtin.type.retag 在 v1 下不存在），
-		// 不是翻译期的拒绝点。
-		if f.Layer == capability.LayerBuiltin {
+		// v2-only 内建：v1 下 runtime 不提供（v2OnlyOps 使同名调用返回 E_OPERATOR_NOT_FOUND），
+		// 不是翻译期的拒绝点，只豁免这份白名单。
+		if v2OnlyBuiltinFeatures[f.ID] {
 			continue
 		}
 		t.Errorf("capability %s is rejected but no rejection point uses it", f.ID)
 	}
 }
+
+// v2OnlyBuiltinFeatures 是不由翻译器拒绝点使用、V1 为 rejected 的 builtin.* 能力。
+var v2OnlyBuiltinFeatures = map[string]bool{"builtin.type.retag": true}
 
 const (
 	supportFile  = "SUPPORT.md"
