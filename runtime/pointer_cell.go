@@ -132,6 +132,8 @@ func (e *Executor) untypedNilAt(v types.Value) bool {
 }
 
 // namedNilable 报告具名类型的底层是不是 slice、map 或指针（经别名展开）。
+// 具名类型只来自注册表的 descriptor：没有注册表（e.registry == nil）时不存在具名类型，
+// 按「不是 nilable」处理；类型名本身就是指针、slice、map 的情形由调用方先用 typedNilKind 判断。
 func (e *Executor) namedNilable(name string, depth int) bool {
 	if e.registry == nil || depth > 16 {
 		return false
