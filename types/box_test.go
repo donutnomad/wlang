@@ -90,3 +90,43 @@ func TestUnboxRecordFieldsAndCycles(t *testing.T) {
 		t.Fatalf("cyclic map: %#v", out["n"])
 	}
 }
+
+type namedAnys []any
+
+func TestUnboxOtherShapes(t *testing.T) {
+	one := NewValue(TInt64, int64(1))
+	cases := []struct {
+		name     string
+		in, want any
+	}{
+		{"map[int64]any", map[int64]any{7: one}, map[int64]any{7: int64(1)}},
+		{"map[string][]any", map[string][]any{"a": {one}}, map[string][]any{"a": {int64(1)}}},
+		{"[][]any", [][]any{{one}, nil}, [][]any{{int64(1)}, nil}},
+		{"named []any", namedAnys{one}, namedAnys{int64(1)}},
+		{"map[int]map[string]any", map[int]map[string]any{1: {"k": one}}, map[int]map[string]any{1: {"k": int64(1)}}},
+		{"nil elem", map[int64]any{1: nil}, map[int64]any{1: nil}},
+	}
+	for _, tc := range cases {
+		got := UnboxCarrier(tc.in)
+		if !reflect.DeepEqual(got, tc.want) || reflect.TypeOf(got) != reflect.TypeOf(tc.want) {
+			t.Errorf("%s: got %#v, want %#v", tc.name, got, tc.want)
+		}
+	}
+	// 没有装箱元素时保持别名；快照一律拷贝。
+	plain := map[int64]any{1: int64(2)}
+	out := UnboxCarrier(plain).(map[int64]any)
+	out[3] = int64(4)
+	if len(plain) != 2 {
+		t.Fatal("Unbox without boxed elements must keep aliasing")
+	}
+	snap := UnboxSnapshot(NewValue("map<int64,any>", plain)).(map[int64]any)
+	snap[5] = int64(6)
+	if len(plain) != 2 {
+		t.Fatal("UnboxSnapshot must copy")
+	}
+	// 不含 any 槽位的容器不拷贝。
+	strs := []string{"a"}
+	if s := UnboxSnapshot(NewValue("array<string>", strs)).([]string); &s[0] != &strs[0] {
+		t.Fatal("slices without any slots must not be copied")
+	}
+}

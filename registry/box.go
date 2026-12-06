@@ -40,9 +40,10 @@ func (r *Registry) ExportGo(level capability.Level, v types.Value) (any, error) 
 	return out, nil
 }
 
-// unboxArg 拆开宿主参数里装箱的 any 槽位；容器里没有装箱元素时返回原值。
+// unboxArg 拆开宿主参数里装箱的 any 槽位。含 any 槽位的容器（[]any、map[K]any 及其嵌套）一律传快照，
+// 宿主对它的修改不回写程序，行为不随容器里有没有装箱元素而变；其余参数原样传。
 func unboxArg(v types.Value) types.Value {
-	carrier := types.Unbox(v)
+	carrier := types.UnboxSnapshot(v)
 	if sameUnboxedCarrier(carrier, v.Go()) {
 		return v
 	}

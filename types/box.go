@@ -1,6 +1,9 @@
 package types
 
-import "reflect"
+import (
+	"reflect"
+	"sync"
+)
 
 // 接口装箱（wflang/v2，semantics.interface-boxing）。
 //
@@ -34,6 +37,16 @@ func UnboxCarrier(carrier any) any {
 	out, _ := unboxCarrier(carrier, map[any]bool{})
 	return out
 }
+
+// UnboxSnapshot 与 Unbox 相同，但含 any 槽位的容器（[]any、map[K]any 及其嵌套）一律返回拷贝，
+// 不论里面有没有装箱元素。宿主函数参数用它：宿主对容器参数的修改不回写程序，行为不随内容变化。
+func UnboxSnapshot(v Value) any {
+	out, _ := unboxCarrier(v.val, map[any]bool{snapshotMode{}: true})
+	return out
+}
+
+// snapshotMode 是 active 里的哨兵键：存在时 unboxCarrier 总是拷贝含 any 槽位的容器。
+type snapshotMode struct{}
 
 type unboxSliceKey struct {
 	data uintptr
@@ -71,12 +84,19 @@ func unboxCarrier(carrier any, active map[any]bool) (any, bool) {
 				out[i] = inner
 			}
 		}
+		if out == nil && active[snapshotMode{}] {
+			out = make([]any, len(current))
+			copy(out, current)
+		}
 		if out == nil {
 			return carrier, false
 		}
 		return out, true
 	case map[string]any:
 		if len(current) == 0 {
+			if active[snapshotMode{}] && current != nil {
+				return map[string]any{}, true
+			}
 			return carrier, false
 		}
 		key := unboxMapKey(reflect.ValueOf(current).Pointer())
@@ -96,6 +116,12 @@ func unboxCarrier(carrier any, active map[any]bool) (any, bool) {
 			}
 			if out != nil {
 				out[name] = inner
+			}
+		}
+		if out == nil && active[snapshotMode{}] {
+			out = make(map[string]any, len(current))
+			for k, v := range current {
+				out[k] = v
 			}
 		}
 		if out == nil {
@@ -130,5 +156,97 @@ func unboxCarrier(carrier any, active map[any]bool) (any, bool) {
 		}
 		return &Record{typeName: current.typeName, fields: fields, aliases: current.aliases}, true
 	}
-	return carrier, false
+	return unboxReflect(carrier, active)
+}
+
+var anyHoldCache sync.Map // reflect.Type -> bool
+
+// mayHoldAnySlot 报告类型里是否可能有 any 槽位：元素（或 map 的值）是接口，或是这样的切片、数组、map。
+func mayHoldAnySlot(t reflect.Type) bool {
+	if cached, ok := anyHoldCache.Load(t); ok {
+		return cached.(bool)
+	}
+	var hold bool
+	switch t.Kind() {
+	case reflect.Interface:
+		hold = true
+	case reflect.Slice, reflect.Array, reflect.Map:
+		hold = mayHoldAnySlot(t.Elem())
+	}
+	anyHoldCache.Store(t, hold)
+	return hold
+}
+
+// unboxReflect 处理 []any、map[string]any 之外的形态：map[K]any（任意键类型）、具名的 []any / map、
+// [][]any、map[K][]any 等。结构体、指针不进入（宿主自己的类型）；拷贝保持原来的 Go 类型。
+func unboxReflect(carrier any, active map[any]bool) (any, bool) {
+	rv := reflect.ValueOf(carrier)
+	if !rv.IsValid() || (rv.Kind() != reflect.Slice && rv.Kind() != reflect.Map) || rv.IsNil() ||
+		!mayHoldAnySlot(rv.Type()) {
+		return carrier, false
+	}
+	snapshot := active[snapshotMode{}]
+	if rv.Len() == 0 {
+		if snapshot && rv.Kind() == reflect.Map {
+			return reflect.MakeMap(rv.Type()).Interface(), true
+		}
+		return carrier, false
+	}
+	var key any
+	if rv.Kind() == reflect.Slice {
+		key = unboxSliceKey{rv.Pointer(), rv.Len()}
+	} else {
+		key = unboxMapKey(rv.Pointer())
+	}
+	if active[key] {
+		return carrier, false
+	}
+	active[key] = true
+	defer delete(active, key)
+	elemType := rv.Type().Elem()
+	convert := func(item reflect.Value) (reflect.Value, bool) {
+		inner, changed := unboxCarrier(item.Interface(), active)
+		if !changed {
+			return item, false
+		}
+		if inner == nil {
+			return reflect.Zero(elemType), true
+		}
+		return reflect.ValueOf(inner), true
+	}
+	if rv.Kind() == reflect.Slice {
+		var out reflect.Value
+		for i := 0; i < rv.Len(); i++ {
+			inner, changed := convert(rv.Index(i))
+			if (changed || snapshot) && !out.IsValid() {
+				out = reflect.MakeSlice(rv.Type(), rv.Len(), rv.Len())
+				reflect.Copy(out, rv)
+			}
+			if out.IsValid() {
+				out.Index(i).Set(inner)
+			}
+		}
+		if !out.IsValid() {
+			return carrier, false
+		}
+		return out.Interface(), true
+	}
+	var out reflect.Value
+	iter := rv.MapRange()
+	for iter.Next() {
+		inner, changed := convert(iter.Value())
+		if (changed || snapshot) && !out.IsValid() {
+			out = reflect.MakeMapWithSize(rv.Type(), rv.Len())
+			for it := rv.MapRange(); it.Next(); {
+				out.SetMapIndex(it.Key(), it.Value())
+			}
+		}
+		if out.IsValid() {
+			out.SetMapIndex(iter.Key(), inner)
+		}
+	}
+	if !out.IsValid() {
+		return carrier, false
+	}
+	return out.Interface(), true
 }

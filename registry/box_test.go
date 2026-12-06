@@ -18,6 +18,8 @@ func boxBoundaryRegistry(t *testing.T) *Registry {
 	err := r.BindGoPackage("p", PackageSpec{Functions: []FuncSpec{
 		{GoName: "Elems", Impl: func(xs []any) []any { return xs }},
 		{GoName: "Entry", Impl: func(m map[string]any) any { return m["k"] }},
+		{GoName: "MutSlice", Impl: func(xs []any) int { xs[0] = int64(99); return len(xs) }},
+		{GoName: "MutMap", Impl: func(m map[string]any) int { m["k"] = int64(99); m["new"] = int64(1); return len(m) }},
 		{GoName: "Raw", Impl: func(x any) any { return x }},
 		{GoName: "Hold", Impl: func(h leakyHolder) any { return h.V }},
 		{GoName: "Lang", Impl: func(v types.Value) string { return v.TypeName() }},
@@ -144,5 +146,59 @@ func TestBoxedLeakSkipsUnexportedFields(t *testing.T) {
 	}
 	if _, ok := boxedLeak(reflect.ValueOf(&privateState{Pub: boxed})); !ok {
 		t.Fatal("导出字段里的装箱值应报泄漏")
+	}
+}
+
+// v2 宿主参数是快照：宿主对含 any 槽位的容器参数的修改不回写程序，不论容器里有没有装箱元素。
+func TestHostArgContainersAreSnapshotsAtV2(t *testing.T) {
+	r := boxBoundaryRegistry(t)
+	for _, boxed := range []bool{true, false} {
+		elem := any(int64(1))
+		if boxed {
+			elem = types.NewValue(types.TInt64, int64(1))
+		}
+		xs := []any{elem, elem}
+		if _, err := invokeP(r, capability.V2, "MutSlice", types.NewValue("array<any>", xs)); err != nil {
+			t.Fatal(err)
+		}
+		if xs[0] != elem {
+			t.Fatalf("boxed=%v: slice param written back: %#v", boxed, xs)
+		}
+		m := map[string]any{"k": elem}
+		if _, err := invokeP(r, capability.V2, "MutMap", types.NewValue("map<string,any>", m)); err != nil {
+			t.Fatal(err)
+		}
+		if len(m) != 1 || m["k"] != elem {
+			t.Fatalf("boxed=%v: map param written back: %#v", boxed, m)
+		}
+		empty := map[string]any{}
+		if _, err := invokeP(r, capability.V2, "MutMap", types.NewValue("map<string,any>", empty)); err != nil {
+			t.Fatal(err)
+		}
+		if len(empty) != 0 {
+			t.Fatalf("boxed=%v: empty map param written back: %#v", boxed, empty)
+		}
+	}
+	// v1 不变：宿主参数是原载体，修改回写（冻结）。
+	xs := []any{int64(1)}
+	if _, err := invokeP(r, capability.V1, "MutSlice", types.NewValue("array<any>", xs)); err != nil {
+		t.Fatal(err)
+	}
+	if xs[0] != int64(99) {
+		t.Fatalf("v1 slice param must stay aliased: %#v", xs)
+	}
+}
+
+// map<K,any> 的非 string 键、嵌套容器、具名 []any 形态，v2 传宿主前同样拆箱。
+func TestHostArgOtherAnyShapesAreUnboxedAtV2(t *testing.T) {
+	r := boxBoundaryRegistry(t)
+	one := types.NewValue(types.TInt64, int64(1))
+	got, err := invokeP(r, capability.V2, "Raw", types.NewValue("map<int64,any>", map[int64]any{7: one}))
+	if err != nil || !reflect.DeepEqual(got.Go(), map[int64]any{7: int64(1)}) {
+		t.Fatalf("map[int64]any = %#v %v", got.Go(), err)
+	}
+	got, err = invokeP(r, capability.V2, "Raw", types.NewValue("array<array<any>>", [][]any{{one}}))
+	if err != nil || !reflect.DeepEqual(got.Go(), [][]any{{int64(1)}}) {
+		t.Fatalf("[][]any = %#v %v", got.Go(), err)
 	}
 }
