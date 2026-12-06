@@ -1,0 +1,230 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "t": {
+          "array": {
+            "elem": "string",
+            "items": [
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "a"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "t"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "b"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "let": {
+        "u": {
+          "arr.slice": [
+            {
+              "var": "t"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "0"
+              }
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "u"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "_",
+        "do": [
+          {
+            "set": {
+              "n": {
+                "+": [
+                  {
+                    "var": "n"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "target": {
+          "var": "t"
+        }
+      }
+    },
+    {
+      "let": {
+        "last": {
+          "literal": {
+            "type": "string",
+            "value": ""
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "name",
+        "do": [
+          {
+            "set": {
+              "last": {
+                "var": "name"
+              }
+            }
+          }
+        ],
+        "target": {
+          "var": "t"
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "arr.len": [
+                {
+                  "var": "t"
+                }
+              ]
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "t"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "arr.len": [
+                {
+                  "var": "u"
+                }
+              ]
+            },
+            {
+              "var": "ok"
+            },
+            {
+              "var": "n"
+            },
+            {
+              "var": "last"
+            },
+            {
+              "\u003e=": [
+                {
+                  "arr.cap": [
+                    {
+                      "var": "t"
+                    }
+                  ]
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names": {
+      "fingerprint": "19b06694341dbdb96f64a85af984c006a61f811a4c8b396bd814b2ba06c66bbd",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names",
+      "kind": "alias",
+      "language_name": "differential.Names",
+      "underlying": "[]string"
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "w": {
+          "literal": {
+            "type": "float64",
+            "value": "1.5"
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "w": {
+          "*": [
+            {
+              "var": "w"
+            },
+            {
+              "literal": {
+                "type": "float64",
+                "value": "2"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "w"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Weight"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "w"
+            },
+            {
+              "\u003e": [
+                {
+                  "var": "w"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "var": "ok"
+            },
+            {
+              "/": [
+                {
+                  "var": "w"
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "4"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Weight": {
+      "fingerprint": "f83ef12ea668f9e9437e8bcc7dc8702c79c92d2a8ae57c628ca0748930c2d8a2",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Weight",
+      "kind": "alias",
+      "language_name": "differential.Weight",
+      "underlying": "float64"
+    }
+  }
+}

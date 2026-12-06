@@ -1,0 +1,267 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "s": {
+          "zero": "differential.Status"
+        }
+      }
+    },
+    {
+      "let": {
+        "p": {
+          "zero": "differential.Priority"
+        }
+      }
+    },
+    {
+      "let": {
+        "t": {
+          "zero": "differential.Names"
+        }
+      }
+    },
+    {
+      "let": {
+        "m": {
+          "zero": "differential.Counts"
+        }
+      }
+    },
+    {
+      "let": {
+        "f": {
+          "zero": "differential.Flag"
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "s"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "a"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Status"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "y": {
+          "var": "p"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "b"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "y"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Priority"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "z": {
+          "var": "t"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "c"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "z"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "==": [
+                {
+                  "var": "s"
+                },
+                {
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": ""
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Status"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "p"
+                },
+                {
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "0"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Priority"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "arr.len": [
+                {
+                  "var": "t"
+                }
+              ]
+            },
+            {
+              "map.len": [
+                {
+                  "var": "m"
+                }
+              ]
+            },
+            {
+              "type.retag": [
+                {
+                  "var": "f"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "var": "a"
+            },
+            {
+              "var": "b"
+            },
+            {
+              "var": "c"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Counts": {
+      "fingerprint": "d73e50676a2a2d97cd6cd8677936dfa78752b56183f14f8d142cf416131ffc72",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Counts",
+      "kind": "alias",
+      "language_name": "differential.Counts",
+      "underlying": "map[string]int"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Flag": {
+      "fingerprint": "31612125c8d9d533cc6a3a95eeb6c8da521b0342aedd70d8fd1e46fdc0148a1b",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Flag",
+      "kind": "alias",
+      "language_name": "differential.Flag",
+      "underlying": "boolean"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names": {
+      "fingerprint": "19b06694341dbdb96f64a85af984c006a61f811a4c8b396bd814b2ba06c66bbd",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names",
+      "kind": "alias",
+      "language_name": "differential.Names",
+      "underlying": "[]string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority": {
+      "fingerprint": "d1287b61a782d8890040256c90f53ac4af6e85e85649e3e48bbb98eee1379061",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority",
+      "kind": "alias",
+      "language_name": "differential.Priority",
+      "underlying": "int"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    },
+    "map[string]int": {
+      "elem": "int",
+      "fingerprint": "87fafcfc26acfdb54d9a93bd8a055cfb5fec78047bfae1b944a90cae1ec6e85a",
+      "id": "map[string]int",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,int\u003e"
+    }
+  }
+}

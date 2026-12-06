@@ -1,0 +1,257 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "s": {
+          "literal": {
+            "type": "string",
+            "value": "b"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "r": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "==": [
+            {
+              "var": "s"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "a"
+              }
+            }
+          ]
+        },
+        "else": [
+          {
+            "if": {
+              "cond": {
+                "==": [
+                  {
+                    "var": "s"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "b"
+                    }
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "set": {
+                    "r": {
+                      "literal": {
+                        "type": "int64",
+                        "value": "2"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "then": [
+          {
+            "set": {
+              "r": {
+                "literal": {
+                  "type": "int64",
+                  "value": "1"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "let": {
+        "p": {
+          "literal": {
+            "type": "int64",
+            "value": "5"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "r2": {
+          "literal": {
+            "type": "string",
+            "value": ""
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "\u003e": [
+            {
+              "var": "p"
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "4"
+              }
+            }
+          ]
+        },
+        "else": [
+          {
+            "set": {
+              "r2": {
+                "literal": {
+                  "type": "string",
+                  "value": "small"
+                }
+              }
+            }
+          }
+        ],
+        "then": [
+          {
+            "set": {
+              "r2": {
+                "literal": {
+                  "type": "string",
+                  "value": "big"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "s"
+        }
+      }
+    },
+    {
+      "let": {
+        "r3": {
+          "literal": {
+            "type": "string",
+            "value": ""
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "type.is": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "string"
+              }
+            }
+          ]
+        },
+        "else": [
+          {
+            "if": {
+              "cond": {
+                "type.is": [
+                  {
+                    "var": "x"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "differential.Status"
+                    }
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "set": {
+                    "r3": {
+                      "literal": {
+                        "type": "string",
+                        "value": "Status"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "then": [
+          {
+            "set": {
+              "r3": {
+                "literal": {
+                  "type": "string",
+                  "value": "string"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "r"
+            },
+            {
+              "var": "r2"
+            },
+            {
+              "var": "r3"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority": {
+      "fingerprint": "a982dc92f9d9e5e1b7e10a7471ef411b444e6885f7c50e19b4467daa1d0e3451",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority",
+      "kind": "alias",
+      "language_name": "differential.Priority",
+      "underlying": "int64"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    }
+  }
+}

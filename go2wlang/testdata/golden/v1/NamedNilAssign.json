@@ -1,0 +1,194 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "t": {
+          "literal": {
+            "type": "null",
+            "value": null
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "u": {
+          "zero": "differential.Counts"
+        }
+      }
+    },
+    {
+      "set": {
+        "u": {
+          "literal": {
+            "type": "null",
+            "value": null
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "t"
+        }
+      }
+    },
+    {
+      "let": {
+        "y": {
+          "var": "u"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok2"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "y"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Counts"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "==": [
+                {
+                  "var": "x"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "y"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            },
+            {
+              "var": "ok"
+            },
+            {
+              "var": "ok2"
+            },
+            {
+              "==": [
+                {
+                  "arr.len": [
+                    {
+                      "var": "t"
+                    }
+                  ]
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "map.len": [
+                    {
+                      "var": "u"
+                    }
+                  ]
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Counts": {
+      "fingerprint": "e867896044a05cd5f88a0c93bc7b31c6132b8ebf0345723710bf3d00e09dc6af",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Counts",
+      "kind": "alias",
+      "language_name": "differential.Counts",
+      "underlying": "map[string]int64"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names": {
+      "fingerprint": "19b06694341dbdb96f64a85af984c006a61f811a4c8b396bd814b2ba06c66bbd",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names",
+      "kind": "alias",
+      "language_name": "differential.Names",
+      "underlying": "[]string"
+    },
+    "map[string]int64": {
+      "elem": "int64",
+      "fingerprint": "e1e336f42b47129f3af093e0bb2604c195825f7b3f104b498c3187be3b0a1941",
+      "id": "map[string]int64",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,int64\u003e"
+    }
+  }
+}

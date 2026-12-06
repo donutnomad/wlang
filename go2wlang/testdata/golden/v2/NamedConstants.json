@@ -1,0 +1,160 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "s": {
+          "type.retag": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "fast"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Mode"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "s"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Mode"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "y": {
+          "type.retag": [
+            {
+              "literal": {
+                "type": "int",
+                "value": "9"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Priority"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok2"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "y"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Priority"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "ok"
+            },
+            {
+              "var": "ok2"
+            },
+            {
+              "==": [
+                {
+                  "var": "s"
+                },
+                {
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "fast"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Mode"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "10"
+              }
+            },
+            {
+              "literal": {
+                "type": "boolean",
+                "value": "true"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Mode": {
+      "fingerprint": "9d39303cc0f6b8bb3212efddd00f24edb48ad9bd80f5328d93eda7fa30f4b490",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Mode",
+      "kind": "alias",
+      "language_name": "differential.Mode",
+      "underlying": "string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority": {
+      "fingerprint": "d1287b61a782d8890040256c90f53ac4af6e85e85649e3e48bbb98eee1379061",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority",
+      "kind": "alias",
+      "language_name": "differential.Priority",
+      "underlying": "int"
+    }
+  }
+}

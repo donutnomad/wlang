@@ -371,16 +371,36 @@
                   }
                 },
                 {
-                  "literal": {
-                    "type": "string",
-                    "value": "paid"
-                  }
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "paid"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Status"
+                      }
+                    }
+                  ]
                 },
                 {
-                  "literal": {
-                    "type": "string",
-                    "value": "open"
-                  }
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "open"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Status"
+                      }
+                    }
+                  ]
                 }
               ]
             },
@@ -396,10 +416,20 @@
                   }
                 },
                 {
-                  "literal": {
-                    "type": "int",
-                    "value": "3"
-                  }
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "3"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Level"
+                      }
+                    }
+                  ]
                 }
               ]
             },

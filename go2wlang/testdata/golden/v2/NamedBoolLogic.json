@@ -1,0 +1,166 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "f": {
+          "type.retag": [
+            {
+              "literal": {
+                "type": "boolean",
+                "value": "true"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Flag"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "g": {
+          "!": [
+            {
+              "var": "f"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "and": [
+            {
+              "var": "f"
+            },
+            {
+              "var": "g"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Flag"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "y": {
+          "or": [
+            {
+              "var": "f"
+            },
+            {
+              "var": "g"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok2"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "y"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "boolean"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "type.retag": [
+                {
+                  "var": "g"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "var": "ok"
+            },
+            {
+              "var": "ok2"
+            },
+            {
+              "==": [
+                {
+                  "var": "f"
+                },
+                {
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "boolean",
+                        "value": "true"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Flag"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Flag": {
+      "fingerprint": "31612125c8d9d533cc6a3a95eeb6c8da521b0342aedd70d8fd1e46fdc0148a1b",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Flag",
+      "kind": "alias",
+      "language_name": "differential.Flag",
+      "underlying": "boolean"
+    }
+  }
+}

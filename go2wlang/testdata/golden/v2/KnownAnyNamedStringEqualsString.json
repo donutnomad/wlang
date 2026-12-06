@@ -4,10 +4,20 @@
     {
       "let": {
         "x": {
-          "literal": {
-            "type": "string",
-            "value": "a"
-          }
+          "type.retag": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "a"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Status"
+              }
+            }
+          ]
         }
       }
     },

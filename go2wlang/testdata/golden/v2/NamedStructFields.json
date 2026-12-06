@@ -1,0 +1,389 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "t": {
+          "struct": [
+            "differential.Ticket",
+            {
+              "Labels": {
+                "array": {
+                  "elem": "string",
+                  "items": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "x"
+                      }
+                    }
+                  ]
+                }
+              },
+              "Pri": {
+                "type.retag": [
+                  {
+                    "literal": {
+                      "type": "int",
+                      "value": "3"
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "differential.Priority"
+                    }
+                  }
+                ]
+              },
+              "State": {
+                "type.retag": [
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "fast"
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "differential.Mode"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "set": {
+        "t.State": {
+          "type.retag": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "slow"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Mode"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "set": {
+        "t.Pri": {
+          "+": [
+            {
+              "var": "t.Pri"
+            },
+            {
+              "type.retag": [
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "differential.Priority"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "set": {
+        "t.Labels": {
+          "type.retag": [
+            {
+              "array": {
+                "elem": "string",
+                "items": [
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "z"
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "w"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "t.State"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Mode"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "y": {
+          "var": "t.Labels"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok2"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "y"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "set": {
+        "t.Labels": {
+          "array": {
+            "elem": "string",
+            "items": [
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "q"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "z": {
+          "var": "t.Labels"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok3"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "z"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "==": [
+                {
+                  "var": "t.State"
+                },
+                {
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "slow"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Mode"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "var": "t.Pri"
+            },
+            {
+              "var": "ok"
+            },
+            {
+              "var": "ok2"
+            },
+            {
+              "var": "ok3"
+            },
+            {
+              "arr.len": [
+                {
+                  "var": "t.Labels"
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "t.State"
+                },
+                {
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "fast"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Mode"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Counts": {
+      "fingerprint": "d73e50676a2a2d97cd6cd8677936dfa78752b56183f14f8d142cf416131ffc72",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Counts",
+      "kind": "alias",
+      "language_name": "differential.Counts",
+      "underlying": "map[string]int"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Mode": {
+      "fingerprint": "9d39303cc0f6b8bb3212efddd00f24edb48ad9bd80f5328d93eda7fa30f4b490",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Mode",
+      "kind": "alias",
+      "language_name": "differential.Mode",
+      "underlying": "string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names": {
+      "fingerprint": "19b06694341dbdb96f64a85af984c006a61f811a4c8b396bd814b2ba06c66bbd",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names",
+      "kind": "alias",
+      "language_name": "differential.Names",
+      "underlying": "[]string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority": {
+      "fingerprint": "d1287b61a782d8890040256c90f53ac4af6e85e85649e3e48bbb98eee1379061",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority",
+      "kind": "alias",
+      "language_name": "differential.Priority",
+      "underlying": "int"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Ticket": {
+      "fields": [
+        {
+          "go_name": "State",
+          "json_name": "State",
+          "type_id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Mode"
+        },
+        {
+          "go_name": "Pri",
+          "json_name": "Pri",
+          "type_id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority"
+        },
+        {
+          "go_name": "Labels",
+          "json_name": "Labels",
+          "type_id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names"
+        },
+        {
+          "go_name": "Count",
+          "json_name": "Count",
+          "type_id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Counts"
+        }
+      ],
+      "fingerprint": "2b8ec1cefdbd7a569e6764429b36a77329427c7115f25e576acb6a991013a210",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Ticket",
+      "kind": "record",
+      "language_name": "differential.Ticket"
+    },
+    "map[string]int": {
+      "elem": "int",
+      "fingerprint": "87fafcfc26acfdb54d9a93bd8a055cfb5fec78047bfae1b944a90cae1ec6e85a",
+      "id": "map[string]int",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,int\u003e"
+    }
+  }
+}

@@ -1,0 +1,231 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "type.retag": [
+            {
+              "map": {
+                "entries": [
+                  [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "b"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "2"
+                      }
+                    }
+                  ],
+                  [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "a"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "1"
+                      }
+                    }
+                  ],
+                  [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "c"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "3"
+                      }
+                    }
+                  ]
+                ],
+                "type": [
+                  "string",
+                  "int"
+                ]
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Counts"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "sum": {
+          "literal": {
+            "type": "int",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_tmp_1": {
+          "var": "m"
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "k",
+        "do": [
+          {
+            "if": {
+              "cond": {
+                "!": [
+                  {
+                    "map.has": [
+                      {
+                        "var": "__wlang_tmp_1"
+                      },
+                      {
+                        "var": "k"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "continue": true
+                }
+              ]
+            }
+          },
+          {
+            "let": {
+              "v": {
+                "map.value": [
+                  {
+                    "var": "__wlang_tmp_1"
+                  },
+                  {
+                    "var": "k"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "cond": {
+                "!=": [
+                  {
+                    "var": "k"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": ""
+                    }
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "set": {
+                    "n": {
+                      "+": [
+                        {
+                          "var": "n"
+                        },
+                        {
+                          "literal": {
+                            "type": "int",
+                            "value": "1"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "set": {
+              "sum": {
+                "+": [
+                  {
+                    "var": "sum"
+                  },
+                  {
+                    "var": "v"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "target": {
+          "map.keys": [
+            {
+              "var": "__wlang_tmp_1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "n"
+            },
+            {
+              "var": "sum"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Counts": {
+      "fingerprint": "d73e50676a2a2d97cd6cd8677936dfa78752b56183f14f8d142cf416131ffc72",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Counts",
+      "kind": "alias",
+      "language_name": "differential.Counts",
+      "underlying": "map[string]int"
+    },
+    "map[string]int": {
+      "elem": "int",
+      "fingerprint": "87fafcfc26acfdb54d9a93bd8a055cfb5fec78047bfae1b944a90cae1ec6e85a",
+      "id": "map[string]int",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,int\u003e"
+    }
+  }
+}

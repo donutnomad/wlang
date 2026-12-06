@@ -1,0 +1,167 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "literal": {
+            "type": "int64",
+            "value": "2"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "q": {
+          "+": [
+            {
+              "*": [
+                {
+                  "var": "p"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "3"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "int64",
+                "value": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "q"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isP"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Priority"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isInt"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "q"
+            },
+            {
+              "var": "isP"
+            },
+            {
+              "var": "isInt"
+            },
+            {
+              "\u003e": [
+                {
+                  "var": "q"
+                },
+                {
+                  "var": "p"
+                }
+              ]
+            },
+            {
+              "\u003e=": [
+                {
+                  "var": "q"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "7"
+                  }
+                }
+              ]
+            },
+            {
+              "-": [
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "0"
+                  }
+                },
+                {
+                  "var": "q"
+                }
+              ]
+            },
+            {
+              "%": [
+                {
+                  "var": "q"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "4"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority": {
+      "fingerprint": "a982dc92f9d9e5e1b7e10a7471ef411b444e6885f7c50e19b4467daa1d0e3451",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority",
+      "kind": "alias",
+      "language_name": "differential.Priority",
+      "underlying": "int64"
+    }
+  }
+}

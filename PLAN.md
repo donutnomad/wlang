@@ -166,6 +166,18 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 
 ### 5. 具名类型身份保留（`semantics.named-type-identity`）
 
+- **已完成（P2d）。** v2 下具名基础类型与具名 slice、map 的值带 descriptor 的语言类型名（`differential.Status`），载体与底层类型相同。`PayloadNamedStatusCompare` 在 v2 为 `[true,true,true]`（v1 冻结值不动）。语义：
+  - 转换、字面量、零值、常量折叠、`const` 声明、`var x T = v`、具名 slice/map 与底层类型之间的隐式赋值都得到具名类型名；无类型常量与具名值运算、比较得到具名类型（`p + 1`、`in.Sv == "s"`）。
+  - 运算与比较要求两侧类型名相同，底层类型经 `registry.UnderlyingAt(level, name)`（沿别名链到第一个非别名类型，只缓存命中的结果）查询；类型名不同报原来的 E_TYPE。`len`、`append`、`copy`、`range`、下标、`map` 内建先还原成底层类型，结果按需带回具名类型名。
+  - `valueMatches`（`type.assert`、`type.is`、type switch）对具名值只按类型名精确匹配，`Status("a")` 不是 `string`；`type.assert` 不再 retag 成别的具名类型；`v, ok := x.(T)` 失败时 `v` 是 T 的零值。
+  - 宿主边界：载体本来就是底层 Go 值，registry 的 `coerce`（ConvertibleTo）已经解包，不需要额外代码；宿主函数返回具名类型时 v2 经 `FuncSpec.ImplV2`/`wrapNamedResult` 按 descriptor 带回类型名。
+  - `iface.nil`、`iface.eq` 的 `untypedNil`、`namedNilable` 在 P2b 复审后已经经 descriptor 判断，P2d 不需要再改，补了具名 slice/map 的差分用例（`NamedNilInAny`、`NamedNilAssign`）。
+  - 新内建 `type.retag`（只由 v2 翻译产生，v1 下按未知宿主调用处理，runtime 用 `v2OnlyOps` 门控）；能力表 `semantics.named-type-identity` v2 supported，追加 `builtin.type.retag`。
+  - P2c 遗留：`zeroByID` 的 `primitiveZero` 按级别门控（v1 不出现 `int`/`uint` 零值）；`val.TypeOf` 经 `FuncSpec.ImplV2` 在 v2 对 Go `int`/`uint` 载体返回 `int`/`uint`。
+  - 偏离设计：(1) 没有新增 `registry.Underlying`，而是 `UnderlyingAt(level, name)`；缓存只存正例，所以晚绑定的类型照样可见。(2) 常量折叠不直接生成具名 literal，而是 `type.retag`（`withIdentity`），翻译层只有一处改写。(3) `map[any]V` 不在 WLang 里（键只能是 string 或整数），没有覆盖。(4) 写具名类型的 `array<>`/`map<>` 字段时，`coerceAssign` 在结构体字面量、字段赋值、形参、返回值处隐式加类型名。
+  - 留给 P2e：`[]any`、`map[string]any`、record `any` 字段里取出的具名值仍丢类型名（容器装箱）。
+  - 对 Tenuto 的影响（P3 接入 v2 时）：(1) DTO 的具名字段（`Status OrderStatus`、`*OrderStatus`）在 v2 解码后类型名是 descriptor 语言名，与字面量、转换同名，直接比较成立；Tenuto 里按 `string`、`array<string>` 等底层类型名判断载荷值的地方（interpreter 的类型名分支）要改成先查 descriptor 的底层类型。(2) 宿主函数签名的具名参数（`func(Status)`）收到底层载体，`coerce` 已解包；返回具名类型的宿主函数要使用 `ImplV2` 或让 `AutoHostTypeName` 与 descriptor ID 对应，否则结果丢类型名。(3) 宿主构造 `types.Value` 传入具名类型的值需带 descriptor 的语言名。(4) 生成器 `-lang=v2` 的 descriptor 输出必须包含所有被引用的具名类型（`UnderlyingAt` 靠它们查底层类型）。
+
 - **P3 之前必须解决（P2b 复审登记）。** 载荷里的具名基础类型与字面量比较结果与 Go 不同：`type RStatus string`，载荷字段 `Sv RStatus`、`St *RStatus`，`*in.St == RStatus("s")`、`in.Sv == RStatus("s")`、`in.Sv == "s"` 在 Go 都为 true；v1 因 `*in.St` 解引用失败整体报错，v2（P2b 之后）三者都为 false——载荷解码保留具名类型名 `RStatus`，而字面量与转换按底层类型 `string` 打标签，类型名不同即不等。Tenuto 的 DTO 常写 `Status *OrderStatus` 这类可选字段，这是 v2 进入 P3 前的阻断项。差分用例 `PayloadNamedStatusCompare`（`v1PayloadCases`，特性 `semantics.named-type-identity`，带 v2 暂定值），本项完成时它必须等于 Go。
 
 - 现状：具名基础类型与具名 slice/map 的值按底层类型打标签（`Status("a")` 的类型名是 `string`），`any` 里与底层类型相等、互相断言成立（GD-2、GD-3）。
@@ -210,7 +222,7 @@ P2b 审查中发现，与语义级别无关，两个级别行为相同；修复�
 | P2a | 1 裸块作用域、2 表示改变的转换 | 约 270 | 只动 go2wlang 与一个新内建，不碰值表示，先验证级别分支与 v2 golden 流程 |
 | P2b | 3 指针单元 | 约 280 | 比较与 codec 两处，独立于类型名 |
 | P2c | 4 独立 int 类型 | 约 400 | 引入新语言类型，registry 映射按级别分开 |
-| P2d | 5 具名类型身份 | 约 450 | 依赖 P2c；`any` 之外的具名类型比较与断言先与 Go 一致 |
+| P2d（已完成） | 5 具名类型身份 | 约 450 | 依赖 P2c；`any` 之外的具名类型比较与断言先与 Go 一致 |
 | P2e | 6 接口装箱 | wlang 约 860 + Tenuto 约 300 | 单独成批；拆成「容器存取」「codec 与 any 数字」「宿主边界 Unbox/ExportGo」三个提交。完成判据：wlang 冻结与 golden 不变；Tenuto interpreter 按上文受影响点完成 v2 适配，语料库三路径与表达式矩阵在 v2 下零差异 |
 
 每批合并前：wlang `go test ./...` 通过（v1 冻结与 golden 不变）；用该批的 wlang 替换 Tenuto 依赖，Tenuto v1 门禁结果不变、表达式矩阵 v2 下该批覆盖的格子零差异。P2 全部完成后能力表 v2 列除 `semantics.array-copy`（不在 v2 范围，Tenuto 继续生成期拒绝定长数组）外没有 `planned`/`differs`，Tenuto 才进入 P3（生成器 `-lang=v2`）。

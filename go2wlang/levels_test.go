@@ -115,6 +115,37 @@ var v1KnownCases = []v1KnownCase{
 	{fn: differential.NewIntPointerIsInt, feature: "semantics.int-type", v1: `[0,true]`, row: "P2c（Go 一致）"},
 	{fn: differential.IntPointerCompareTypes, feature: "semantics.int-type", v1: `false`, row: "P2c"},
 	{fn: differential.LoopAccumulatesInt, feature: "semantics.int-type", v1: `10`, row: "P2c（Go 一致）"},
+	// P2d：具名类型身份（v2named.go）。v1 值是 P2d 之前的 main 上实测的冻结结果。
+	{fn: differential.NamedStringLiteralVsUntyped, feature: "semantics.named-type-identity", v1: `[true,true,true,true]`, row: "P2d（Go 一致）"},
+	{fn: differential.NamedStringConcat, feature: "semantics.named-type-identity", v1: `["xy",false,true,2]`, row: "P2d"},
+	{fn: differential.NamedIntArithmetic, feature: "semantics.named-type-identity", v1: `[7,false,true,true,true,-7,3]`, row: "P2d"},
+	{fn: differential.NamedIntIncrement, feature: "semantics.named-type-identity", v1: `[4,false]`, row: "P2d"},
+	{fn: differential.NamedFloatArithmetic, feature: "semantics.named-type-identity", v1: `[3,true,false,0.75]`, row: "P2d"},
+	{fn: differential.NamedBoolLogic, feature: "semantics.named-type-identity", v1: `[false,false,true,true]`, row: "P2d"},
+	{fn: differential.NamedSliceOps, feature: "semantics.named-type-identity", v1: `[2,"b",1,false,2,"b",true]`, row: "P2d"},
+	{fn: differential.NamedSliceAssign, feature: "semantics.named-type-identity", v1: `["z",2,"b",false]`, row: "P2d"},
+	{fn: differential.NamedMapOps, feature: "semantics.named-type-identity", v1: `[2,6,6,true,false,false,0]`, row: "P2d"},
+	{fn: differential.NamedMapRange, feature: "semantics.named-type-identity", v1: `[3,6]`, row: "P2d（Go 一致）"},
+	{fn: differential.NamedConversions, feature: "syntax.conversion.repr-change", reject: "conversion from []string to", row: "P2d：v1 拒绝 []string 到具名 slice 的转换"},
+	{fn: differential.NamedNumericConversions, feature: "syntax.conversion.repr-change", reject: "to float64 is not supported", row: "P2d：v1 拒绝具名整数到浮点的转换"},
+	{fn: differential.NamedConstants, feature: "semantics.named-type-identity", v1: `[false,false,true,10,true]`, row: "P2d"},
+	{fn: differential.NamedZeroValues, feature: "semantics.named-type-identity", v1: `failure`, row: "P2d：v1 具名 slice 的零值不能 len（E_TYPE）"},
+	{fn: differential.NamedStructFields, feature: "semantics.named-type-identity", v1: `[true,4,false,false,false,1,false]`, row: "P2d"},
+	{fn: differential.NamedStructZeroAndCompare, feature: "semantics.named-type-identity", v1: `failure`, row: "P2d：同 NamedZeroValues"},
+	{fn: differential.NamedClosureParams, feature: "semantics.named-type-identity", v1: `failure`, row: "P2d：v1 的具名 slice 形参拒绝底层类型的实参（E_TYPE）"},
+	{fn: differential.NamedSwitch, feature: "semantics.named-type-identity", v1: `[2,"big","string"]`, row: "P2d"},
+	{fn: differential.NamedInAnyCompare, feature: "semantics.named-type-identity", v1: `[true,true,true,true,true,true,true]`, row: "P2d"},
+	{fn: differential.NamedAssertValues, feature: "semantics.named-type-identity", v1: `failure`, row: "P2d：同 NamedZeroValues"},
+	{fn: differential.NamedMapStringKeys, feature: "semantics.named-type-identity", v1: `[1,2,2]`, row: "P2d（Go 一致）"},
+	{fn: differential.NamedSliceOfNamed, feature: "semantics.named-type-identity", v1: `failure`, row: "P2d：v1 []Status 的元素类型名是 string（E_TYPE）"},
+	{fn: differential.NamedNestedNamed, feature: "semantics.named-type-identity", v1: `[2,2,false]`, row: "P2d"},
+	{fn: differential.NamedUntypedConstContexts, feature: "semantics.named-type-identity", v1: `[true,true,true,true,true,true,true]`, row: "P2d（Go 一致）"},
+	{fn: differential.NamedMethodCalls, feature: "semantics.named-type-identity", v1: `failure`, row: "P2d：同 NamedClosureParams"},
+	{fn: differential.NamedImplicitAssign, feature: "semantics.named-type-identity", v1: `[2,false,true,false]`, row: "P2d"},
+	{fn: differential.NamedHelperReturns, feature: "semantics.named-type-identity", v1: `failure`, row: "P2d：v1 的函数返回值拒绝底层类型（E_TYPE）"},
+	{fn: differential.NamedStdlibCalls, feature: "semantics.named-type-identity", v1: `["AB",true,"ab-2-m","a,b",true]`, row: "P2d（Go 一致）"},
+	{fn: differential.NamedNilInAny, feature: "semantics.named-type-identity", v1: `[false,false,false,true]`, row: "P2d（Go 一致）"},
+	{fn: differential.NamedNilAssign, feature: "semantics.named-type-identity", v1: `failure`, row: "P2d：v1 的 var t Names = nil 是 null，不能 len（E_TYPE）"},
 	// P2b：指针身份（v2pointer.go）。
 	{fn: differential.PointerNewDistinct, feature: "semantics.pointer-cell", v1: "true", row: "P2b"},
 	{fn: differential.PointerAliasSame, feature: "semantics.pointer-cell", v1: "true", row: "P2b（Go 一致）"},
@@ -555,6 +586,11 @@ func TestRejectionPointsMatchCapabilityTable(t *testing.T) {
 		if strings.HasPrefix(f.ID, "syntax.builtin.") {
 			continue
 		}
+		// builtin.* 行的 rejected 是 runtime 在该级别不提供这个内建（builtin.type.retag 在 v1 下不存在），
+		// 不是翻译期的拒绝点。
+		if f.Layer == capability.LayerBuiltin {
+			continue
+		}
 		t.Errorf("capability %s is rejected but no rejection point uses it", f.ID)
 	}
 }
@@ -691,6 +727,8 @@ type v1PayloadCase struct {
 	payload string
 }
 
+const namedPayload = `{"st":"s","sv":"s","tags":["a","b"],"counts":{"k":4},"pri":3,"prip":5,"mode":"fast","items":["x","y"],"Nested":{"s":"n","t":["q"],"p":7}}`
+
 const v1Payload = `{"count":3,"other":3,"ref":{"items":["a"]},"ref2":{"items":["a"]},"h":{"p":{"items":["a"]}},"plain":{"n":3},"sp":["x","yz"],"ri":null,"rp":null,"st":"s","sv":"s"}`
 
 var v1PayloadCases = []v1PayloadCase{
@@ -708,7 +746,10 @@ var v1PayloadCases = []v1PayloadCase{
 	{fn: differential.PayloadDecodedStructEqualsLiteral, feature: "semantics.pointer-cell", v1: "true", row: "P2b 载荷解码的结构体与字面量相等，字段别名不参与比较（Go 一致）"},
 	{fn: differential.PayloadSlicePointerDeref, feature: "semantics.pointer-cell", v1: "failure", row: "P2b *[]T 解引用后 len、下标、range：v1 E_TYPE ptr.deref expects pointer"},
 	{fn: differential.PayloadNamedNilInAny, feature: "semantics.pointer-cell", v1: "[true,true,true]", row: "P2b 复审：具名 slice / 指针类型的 nil 放进 any"},
-	{fn: differential.PayloadNamedStatusCompare, feature: "semantics.named-type-identity", v1: "failure", v2Pending: "[false,false,false]", row: "P2d 待修：载荷里的具名基础类型（含 *Status 解引用）与字面量比较；v1 解引用失败，v2 比较为 false"},
+	{fn: differential.PayloadNamedStatusCompare, feature: "semantics.named-type-identity", v1: "failure", row: "P2d：载荷里的具名基础类型（含 *Status 解引用）与字面量比较；v1 解引用失败"},
+	{fn: differential.PayloadNamedOps, feature: "semantics.named-type-identity", v1: "failure", row: "P2d：载荷里的具名字段与指向具名类型的指针", payload: namedPayload},
+	{fn: differential.PayloadNamedNested, feature: "semantics.named-type-identity", v1: "failure", row: "P2d：嵌套结构体里的具名字段", payload: namedPayload},
+	{fn: differential.PayloadNamedAssign, feature: "semantics.named-type-identity", v1: "failure", row: "P2d：载荷字段赋值", payload: namedPayload},
 	{fn: differential.PayloadSelfLoop, feature: "semantics.pointer-cell", v1: `"a"`, row: "自环结构体赋值经 registry 校验（Go 一致；修复前校验无限递归、栈溢出打崩进程）", payload: `{"node":{"name":"a"}}`},
 	{fn: differential.PayloadNilPointer, feature: "semantics.pointer-cell", v1: "[false,true]", row: "P2b nil 指针（Go 一致）"},
 }

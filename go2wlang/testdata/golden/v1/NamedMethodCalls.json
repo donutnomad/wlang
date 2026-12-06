@@ -1,0 +1,267 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "__wlang_method_Rank_Next": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "+": [
+                    {
+                      "var": "r"
+                    },
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "r",
+                "int64"
+              ]
+            ],
+            "returns": [
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_method_Speed_IsFast": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "==": [
+                    {
+                      "var": "m"
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "fast"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "m",
+                "string"
+              ]
+            ],
+            "returns": [
+              "boolean"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_method_Group_Count": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "arr.len": [
+                    {
+                      "var": "g"
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "g",
+                "differential.Group"
+              ]
+            ],
+            "returns": [
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "m": {
+          "literal": {
+            "type": "string",
+            "value": "fast"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "p": {
+          "call": {
+            "args": [
+              {
+                "call": {
+                  "args": [
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "4"
+                      }
+                    }
+                  ],
+                  "fn": {
+                    "var": "__wlang_method_Rank_Next"
+                  }
+                }
+              }
+            ],
+            "fn": {
+              "var": "__wlang_method_Rank_Next"
+            }
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "p"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Rank"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "call": {
+                "args": [
+                  {
+                    "var": "m"
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_method_Speed_IsFast"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "slow"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_method_Speed_IsFast"
+                }
+              }
+            },
+            {
+              "var": "p"
+            },
+            {
+              "var": "ok"
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "array": {
+                      "elem": "string",
+                      "items": [
+                        {
+                          "literal": {
+                            "type": "string",
+                            "value": "a"
+                          }
+                        },
+                        {
+                          "literal": {
+                            "type": "string",
+                            "value": "b"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_method_Group_Count"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Group": {
+      "fingerprint": "2bd73e46717d35b39b25265d5ba5dd706687b5944e12ec7303281205e761d35b",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Group",
+      "kind": "alias",
+      "language_name": "differential.Group",
+      "underlying": "[]string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Rank": {
+      "fingerprint": "0ea72d82f3336380c4acbd355e4f1e23291149ed18be8a918474176e21a14128",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Rank",
+      "kind": "alias",
+      "language_name": "differential.Rank",
+      "underlying": "int64"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Speed": {
+      "fingerprint": "42a8938b8e65dafe1976ef8bd748be9f22f74ac8356f4334257d8016a098d902",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Speed",
+      "kind": "alias",
+      "language_name": "differential.Speed",
+      "underlying": "string"
+    }
+  }
+}

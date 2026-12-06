@@ -1,0 +1,98 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "x": {
+          "type.retag": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "a"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Status"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "type.is": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "string"
+              }
+            }
+          ]
+        },
+        "else": [
+          {
+            "if": {
+              "cond": {
+                "type.is": [
+                  {
+                    "var": "x"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "differential.Status"
+                    }
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "return": {
+                    "literal": {
+                      "type": "string",
+                      "value": "Status"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "then": [
+          {
+            "return": {
+              "literal": {
+                "type": "string",
+                "value": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "literal": {
+          "type": "string",
+          "value": "none"
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    }
+  }
+}

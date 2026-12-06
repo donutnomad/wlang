@@ -1,0 +1,126 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "t": {
+          "zero": "differential.Names"
+        }
+      }
+    },
+    {
+      "let": {
+        "m": {
+          "zero": "differential.Counts"
+        }
+      }
+    },
+    {
+      "let": {
+        "s": {
+          "zero": "differential.Status"
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "t"
+        }
+      }
+    },
+    {
+      "let": {
+        "y": {
+          "var": "m"
+        }
+      }
+    },
+    {
+      "let": {
+        "z": {
+          "var": "s"
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "iface.nil": [
+                {
+                  "var": "x"
+                }
+              ]
+            },
+            {
+              "iface.nil": [
+                {
+                  "var": "y"
+                }
+              ]
+            },
+            {
+              "iface.nil": [
+                {
+                  "var": "z"
+                }
+              ]
+            },
+            {
+              "!": [
+                {
+                  "iface.nil": [
+                    {
+                      "var": "x"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Counts": {
+      "fingerprint": "d73e50676a2a2d97cd6cd8677936dfa78752b56183f14f8d142cf416131ffc72",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Counts",
+      "kind": "alias",
+      "language_name": "differential.Counts",
+      "underlying": "map[string]int"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names": {
+      "fingerprint": "19b06694341dbdb96f64a85af984c006a61f811a4c8b396bd814b2ba06c66bbd",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names",
+      "kind": "alias",
+      "language_name": "differential.Names",
+      "underlying": "[]string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    },
+    "map[string]int": {
+      "elem": "int",
+      "fingerprint": "87fafcfc26acfdb54d9a93bd8a055cfb5fec78047bfae1b944a90cae1ec6e85a",
+      "id": "map[string]int",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,int\u003e"
+    }
+  }
+}

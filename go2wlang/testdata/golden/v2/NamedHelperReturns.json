@@ -1,0 +1,179 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_namesHelper": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "array": {
+                    "elem": "string",
+                    "items": [
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "h"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "params": [],
+            "returns": [
+              "differential.Names"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_func_plainHelper": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "var": "xs"
+                }
+              }
+            ],
+            "params": [
+              [
+                "xs",
+                "array\u003cstring\u003e"
+              ]
+            ],
+            "returns": [
+              "array\u003cstring\u003e"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "call": {
+            "args": [],
+            "fn": {
+              "var": "__wlang_func_namesHelper"
+            }
+          }
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "y": {
+          "call": {
+            "args": [
+              {
+                "type.retag": [
+                  {
+                    "array": {
+                      "elem": "string",
+                      "items": [
+                        {
+                          "literal": {
+                            "type": "string",
+                            "value": "a"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "differential.Names"
+                    }
+                  }
+                ]
+              }
+            ],
+            "fn": {
+              "var": "__wlang_func_plainHelper"
+            }
+          }
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok2"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "y"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "array\u003cstring\u003e"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "ok"
+            },
+            {
+              "var": "ok2"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names": {
+      "fingerprint": "19b06694341dbdb96f64a85af984c006a61f811a4c8b396bd814b2ba06c66bbd",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names",
+      "kind": "alias",
+      "language_name": "differential.Names",
+      "underlying": "[]string"
+    }
+  }
+}

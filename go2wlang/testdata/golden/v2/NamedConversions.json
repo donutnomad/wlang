@@ -1,0 +1,327 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "s": {
+          "literal": {
+            "type": "string",
+            "value": "abc"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "st": {
+          "type.retag": [
+            {
+              "var": "s"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Status"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "back": {
+          "type.retag": [
+            {
+              "var": "st"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "string"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "st"
+        }
+      }
+    },
+    {
+      "let": {
+        "y": {
+          "var": "back"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "a"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Status"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "b"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "y"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "string",
+            "items": [
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "a"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "n": {
+          "type.retag": [
+            {
+              "var": "xs"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "z": {
+          "var": "n"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "c"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "z"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "w": {
+          "type.retag": [
+            {
+              "var": "n"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "array\u003cstring\u003e"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "d"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "w"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "array\u003cstring\u003e"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "other": {
+          "type.retag": [
+            {
+              "var": "st"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Mode"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "o": {
+          "var": "other"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "e"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "o"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Mode"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "var": "a"
+            },
+            {
+              "var": "b"
+            },
+            {
+              "var": "c"
+            },
+            {
+              "var": "d"
+            },
+            {
+              "var": "e"
+            },
+            {
+              "==": [
+                {
+                  "var": "other"
+                },
+                {
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "abc"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Mode"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Mode": {
+      "fingerprint": "9d39303cc0f6b8bb3212efddd00f24edb48ad9bd80f5328d93eda7fa30f4b490",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Mode",
+      "kind": "alias",
+      "language_name": "differential.Mode",
+      "underlying": "string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names": {
+      "fingerprint": "19b06694341dbdb96f64a85af984c006a61f811a4c8b396bd814b2ba06c66bbd",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names",
+      "kind": "alias",
+      "language_name": "differential.Names",
+      "underlying": "[]string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    }
+  }
+}

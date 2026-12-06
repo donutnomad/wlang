@@ -137,7 +137,7 @@
 - receiver 方法值：`receiver.Method` 生成 `method`。
 - 函数字面量作为值。
 - 函数变量调用：`fn(args...)`。
-- 不改变 WLang 表示的转换原样传值：`int`↔`int64`、`time.Duration`↔`int64`、具名字符串类型↔`string`、转成接口类型。其余转换（`float64(n)`、`int(f)`、`string(b)`、`[]byte(s)` 等）翻译期拒绝。
+- 不改变 WLang 表示的转换原样传值：`int`↔`int64`、`time.Duration`↔`int64`、具名字符串类型↔`string`、转成接口类型（`wflang/v2` 下程序自己声明的具名类型保留类型名，见「具名类型身份」）。其余转换（`float64(n)`、`int(f)`、`string(b)`、`[]byte(s)` 等）翻译期拒绝。
 - `wflang/v2`：整数与浮点之间（含具名基础类型，如 `float64(n)`、`int(f)`、`int32(i64)`、`uint8(n)`、`float32(x)`、`float64(prio)`）与整数到 `string`（`string(r)`、`string(b)`）的转换生成 `num.convert`，结果与 Go 相同；浮点转整数越界或 NaN 时 Go 的结果由实现定义，`num.convert` 固定为饱和（NaN 得 0，正向越界得目标最大值，负向越界得最小值，无符号目标得 0）。`string` 与 `[]byte`、`[]rune` 互转等仍拒绝，特性 ID 为 `syntax.conversion.other`（v1 的同一写法仍是 `syntax.conversion.repr-change`）。
 
 翻译期拒绝：
@@ -213,7 +213,7 @@
 开启后，入口函数直接或间接调用的当前包函数与值接收者方法被翻译进同一个程序：每个函数在程序开头绑定到变量 `__wlang_func_<Name>`（方法为 `__wlang_method_<Type>_<Name>`，接收者是第一个参数），调用点调用该变量。函数在入口函数体执行前全部绑定，闭包按名字在调用时解析，所以互相调用与递归都成立。
 
 - 支持：同文件与包内其他文件的函数（`Options.Dir` 加载整个包，`Options.Overlay` 可以替换包里其他文件的内容）、多返回值与命名返回值、`defer`、递归、函数参数、标准库调用、包级常量、值接收者方法（`m.Add(1)`，接收者按值传入）。
-- 每个函数在自己的作用域里翻译：只看见参数、局部变量、常量与其他同包函数。具名标量类型的参数与结果（`time.Duration`、`type Status string`）用其标量类型声明。
+- 每个函数在自己的作用域里翻译：只看见参数、局部变量、常量与其他同包函数。具名标量类型的参数与结果（`time.Duration`、`type Status string`）用其标量类型声明（`wflang/v2` 下程序自己声明的具名类型用具名类型名声明，`time.Duration` 这类宿主与标准库类型仍用标量类型）。
 - 翻译期拒绝：泛型函数、泛型类型的方法、可变参数函数、指针接收者方法、指针上的方法调用、嵌入字段提升的方法、经当前包接口类型的方法调用、读写包级变量。
 - 函数值（不在调用位置的 `Helper`）仍生成宿主 `symbol`。
 
@@ -233,7 +233,7 @@
 - 无键结构体字面量：`Args{"aaa"}`，字段名来自 Go 类型信息。
 - 省略类型的元素字面量：`[]Point{{X: 1}}`、`map[string]Point{"a": {X: 1}}`，类型来自 Go 类型信息。
 - 当前包结构体字面量作为调用参数：`a.Book(ctx, Args{Name: "aaa"})`。
-- 具名 slice/array/map 类型的字面量：`Tags{"a"}`（`type Tags []string`）、`Ledger{"x": {1, 2}}`，按底层类型生成，值可赋给该具名类型。
+- 具名 slice/array/map 类型的字面量：`Tags{"a"}`（`type Tags []string`）、`Ledger{"x": {1, 2}}`，按底层类型生成，值可赋给该具名类型（`wflang/v2` 下具名 slice、map 的字面量带具名类型名）。
 - 省略类型的 slice/array/map 元素字面量：`map[string]Amounts{"x": {1, 2}}`。
 - 使用 `Options.LocalPackageName` 控制当前包结构体字面量的生成类型前缀。
 
@@ -354,6 +354,18 @@ type Result struct {
 - 切片共享底层数组：`ys := xs` 与 `xs[a:b]` 之后的元素写入互相可见，`append` 在容量足够时复用底层数组。
 - `var xs []T`、`var m map[K]V` 是 nil，JSON 编码为 `null`；写 nil map 是运行时错误。
 - map 遍历按 key 升序（Go 不规定顺序，确定的顺序是重放所需）。
+
+## 具名类型身份（`wflang/v2`）
+
+v2 下程序自己声明的具名基础类型与具名 slice、map（`type Status string`、`type Priority int`、`type Tags []string`、`type Ledger map[string]int`；当前包或既非标准库、也不在 `HostPackages` 里的包声明、有 descriptor 的类型）保留具名身份，值带具名类型名（descriptor 的语言类型名），`any(Status("a")) == "a"` 为 false，`x.(string)` 对 `Status` 值失败，type switch 区分两者。`time.Duration` 等宿主与标准库的具名类型没有 descriptor，仍按底层类型表示；具名 struct 本来就带类型名；具名数组（`type Grid [3]int`）、具名指针与具名函数类型不在范围，行为不变。翻译规则：
+
+- 常量（`const Active Status = "a"`、无类型常量在具名上下文里：`s == "a"`、`p + 1`）折成 `{"type.retag":[字面量, "类型名"]}`，得到具名值。
+- 转换 `T(x)`：`x` 与 `T` 的底层类型相同（`Status(s)`、`string(st)`、`Tags(xs)`、`[]string(tags)`、`Mode(st)`）只换类型名，生成 `type.retag`；数值之间（`float64(p)`、`Priority(f)`）先 `num.convert` 到底层类型，目标是具名类型时再 `type.retag`。
+- 零值 `var s Status` 生成 `{"zero":"类型名"}`；`x++`、`-x` 等用的常量 0、1 带具名类型名；`make(Tags, n)` 与 `Tags{...}`、`Ledger{...}` 字面量带具名类型名。
+- 隐式赋值：`var t Tags = []string{"a"}`、`t = []string{"b"}`、`var plain []string = tags` 在 slice、map 的具名类型与底层类型之间按目标类型打标签；`var t Tags = nil` 是 `Tags` 的零值。形参、返回值、结构体字段与数组元素由 runtime 在存入时按声明类型打标签。基础类型之间没有隐式转换。
+- 闭包形参与结果、`type.assert` 的目标类型、type switch 的 case 类型用具名类型名。
+
+runtime 按「两侧类型名相同、底层可运算」做算术与比较（`registry.UnderlyingAt` 沿 alias descriptor 查底层类型，带缓存），具名 slice、map 的 `len`、下标、`range`、`append`、切片、`copy`、`delete` 与 map 读写按底层类型执行，`append`、切片的结果保持具名类型。接口里装箱的具名值经 `[]any`、`map[string]any` 取出时丢类型名，属于接口装箱（`semantics.interface-boxing`，未实现）。
 
 ## 语义级别与能力表
 
@@ -540,6 +552,7 @@ type Result struct {
 | `builtin.type.assert` | supported | supported | 内建 type.assert |
 | `builtin.type.assert.ok` | supported | supported | 内建 type.assert.ok |
 | `builtin.type.is` | supported | supported | 内建 type.is |
+| `builtin.type.retag` | rejected | supported | 内建 type.retag：换类型名不换载体，具名类型的转换、常量与隐式赋值（v2 翻译产生；v1 下不存在，同名调用按宿主调用处理） |
 
 ### 值语义
 
@@ -549,7 +562,7 @@ type Result struct {
 | `semantics.block-scope` | differs | supported | 裸块 { ... } 的块作用域：块内 := 遮蔽外层变量。V1 把裸块展平，块内 := 写到外层变量 |
 | `semantics.int-type` | differs | supported | 独立的 int、uint 类型：Go int 与 int64、uint 与 uint64 是不同类型（GD-1）。V1 把 int、uint 表示为 int64、uint64，any 中两者相等、互相断言成立；V2 的 int、uint 是独立类型（位宽固定 64，amd64 与 arm64） |
 | `semantics.interface-boxing` | differs | planned | 接口装箱：any 携带动态类型名，经 []any、map[string]any 传递后仍能断言回原类型（GD-4）。V1 容器里只保留值，断言回原类型不成立 |
-| `semantics.named-type-identity` | differs | planned | 具名类型身份：any(Status("a")) == "a" 为 false，x.(string) 不成立（GD-2、GD-3）。V1 按底层类型表示，any 中两者相等 |
+| `semantics.named-type-identity` | differs | supported | 具名类型身份：any(Status("a")) == "a" 为 false，x.(string) 不成立（GD-2、GD-3）。V1 按底层类型表示，any 中两者相等；V2 的具名基础类型与具名 slice、map 的值带具名类型名 |
 | `semantics.pointer-cell` | differs | supported | 非 struct 指针的指针单元：*int、*Status、*[]T 按地址比较（GD-5、GD-6）。V1 按指向的内容比较 |
 <!-- capability-table:end -->
 

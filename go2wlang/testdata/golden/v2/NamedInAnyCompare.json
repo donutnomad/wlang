@@ -1,0 +1,236 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "a": {
+          "type.retag": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "a"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Status"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "type.retag": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "a"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Status"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "c": {
+          "literal": {
+            "type": "string",
+            "value": "a"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "d": {
+          "type.retag": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "a"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Mode"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "e": {
+          "type.retag": [
+            {
+              "literal": {
+                "type": "int",
+                "value": "1"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Priority"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "f": {
+          "literal": {
+            "type": "int",
+            "value": "1"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "iface.eq": [
+                {
+                  "var": "a"
+                },
+                {
+                  "var": "b"
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "var": "a"
+                },
+                {
+                  "var": "c"
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "var": "a"
+                },
+                {
+                  "var": "d"
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "var": "a"
+                },
+                {
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "a"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Status"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "var": "e"
+                },
+                {
+                  "var": "f"
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "var": "e"
+                },
+                {
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "1"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Priority"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "iface.eq": [
+                {
+                  "var": "c"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Mode": {
+      "fingerprint": "9d39303cc0f6b8bb3212efddd00f24edb48ad9bd80f5328d93eda7fa30f4b490",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Mode",
+      "kind": "alias",
+      "language_name": "differential.Mode",
+      "underlying": "string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority": {
+      "fingerprint": "d1287b61a782d8890040256c90f53ac4af6e85e85649e3e48bbb98eee1379061",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority",
+      "kind": "alias",
+      "language_name": "differential.Priority",
+      "underlying": "int"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    }
+  }
+}

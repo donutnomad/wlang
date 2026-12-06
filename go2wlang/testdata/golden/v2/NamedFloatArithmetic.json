@@ -1,0 +1,160 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "w": {
+          "type.retag": [
+            {
+              "literal": {
+                "type": "float64",
+                "value": "1.5"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Weight"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "set": {
+        "w": {
+          "*": [
+            {
+              "var": "w"
+            },
+            {
+              "type.retag": [
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "2"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "differential.Weight"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "w"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Weight"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "type.retag": [
+                {
+                  "var": "w"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "float64"
+                  }
+                }
+              ]
+            },
+            {
+              "\u003e": [
+                {
+                  "var": "w"
+                },
+                {
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "float64",
+                        "value": "2"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Weight"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "var": "ok"
+            },
+            {
+              "/": [
+                {
+                  "var": "w"
+                },
+                {
+                  "type.retag": [
+                    {
+                      "literal": {
+                        "type": "float64",
+                        "value": "4"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "differential.Weight"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Weight": {
+      "fingerprint": "f83ef12ea668f9e9437e8bcc7dc8702c79c92d2a8ae57c628ca0748930c2d8a2",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Weight",
+      "kind": "alias",
+      "language_name": "differential.Weight",
+      "underlying": "float64"
+    }
+  }
+}

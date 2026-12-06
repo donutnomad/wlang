@@ -1,0 +1,253 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "type.retag": [
+            {
+              "literal": {
+                "type": "int",
+                "value": "7"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Priority"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "f": {
+          "num.convert": [
+            {
+              "var": "p"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "float64"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "w": {
+          "type.retag": [
+            {
+              "num.convert": [
+                {
+                  "var": "p"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "float64"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Weight"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "back": {
+          "type.retag": [
+            {
+              "num.convert": [
+                {
+                  "var": "w"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "int"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Priority"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "w"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Weight"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "y": {
+          "var": "back"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok2"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "y"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Priority"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": {
+        "z": {
+          "num.convert": [
+            {
+              "var": "p"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok3"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "z"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "f"
+            },
+            {
+              "type.retag": [
+                {
+                  "var": "w"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "float64"
+                  }
+                }
+              ]
+            },
+            {
+              "type.retag": [
+                {
+                  "var": "back"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "int"
+                  }
+                }
+              ]
+            },
+            {
+              "var": "ok"
+            },
+            {
+              "var": "ok2"
+            },
+            {
+              "var": "ok3"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority": {
+      "fingerprint": "d1287b61a782d8890040256c90f53ac4af6e85e85649e3e48bbb98eee1379061",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority",
+      "kind": "alias",
+      "language_name": "differential.Priority",
+      "underlying": "int"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Weight": {
+      "fingerprint": "f83ef12ea668f9e9437e8bcc7dc8702c79c92d2a8ae57c628ca0748930c2d8a2",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Weight",
+      "kind": "alias",
+      "language_name": "differential.Weight",
+      "underlying": "float64"
+    }
+  }
+}

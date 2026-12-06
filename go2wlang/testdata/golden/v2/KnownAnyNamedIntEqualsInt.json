@@ -4,10 +4,20 @@
     {
       "let": {
         "x": {
-          "literal": {
-            "type": "int",
-            "value": "2"
-          }
+          "type.retag": [
+            {
+              "literal": {
+                "type": "int",
+                "value": "2"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Priority"
+              }
+            }
+          ]
         }
       }
     },

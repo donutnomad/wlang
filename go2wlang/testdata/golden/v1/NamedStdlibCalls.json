@@ -1,0 +1,167 @@
+{
+  "imports": [
+    "fmt",
+    "strings"
+  ],
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "s": {
+          "literal": {
+            "type": "string",
+            "value": "ab"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "ToUpper": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "var": "s"
+                }
+              ]
+            },
+            {
+              "HasPrefix": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "var": "s"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%s-%d-%v"
+                  }
+                },
+                {
+                  "var": "s"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "2"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "m"
+                  }
+                }
+              ]
+            },
+            {
+              "Join": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "array": {
+                    "elem": "string",
+                    "items": [
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "a"
+                        }
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "b"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ","
+                  }
+                }
+              ]
+            },
+            {
+              "Contains": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "var": "s"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "b"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Mode": {
+      "fingerprint": "9d39303cc0f6b8bb3212efddd00f24edb48ad9bd80f5328d93eda7fa30f4b490",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Mode",
+      "kind": "alias",
+      "language_name": "differential.Mode",
+      "underlying": "string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names": {
+      "fingerprint": "19b06694341dbdb96f64a85af984c006a61f811a4c8b396bd814b2ba06c66bbd",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names",
+      "kind": "alias",
+      "language_name": "differential.Names",
+      "underlying": "[]string"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority": {
+      "fingerprint": "a982dc92f9d9e5e1b7e10a7471ef411b444e6885f7c50e19b4467daa1d0e3451",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Priority",
+      "kind": "alias",
+      "language_name": "differential.Priority",
+      "underlying": "int64"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    }
+  }
+}

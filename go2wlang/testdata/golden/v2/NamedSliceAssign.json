@@ -1,0 +1,188 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "t": {
+          "type.retag": [
+            {
+              "array": {
+                "elem": "string",
+                "items": [
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "a"
+                    }
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "b"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.set": [
+          {
+            "var": "t"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "0"
+            }
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "let": {
+        "dst": {
+          "type.retag": [
+            {
+              "arr.make": [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "string"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "copied": {
+          "copy": [
+            {
+              "var": "dst"
+            },
+            {
+              "var": "t"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "dst"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.Names"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "arr.get": [
+                {
+                  "var": "t"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "var": "copied"
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "dst"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "var": "ok"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]string": {
+      "elem": "string",
+      "fingerprint": "4ec30bdab15306cee0eef0df683332bbc66965be6374d5d57caa403dc0a67a5e",
+      "id": "[]string",
+      "kind": "slice",
+      "language_name": "array\u003cstring\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names": {
+      "fingerprint": "19b06694341dbdb96f64a85af984c006a61f811a4c8b396bd814b2ba06c66bbd",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Names",
+      "kind": "alias",
+      "language_name": "differential.Names",
+      "underlying": "[]string"
+    }
+  }
+}
