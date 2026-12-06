@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/donutnomad/wlang/ast"
+	"github.com/donutnomad/wlang/capability"
 	werr "github.com/donutnomad/wlang/errors"
 	"github.com/donutnomad/wlang/types"
 )
@@ -84,21 +85,33 @@ var builtinKeywords = map[string]bool{
 // IsBuiltinOperator reports whether op is a builtin.
 func IsBuiltinOperator(op string) bool { return builtinKeywords[op] }
 
-// ParseProgram parses a full program or envelope.
+// parser 带着解析程序所用的语义级别：v2 的字面量接受 int、uint，v1 对它们报错。
+type parser struct {
+	level capability.Level
+}
+
+// ParseProgram parses a full program or envelope under wflang/v1 unless the
+// envelope declares another lang.
 func ParseProgram(raw []byte) (*ast.Program, error) {
+	return ParseProgramAt(capability.V1, raw)
+}
+
+// ParseProgramAt 与 ParseProgram 相同，封套没有声明 lang 的片段按 level 解析。
+func ParseProgramAt(level capability.Level, raw []byte) (*ast.Program, error) {
+	p := &parser{level: level}
 	var any any
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	if err := dec.Decode(&any); err != nil {
 		return nil, werr.Newf(werr.CodeJSONDecode, "json decode failed: %v", err)
 	}
-	return parseProgram(any)
+	return p.parseProgram(any)
 }
 
-func parseProgram(v any) (*ast.Program, error) {
+func (p *parser) parseProgram(v any) (*ast.Program, error) {
 	switch x := v.(type) {
 	case []any:
-		stmts, err := parseStatements(x, "/program")
+		stmts, err := p.parseStatements(x, "/program")
 		if err != nil {
 			return nil, err
 		}
@@ -109,6 +122,8 @@ func parseProgram(v any) (*ast.Program, error) {
 			lang, _ := x["lang"].(string)
 			if lang == "" {
 				lang = "wflang/v1"
+			} else {
+				p.level = capability.LevelOf(lang)
 			}
 			var imports []string
 			if arr, ok := x["imports"].([]any); ok {
@@ -133,14 +148,14 @@ func parseProgram(v any) (*ast.Program, error) {
 				return nil, werr.New(werr.CodeASTShape,
 					"envelope.program must be an array of statements")
 			}
-			stmts, err := parseStatements(progRaw, "/program")
+			stmts, err := p.parseStatements(progRaw, "/program")
 			if err != nil {
 				return nil, err
 			}
 			return &ast.Program{Lang: lang, Imports: imports, Types: descriptors, Body: stmts}, nil
 		}
 		// Single statement wrapper
-		n, err := parseStatement(x, "/program/0")
+		n, err := p.parseStatement(x, "/program/0")
 		if err != nil {
 			return nil, err
 		}
@@ -151,11 +166,11 @@ func parseProgram(v any) (*ast.Program, error) {
 	}
 }
 
-func parseStatements(arr []any, base string) ([]ast.Node, error) {
+func (p *parser) parseStatements(arr []any, base string) ([]ast.Node, error) {
 	out := make([]ast.Node, 0, len(arr))
 	for i, s := range arr {
 		path := fmt.Sprintf("%s/%d", base, i)
-		n, err := parseStatement(s, path)
+		n, err := p.parseStatement(s, path)
 		if err != nil {
 			return nil, err
 		}
@@ -167,7 +182,7 @@ func parseStatements(arr []any, base string) ([]ast.Node, error) {
 // parseStatement parses a single statement object.
 // It reuses parseNode for expression-shaped elements (if/expr/panic have their
 // own statement fields so they need dedicated handling).
-func parseStatement(v any, path string) (ast.Node, error) {
+func (p *parser) parseStatement(v any, path string) (ast.Node, error) {
 	m, ok := v.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -179,11 +194,11 @@ func parseStatement(v any, path string) (ast.Node, error) {
 			"statement must have exactly one key, got %d (keys=%v)", len(keys), keys).
 			WithPath(path)
 	}
-	return parseNodeWithKey(keys[0], m[keys[0]], path)
+	return p.parseNodeWithKey(keys[0], m[keys[0]], path)
 }
 
 // parseNode parses a single-key expression/statement object or primitive.
-func parseNode(v any, path string) (ast.Node, error) {
+func (p *parser) parseNode(v any, path string) (ast.Node, error) {
 	switch x := v.(type) {
 	case map[string]any:
 		keys := sortedKeys(x)
@@ -192,7 +207,7 @@ func parseNode(v any, path string) (ast.Node, error) {
 				"operator expression must have exactly one key, got %d (keys=%v)",
 				len(keys), keys).WithPath(path)
 		}
-		return parseNodeWithKey(keys[0], x[keys[0]], path)
+		return p.parseNodeWithKey(keys[0], x[keys[0]], path)
 	default:
 		// Reject bare JSON primitives (TC-100).
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -200,35 +215,35 @@ func parseNode(v any, path string) (ast.Node, error) {
 	}
 }
 
-func parseNodeWithKey(key string, body any, path string) (ast.Node, error) {
+func (p *parser) parseNodeWithKey(key string, body any, path string) (ast.Node, error) {
 	nodePath := path + "/" + key
 	switch key {
 	case "literal":
-		return parseLiteral(body, nodePath)
+		return p.parseLiteral(body, nodePath)
 	case "var":
-		return parseVar(body, nodePath)
+		return p.parseVar(body, nodePath)
 	case "pkg":
-		return parsePkg(body, nodePath)
+		return p.parsePkg(body, nodePath)
 	case "symbol":
-		return parseSymbol(body, nodePath)
+		return p.parseSymbol(body, nodePath)
 	case "method":
-		return parseMethodValue(body, nodePath)
+		return p.parseMethodValue(body, nodePath)
 	case "out":
-		return parseOut(body, nodePath)
+		return p.parseOut(body, nodePath)
 	case "zero":
-		return parseZero(body, nodePath)
+		return p.parseZero(body, nodePath)
 	case "if":
-		return parseIf(body, nodePath)
+		return p.parseIf(body, nodePath)
 	case "let":
-		return parseLet(body, nodePath)
+		return p.parseLet(body, nodePath)
 	case "set":
-		return parseSet(body, nodePath)
+		return p.parseSet(body, nodePath)
 	case "return":
-		return parseReturn(body, nodePath)
+		return p.parseReturn(body, nodePath)
 	case "foreach":
-		return parseForeach(body, nodePath)
+		return p.parseForeach(body, nodePath)
 	case "fori":
-		return parseFori(body, nodePath)
+		return p.parseFori(body, nodePath)
 	case "break":
 		label, _ := body.(string)
 		return &ast.Break{Base: ast.Base{P: nodePath}, Label: label}, nil
@@ -236,63 +251,63 @@ func parseNodeWithKey(key string, body any, path string) (ast.Node, error) {
 		label, _ := body.(string)
 		return &ast.Continue{Base: ast.Base{P: nodePath}, Label: label}, nil
 	case "panic":
-		expr, err := parseExpr(body, nodePath)
+		expr, err := p.parseExpr(body, nodePath)
 		if err != nil {
 			return nil, err
 		}
 		return &ast.Panic{Base: ast.Base{P: nodePath}, Expr: expr}, nil
 	case "expr":
-		expr, err := parseExpr(body, nodePath)
+		expr, err := p.parseExpr(body, nodePath)
 		if err != nil {
 			return nil, err
 		}
 		return &ast.ExprStmt{Base: ast.Base{P: nodePath}, Expr: expr}, nil
 	case "routine":
-		return parseRoutine(body, nodePath)
+		return p.parseRoutine(body, nodePath)
 	case "await":
-		return parseAwait(body, nodePath)
+		return p.parseAwait(body, nodePath)
 	case "array":
-		return parseArrayLit(body, nodePath)
+		return p.parseArrayLit(body, nodePath)
 	case "tuple":
-		items, err := parseArgList(body, nodePath)
+		items, err := p.parseArgList(body, nodePath)
 		if err != nil {
 			return nil, err
 		}
 		return &ast.Tuple{Base: ast.Base{P: nodePath}, Items: items}, nil
 	case "fn":
-		return parseFuncLit(body, nodePath)
+		return p.parseFuncLit(body, nodePath)
 	case "call":
-		return parseFuncCall(body, nodePath)
+		return p.parseFuncCall(body, nodePath)
 	case "defer":
-		return parseDefer(body, nodePath)
+		return p.parseDefer(body, nodePath)
 	case "map":
-		return parseMapLit(body, nodePath)
+		return p.parseMapLit(body, nodePath)
 	case "struct":
-		return parseStructLit(body, nodePath)
+		return p.parseStructLit(body, nodePath)
 	case "chan":
-		return parseChanLit(body, nodePath)
+		return p.parseChanLit(body, nodePath)
 	case "select":
-		return parseSelect(body, nodePath)
+		return p.parseSelect(body, nodePath)
 	case "match":
-		return parseMatch(body, nodePath)
+		return p.parseMatch(body, nodePath)
 	}
 	// Any other key is an operator call. Args must be an array.
-	args, err := parseArgList(body, nodePath)
+	args, err := p.parseArgList(body, nodePath)
 	if err != nil {
 		return nil, err
 	}
 	return &ast.Call{Base: ast.Base{P: nodePath}, Op: key, Args: args}, nil
 }
 
-func parseExpr(v any, path string) (ast.Node, error) {
-	return parseNode(v, path)
+func (p *parser) parseExpr(v any, path string) (ast.Node, error) {
+	return p.parseNode(v, path)
 }
 
-func parseArgList(body any, path string) ([]ast.Node, error) {
+func (p *parser) parseArgList(body any, path string) ([]ast.Node, error) {
 	arr, ok := body.([]any)
 	if !ok {
 		// Accept a single-argument form to be normalized (§7.2)
-		n, err := parseNode(body, path+"/0")
+		n, err := p.parseNode(body, path+"/0")
 		if err != nil {
 			return nil, werr.Newf(werr.CodeASTShape,
 				"operator args must be an array").WithPath(path)
@@ -302,7 +317,7 @@ func parseArgList(body any, path string) ([]ast.Node, error) {
 	out := make([]ast.Node, 0, len(arr))
 	for i, a := range arr {
 		sub := fmt.Sprintf("%s/%d", path, i)
-		n, err := parseNode(a, sub)
+		n, err := p.parseNode(a, sub)
 		if err != nil {
 			return nil, err
 		}
@@ -311,7 +326,7 @@ func parseArgList(body any, path string) ([]ast.Node, error) {
 	return out, nil
 }
 
-func parseLiteral(body any, path string) (ast.Node, error) {
+func (p *parser) parseLiteral(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -351,7 +366,7 @@ func parseLiteral(body any, path string) (ast.Node, error) {
 				return nil, werr.Newf(werr.CodeASTShape,
 					"array<%s> element %d: %v", elem, i, err).WithPath(path)
 			}
-			ev, err := types.NewLiteral(elem, rs)
+			ev, err := types.NewLiteralAt(p.level, elem, rs)
 			if err != nil {
 				if le, ok := err.(*werr.LangError); ok {
 					return nil, le.WithPath(path)
@@ -382,7 +397,7 @@ func parseLiteral(body any, path string) (ast.Node, error) {
 		return nil, werr.Newf(werr.CodeASTShape,
 			"literal.value must be string/number/bool (got %T)", rawVal).WithPath(path)
 	}
-	v, err := types.NewLiteral(typ, rawStr)
+	v, err := types.NewLiteralAt(p.level, typ, rawStr)
 	if err != nil {
 		if le, ok := err.(*werr.LangError); ok {
 			return nil, le.WithPath(path)
@@ -392,7 +407,7 @@ func parseLiteral(body any, path string) (ast.Node, error) {
 	return &ast.Literal{Base: ast.Base{P: path}, Value: v}, nil
 }
 
-func parseVar(body any, path string) (ast.Node, error) {
+func (p *parser) parseVar(body any, path string) (ast.Node, error) {
 	switch b := body.(type) {
 	case string:
 		return &ast.Var{Base: ast.Base{P: path}, Name: b}, nil
@@ -409,7 +424,7 @@ func parseVar(body any, path string) (ast.Node, error) {
 		}
 		var def ast.Node
 		if len(b) == 2 {
-			d, err := parseExpr(b[1], path+"/1")
+			d, err := p.parseExpr(b[1], path+"/1")
 			if err != nil {
 				return nil, err
 			}
@@ -422,7 +437,7 @@ func parseVar(body any, path string) (ast.Node, error) {
 	}
 }
 
-func parsePkg(body any, path string) (ast.Node, error) {
+func (p *parser) parsePkg(body any, path string) (ast.Node, error) {
 	s, ok := body.(string)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -431,7 +446,7 @@ func parsePkg(body any, path string) (ast.Node, error) {
 	return &ast.Pkg{Base: ast.Base{P: path}, Name: s}, nil
 }
 
-func parseSymbol(body any, path string) (ast.Node, error) {
+func (p *parser) parseSymbol(body any, path string) (ast.Node, error) {
 	s, ok := body.(string)
 	if !ok || s == "" {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -440,13 +455,13 @@ func parseSymbol(body any, path string) (ast.Node, error) {
 	return &ast.Symbol{Base: ast.Base{P: path}, Name: s}, nil
 }
 
-func parseMethodValue(body any, path string) (ast.Node, error) {
+func (p *parser) parseMethodValue(body any, path string) (ast.Node, error) {
 	arr, ok := body.([]any)
 	if !ok || len(arr) != 2 {
 		return nil, werr.Newf(werr.CodeASTShape,
 			"method body must be [receiverExpr, methodName]").WithPath(path)
 	}
-	recv, err := parseExpr(arr[0], path+"/0")
+	recv, err := p.parseExpr(arr[0], path+"/0")
 	if err != nil {
 		return nil, err
 	}
@@ -458,7 +473,7 @@ func parseMethodValue(body any, path string) (ast.Node, error) {
 	return &ast.MethodValue{Base: ast.Base{P: path}, Receiver: recv, Name: name}, nil
 }
 
-func parseOut(body any, path string) (ast.Node, error) {
+func (p *parser) parseOut(body any, path string) (ast.Node, error) {
 	s, ok := body.(string)
 	if !ok || s == "" {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -467,7 +482,7 @@ func parseOut(body any, path string) (ast.Node, error) {
 	return &ast.Out{Base: ast.Base{P: path}, Name: s}, nil
 }
 
-func parseZero(body any, path string) (ast.Node, error) {
+func (p *parser) parseZero(body any, path string) (ast.Node, error) {
 	s, ok := body.(string)
 	if !ok || s == "" {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -476,25 +491,25 @@ func parseZero(body any, path string) (ast.Node, error) {
 	return &ast.Zero{Base: ast.Base{P: path}, TypeName: s}, nil
 }
 
-func parseIf(body any, path string) (ast.Node, error) {
+func (p *parser) parseIf(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
 			"if body must be object").WithPath(path)
 	}
-	cond, err := parseExpr(m["cond"], path+"/cond")
+	cond, err := p.parseExpr(m["cond"], path+"/cond")
 	if err != nil {
 		return nil, err
 	}
 	var thenNodes, elseNodes []ast.Node
 	if t, ok := m["then"].([]any); ok {
-		thenNodes, err = parseStatements(t, path+"/then")
+		thenNodes, err = p.parseStatements(t, path+"/then")
 		if err != nil {
 			return nil, err
 		}
 	}
 	if e, ok := m["else"].([]any); ok {
-		elseNodes, err = parseStatements(e, path+"/else")
+		elseNodes, err = p.parseStatements(e, path+"/else")
 		if err != nil {
 			return nil, err
 		}
@@ -512,10 +527,10 @@ func parseIf(body any, path string) (ast.Node, error) {
 //  4. Tuple destructure (LANGUAGE.md §3.4.1): {"let": [["v","err"], <expr>]}
 //     — the right-hand expression must evaluate to a tuple<T1,...,Tn> at
 //     runtime. An entry of "_" discards the matching position.
-func parseLet(body any, path string) (ast.Node, error) {
+func (p *parser) parseLet(body any, path string) (ast.Node, error) {
 	// Tuple destructure form: array of [names, expr] (LANGUAGE.md §3.4.1).
 	if arr, ok := body.([]any); ok {
-		return parseLetDestructure(arr, path)
+		return p.parseLetDestructure(arr, path)
 	}
 	m, ok := body.(map[string]any)
 	if !ok {
@@ -564,7 +579,7 @@ func parseLet(body any, path string) (ast.Node, error) {
 			declType = wrapped.typeName
 			raw = wrapped.value
 		}
-		expr, err := parseExpr(raw, bindPath)
+		expr, err := p.parseExpr(raw, bindPath)
 		if err != nil {
 			return nil, err
 		}
@@ -588,7 +603,7 @@ func parseLet(body any, path string) (ast.Node, error) {
 // [names, expr] or [names, types, expr]. names is an array of strings (use
 // "_" to discard a position); types, when present, is a parallel array of
 // optional declared type names ("" = inferred).
-func parseLetDestructure(arr []any, path string) (ast.Node, error) {
+func (p *parser) parseLetDestructure(arr []any, path string) (ast.Node, error) {
 	if len(arr) != 2 && len(arr) != 3 {
 		return nil, werr.Newf(werr.CodeASTShape,
 			"let tuple-destructure expects [names, expr] or [names, types, expr], got %d",
@@ -636,7 +651,7 @@ func parseLetDestructure(arr []any, path string) (ast.Node, error) {
 		}
 		exprIdx = 2
 	}
-	expr, err := parseExpr(arr[exprIdx], path+"/expr")
+	expr, err := p.parseExpr(arr[exprIdx], path+"/expr")
 	if err != nil {
 		return nil, err
 	}
@@ -674,7 +689,7 @@ func isTypedBindingWrapper(raw any) (typedBindingWrapper, bool) {
 	return typedBindingWrapper{typeName: t, value: v}, true
 }
 
-func parseSet(body any, path string) (ast.Node, error) {
+func (p *parser) parseSet(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -685,7 +700,7 @@ func parseSet(body any, path string) (ast.Node, error) {
 			"set accepts exactly one binding, got %d", len(m)).WithPath(path)
 	}
 	for name, raw := range m {
-		expr, err := parseExpr(raw, path+"/"+name)
+		expr, err := p.parseExpr(raw, path+"/"+name)
 		if err != nil {
 			return nil, err
 		}
@@ -694,7 +709,7 @@ func parseSet(body any, path string) (ast.Node, error) {
 	return nil, werr.New(werr.CodeASTShape, "set empty").WithPath(path)
 }
 
-func parseReturn(body any, path string) (ast.Node, error) {
+func (p *parser) parseReturn(body any, path string) (ast.Node, error) {
 	if m, ok := body.(map[string]any); ok {
 		if raw, ok := m["named"]; ok {
 			switch named := raw.(type) {
@@ -730,7 +745,7 @@ func parseReturn(body any, path string) (ast.Node, error) {
 						return nil, werr.Newf(werr.CodeASTShape,
 							"return.named list accepts only an optional expr").WithPath(path)
 					}
-					expr, err := parseExpr(rawExpr, path+"/expr")
+					expr, err := p.parseExpr(rawExpr, path+"/expr")
 					if err != nil {
 						return nil, err
 					}
@@ -746,14 +761,14 @@ func parseReturn(body any, path string) (ast.Node, error) {
 			}
 		}
 	}
-	expr, err := parseExpr(body, path)
+	expr, err := p.parseExpr(body, path)
 	if err != nil {
 		return nil, err
 	}
 	return &ast.Return{Base: ast.Base{P: path}, Expr: expr}, nil
 }
 
-func parseFuncLit(body any, path string) (ast.Node, error) {
+func (p *parser) parseFuncLit(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -798,7 +813,7 @@ func parseFuncLit(body any, path string) (ast.Node, error) {
 			out.Returns = append(out.Returns, typ)
 		}
 	}
-	bodyNodes, err := parseStatements(toArr(m["do"]), path+"/do")
+	bodyNodes, err := p.parseStatements(toArr(m["do"]), path+"/do")
 	if err != nil {
 		return nil, err
 	}
@@ -806,7 +821,7 @@ func parseFuncLit(body any, path string) (ast.Node, error) {
 	return out, nil
 }
 
-func parseFuncCall(body any, path string) (ast.Node, error) {
+func (p *parser) parseFuncCall(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -817,7 +832,7 @@ func parseFuncCall(body any, path string) (ast.Node, error) {
 		return nil, werr.Newf(werr.CodeASTShape,
 			"call.fn is required").WithPath(path)
 	}
-	fn, err := parseExpr(rawFn, path+"/fn")
+	fn, err := p.parseExpr(rawFn, path+"/fn")
 	if err != nil {
 		return nil, err
 	}
@@ -832,7 +847,7 @@ func parseFuncCall(body any, path string) (ast.Node, error) {
 	}
 	args := make([]ast.Node, 0, len(rawArgs))
 	for i, raw := range rawArgs {
-		arg, err := parseExpr(raw, fmt.Sprintf("%s/args/%d", path, i))
+		arg, err := p.parseExpr(raw, fmt.Sprintf("%s/args/%d", path, i))
 		if err != nil {
 			return nil, err
 		}
@@ -841,13 +856,13 @@ func parseFuncCall(body any, path string) (ast.Node, error) {
 	return &ast.FuncCall{Base: ast.Base{P: path}, Fn: fn, Args: args}, nil
 }
 
-func parseForeach(body any, path string) (ast.Node, error) {
+func (p *parser) parseForeach(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
 			"foreach body must be object").WithPath(path)
 	}
-	target, err := parseExpr(m["target"], path+"/target")
+	target, err := p.parseExpr(m["target"], path+"/target")
 	if err != nil {
 		return nil, err
 	}
@@ -858,14 +873,14 @@ func parseForeach(body any, path string) (ast.Node, error) {
 		return nil, werr.Newf(werr.CodeASTShape,
 			"foreach.as and foreach.index must differ").WithPath(path)
 	}
-	do, err := parseStatements(toArr(m["do"]), path+"/do")
+	do, err := p.parseStatements(toArr(m["do"]), path+"/do")
 	if err != nil {
 		return nil, err
 	}
 	return &ast.Foreach{Base: ast.Base{P: path}, Target: target, As: as, Index: idx, Label: label, Do: do}, nil
 }
 
-func parseFori(body any, path string) (ast.Node, error) {
+func (p *parser) parseFori(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -873,37 +888,37 @@ func parseFori(body any, path string) (ast.Node, error) {
 	}
 	vr, _ := m["var"].(string)
 	label, _ := m["label"].(string)
-	from, err := parseExpr(m["from"], path+"/from")
+	from, err := p.parseExpr(m["from"], path+"/from")
 	if err != nil {
 		return nil, err
 	}
 	if rawCond, ok := m["cond"]; ok {
-		cond, err := parseExpr(rawCond, path+"/cond")
+		cond, err := p.parseExpr(rawCond, path+"/cond")
 		if err != nil {
 			return nil, err
 		}
-		post, err := parseStatements(toArr(m["post"]), path+"/post")
+		post, err := p.parseStatements(toArr(m["post"]), path+"/post")
 		if err != nil {
 			return nil, err
 		}
-		do, err := parseStatements(toArr(m["do"]), path+"/do")
+		do, err := p.parseStatements(toArr(m["do"]), path+"/do")
 		if err != nil {
 			return nil, err
 		}
 		return &ast.Fori{Base: ast.Base{P: path}, Var: vr, From: from, Cond: cond, Post: post, Label: label, Do: do}, nil
 	}
-	to, err := parseExpr(m["to"], path+"/to")
+	to, err := p.parseExpr(m["to"], path+"/to")
 	if err != nil {
 		return nil, err
 	}
 	var step ast.Node
 	if s, ok := m["step"]; ok {
-		step, err = parseExpr(s, path+"/step")
+		step, err = p.parseExpr(s, path+"/step")
 		if err != nil {
 			return nil, err
 		}
 	}
-	do, err := parseStatements(toArr(m["do"]), path+"/do")
+	do, err := p.parseStatements(toArr(m["do"]), path+"/do")
 	if err != nil {
 		return nil, err
 	}
@@ -920,7 +935,7 @@ func parseFori(body any, path string) (ast.Node, error) {
 //	   ],
 //	   "default": [<stmt>...]    // optional
 //	}}
-func parseMatch(body any, path string) (ast.Node, error) {
+func (p *parser) parseMatch(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -931,7 +946,7 @@ func parseMatch(body any, path string) (ast.Node, error) {
 		return nil, werr.Newf(werr.CodeASTShape,
 			"match.value is required").WithPath(path)
 	}
-	val, err := parseExpr(rawV, path+"/value")
+	val, err := p.parseExpr(rawV, path+"/value")
 	if err != nil {
 		return nil, err
 	}
@@ -953,11 +968,11 @@ func parseMatch(body any, path string) (ast.Node, error) {
 			return nil, werr.Newf(werr.CodeASTShape,
 				"match case requires `when`").WithPath(csub)
 		}
-		when, err := parseExpr(rawWhen, csub+"/when")
+		when, err := p.parseExpr(rawWhen, csub+"/when")
 		if err != nil {
 			return nil, err
 		}
-		do, err := parseStatements(toArr(cm["do"]), csub+"/do")
+		do, err := p.parseStatements(toArr(cm["do"]), csub+"/do")
 		if err != nil {
 			return nil, err
 		}
@@ -965,7 +980,7 @@ func parseMatch(body any, path string) (ast.Node, error) {
 	}
 	var def []ast.Node
 	if rd, ok := m["default"]; ok && rd != nil {
-		def, err = parseStatements(toArr(rd), path+"/default")
+		def, err = p.parseStatements(toArr(rd), path+"/default")
 		if err != nil {
 			return nil, err
 		}
@@ -978,7 +993,7 @@ func parseMatch(body any, path string) (ast.Node, error) {
 	}, nil
 }
 
-func parseRoutine(body any, path string) (ast.Node, error) {
+func (p *parser) parseRoutine(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -990,7 +1005,7 @@ func parseRoutine(body any, path string) (ast.Node, error) {
 			return nil, werr.Newf(werr.CodeASTShape,
 				"routine {do} form must not have sibling keys").WithPath(path)
 		}
-		stmts, err := parseStatements(toArr(rawDo), path+"/do")
+		stmts, err := p.parseStatements(toArr(rawDo), path+"/do")
 		if err != nil {
 			return nil, err
 		}
@@ -1002,7 +1017,7 @@ func parseRoutine(body any, path string) (ast.Node, error) {
 		return nil, werr.Newf(werr.CodeASTShape,
 			"routine body must have exactly one key, got %d", len(keys)).WithPath(path)
 	}
-	node, err := parseNodeWithKey(keys[0], m[keys[0]], path+"/"+keys[0])
+	node, err := p.parseNodeWithKey(keys[0], m[keys[0]], path+"/"+keys[0])
 	if err != nil {
 		return nil, err
 	}
@@ -1015,7 +1030,7 @@ func parseRoutine(body any, path string) (ast.Node, error) {
 }
 
 // parseDefer parses {"defer": <hostCall-or-function-call>} (LANGUAGE.md §3.3).
-func parseDefer(body any, path string) (ast.Node, error) {
+func (p *parser) parseDefer(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -1026,7 +1041,7 @@ func parseDefer(body any, path string) (ast.Node, error) {
 		return nil, werr.Newf(werr.CodeASTShape,
 			"defer body must have exactly one key, got %d", len(keys)).WithPath(path)
 	}
-	node, err := parseNodeWithKey(keys[0], m[keys[0]], path+"/"+keys[0])
+	node, err := p.parseNodeWithKey(keys[0], m[keys[0]], path+"/"+keys[0])
 	if err != nil {
 		return nil, err
 	}
@@ -1043,7 +1058,7 @@ func parseDefer(body any, path string) (ast.Node, error) {
 
 // parseMapLit parses {"map":{"type":["K","V"],"value":{...}}} and the
 // alternative entries form {"map":{"type":["K","V"],"entries":[[k,v],...]}}.
-func parseMapLit(body any, path string) (ast.Node, error) {
+func (p *parser) parseMapLit(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -1079,11 +1094,11 @@ func parseMapLit(body any, path string) (ast.Node, error) {
 					"map.entries[%d] must be [k,v]", i).WithPath(path)
 			}
 			sub := fmt.Sprintf("%s/entries/%d", path, i)
-			k, err := parseExpr(pair[0], sub+"/0")
+			k, err := p.parseExpr(pair[0], sub+"/0")
 			if err != nil {
 				return nil, err
 			}
-			v, err := parseExpr(pair[1], sub+"/1")
+			v, err := p.parseExpr(pair[1], sub+"/1")
 			if err != nil {
 				return nil, err
 			}
@@ -1103,7 +1118,7 @@ func parseMapLit(body any, path string) (ast.Node, error) {
 		keys := sortedKeys(rawValue)
 		for _, k := range keys {
 			sub := fmt.Sprintf("%s/value/%s", path, k)
-			v, err := parseExpr(rawValue[k], sub)
+			v, err := p.parseExpr(rawValue[k], sub)
 			if err != nil {
 				return nil, err
 			}
@@ -1133,7 +1148,7 @@ func isMapKeyType(k string) bool {
 }
 
 // parseStructLit parses {"struct": ["TypeName", {field:expr,...}]}.
-func parseStructLit(body any, path string) (ast.Node, error) {
+func (p *parser) parseStructLit(body any, path string) (ast.Node, error) {
 	arr, ok := body.([]any)
 	if !ok || len(arr) != 2 {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -1152,7 +1167,7 @@ func parseStructLit(body any, path string) (ast.Node, error) {
 	out := &ast.StructLit{Base: ast.Base{P: path}, TypeName: typName}
 	for _, name := range sortedKeys(fm) {
 		sub := fmt.Sprintf("%s/%s", path, name)
-		expr, err := parseExpr(fm[name], sub)
+		expr, err := p.parseExpr(fm[name], sub)
 		if err != nil {
 			return nil, err
 		}
@@ -1162,7 +1177,7 @@ func parseStructLit(body any, path string) (ast.Node, error) {
 }
 
 // parseChanLit parses {"chan": ["T", bufExpr?]} where bufExpr defaults to 0.
-func parseChanLit(body any, path string) (ast.Node, error) {
+func (p *parser) parseChanLit(body any, path string) (ast.Node, error) {
 	arr, ok := body.([]any)
 	if !ok || len(arr) < 1 || len(arr) > 2 {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -1175,7 +1190,7 @@ func parseChanLit(body any, path string) (ast.Node, error) {
 	}
 	out := &ast.ChanLit{Base: ast.Base{P: path}, ElemType: elem}
 	if len(arr) == 2 {
-		buf, err := parseExpr(arr[1], path+"/1")
+		buf, err := p.parseExpr(arr[1], path+"/1")
 		if err != nil {
 			return nil, err
 		}
@@ -1192,7 +1207,7 @@ func parseChanLit(body any, path string) (ast.Node, error) {
 //
 // The bind array elements can be "" or "_" to discard. Both elements are
 // optional individually.
-func parseSelect(body any, path string) (ast.Node, error) {
+func (p *parser) parseSelect(body any, path string) (ast.Node, error) {
 	arr, ok := body.([]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -1213,7 +1228,7 @@ func parseSelect(body any, path string) (ast.Node, error) {
 					return nil, werr.Newf(werr.CodeASTShape,
 						"select has multiple default branches").WithPath(csub)
 				}
-				stmts, err := parseStatements(toArr(v), csub+"/default")
+				stmts, err := p.parseStatements(toArr(v), csub+"/default")
 				if err != nil {
 					return nil, err
 				}
@@ -1233,7 +1248,7 @@ func parseSelect(body any, path string) (ast.Node, error) {
 						return nil, werr.Newf(werr.CodeASTShape,
 							"select recv must be [chanExpr]").WithPath(csub + "/recv")
 					}
-					ch, err := parseExpr(rec[0], csub+"/recv/0")
+					ch, err := p.parseExpr(rec[0], csub+"/recv/0")
 					if err != nil {
 						return nil, err
 					}
@@ -1258,11 +1273,11 @@ func parseSelect(body any, path string) (ast.Node, error) {
 						return nil, werr.Newf(werr.CodeASTShape,
 							"select send must be [chanExpr, valExpr]").WithPath(csub + "/send")
 					}
-					ch, err := parseExpr(snd[0], csub+"/send/0")
+					ch, err := p.parseExpr(snd[0], csub+"/send/0")
 					if err != nil {
 						return nil, err
 					}
-					val, err := parseExpr(snd[1], csub+"/send/1")
+					val, err := p.parseExpr(snd[1], csub+"/send/1")
 					if err != nil {
 						return nil, err
 					}
@@ -1272,7 +1287,7 @@ func parseSelect(body any, path string) (ast.Node, error) {
 					return nil, werr.Newf(werr.CodeASTShape,
 						"select case requires recv or send").WithPath(csub)
 				}
-				do, err := parseStatements(toArr(inner["do"]), csub+"/do")
+				do, err := p.parseStatements(toArr(inner["do"]), csub+"/do")
 				if err != nil {
 					return nil, err
 				}
@@ -1287,11 +1302,11 @@ func parseSelect(body any, path string) (ast.Node, error) {
 	return out, nil
 }
 
-func parseAwait(body any, path string) (ast.Node, error) {
+func (p *parser) parseAwait(body any, path string) (ast.Node, error) {
 	if arr, ok := body.([]any); ok {
 		items := make([]ast.Node, 0, len(arr))
 		for i, it := range arr {
-			n, err := parseNode(it, fmt.Sprintf("%s/%d", path, i))
+			n, err := p.parseNode(it, fmt.Sprintf("%s/%d", path, i))
 			if err != nil {
 				return nil, err
 			}
@@ -1299,14 +1314,14 @@ func parseAwait(body any, path string) (ast.Node, error) {
 		}
 		return &ast.Call{Base: ast.Base{P: path}, Op: "await", Args: items}, nil
 	}
-	n, err := parseNode(body, path+"/0")
+	n, err := p.parseNode(body, path+"/0")
 	if err != nil {
 		return nil, err
 	}
 	return &ast.Call{Base: ast.Base{P: path}, Op: "await", Args: []ast.Node{n}}, nil
 }
 
-func parseArrayLit(body any, path string) (ast.Node, error) {
+func (p *parser) parseArrayLit(body any, path string) (ast.Node, error) {
 	m, ok := body.(map[string]any)
 	if !ok {
 		return nil, werr.Newf(werr.CodeASTShape,
@@ -1321,7 +1336,7 @@ func parseArrayLit(body any, path string) (ast.Node, error) {
 	items := make([]ast.Node, 0, len(itemsRaw))
 	for i, it := range itemsRaw {
 		sub := fmt.Sprintf("%s/items/%d", path, i)
-		n, err := parseNode(it, sub)
+		n, err := p.parseNode(it, sub)
 		if err != nil {
 			return nil, err
 		}

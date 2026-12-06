@@ -1,0 +1,199 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "int",
+            "items": [
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "10"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "20"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "30"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "40"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "i": {
+          "literal": {
+            "type": "int32",
+            "value": "1"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "j": {
+          "literal": {
+            "type": "uint8",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "k": {
+          "literal": {
+            "type": "int16",
+            "value": "2"
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.set": [
+          {
+            "var": "xs"
+          },
+          {
+            "var": "k"
+          },
+          {
+            "+": [
+              {
+                "arr.get": [
+                  {
+                    "var": "xs"
+                  },
+                  {
+                    "var": "i"
+                  }
+                ]
+              },
+              {
+                "arr.get": [
+                  {
+                    "var": "xs"
+                  },
+                  {
+                    "var": "j"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "let": {
+        "ys": {
+          "arr.slice": [
+            {
+              "var": "xs"
+            },
+            {
+              "var": "i"
+            },
+            {
+              "var": "j"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "lo": {
+          "literal": {
+            "type": "uint32",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "hi": {
+          "literal": {
+            "type": "uint32",
+            "value": "2"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "zs": {
+          "arr.slice": [
+            {
+              "var": "ys"
+            },
+            {
+              "var": "lo"
+            },
+            {
+              "var": "hi"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int",
+          "items": [
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "var": "k"
+                }
+              ]
+            },
+            {
+              "arr.len": [
+                {
+                  "var": "ys"
+                }
+              ]
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "zs"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "1"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

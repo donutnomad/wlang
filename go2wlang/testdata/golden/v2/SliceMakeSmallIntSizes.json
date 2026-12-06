@@ -1,0 +1,68 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int32",
+            "value": "2"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "c": {
+          "literal": {
+            "type": "uint8",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "xs": {
+          "arr.make": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            },
+            {
+              "var": "n"
+            },
+            {
+              "var": "c"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int",
+          "items": [
+            {
+              "arr.len": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "arr.cap": [
+                {
+                  "var": "xs"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

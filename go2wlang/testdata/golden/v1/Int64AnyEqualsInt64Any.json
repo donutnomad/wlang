@@ -1,0 +1,37 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "a": {
+          "literal": {
+            "type": "int64",
+            "value": "7"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "literal": {
+            "type": "int64",
+            "value": "7"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "==": [
+          {
+            "var": "a"
+          },
+          {
+            "var": "b"
+          }
+        ]
+      }
+    }
+  ]
+}

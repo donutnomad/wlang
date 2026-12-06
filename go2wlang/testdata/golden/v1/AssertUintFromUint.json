@@ -1,0 +1,61 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "a": {
+          "literal": {
+            "type": "uint64",
+            "value": "9"
+          }
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "n",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "a"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.uint"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "*": [
+                {
+                  "var": "n"
+                },
+                {
+                  "literal": {
+                    "type": "uint64",
+                    "value": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "var": "ok"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

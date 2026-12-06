@@ -1,0 +1,113 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "fns": {
+          "array": {
+            "elem": "func\u003c()-\u003eint\u003e",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "v",
+        "do": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "fns"
+                },
+                {
+                  "fn": {
+                    "do": [
+                      {
+                        "return": {
+                          "var": "v"
+                        }
+                      }
+                    ],
+                    "params": [],
+                    "returns": [
+                      "int"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "target": {
+          "array": {
+            "elem": "int",
+            "items": [
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "1"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "2"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "3"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "int",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "f",
+        "do": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "out"
+                },
+                {
+                  "call": {
+                    "args": [],
+                    "fn": {
+                      "var": "f"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "target": {
+          "var": "fns"
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

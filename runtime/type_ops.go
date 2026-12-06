@@ -37,7 +37,7 @@ func ptrDeref(e *Executor, c *ast.Call) (types.Value, error) {
 		// 不按 Go 反射类型重新推断。
 		return types.NewValue(v.TypeName()[1:], rv.Elem().Interface()), nil
 	}
-	return wrapGo(rv.Elem().Interface()), nil
+	return wrapGoAt(e.Level(), rv.Elem().Interface()), nil
 }
 
 func ptrNew(e *Executor, c *ast.Call) (types.Value, error) {
@@ -53,7 +53,7 @@ func ptrNew(e *Executor, c *ast.Call) (types.Value, error) {
 	if !ok || typeName == "" {
 		return types.Value{}, werr.New(werr.CodeType, "ptr.new type name must be string").WithPath(c.Args[0].Path())
 	}
-	rt, ok := primitiveReflectType(typeName)
+	rt, ok := primitiveReflectTypeAt(e.Level(), typeName)
 	if !ok && e.registry != nil {
 		rt, ok = e.registry.StructType(typeName)
 	}
@@ -62,6 +62,19 @@ func ptrNew(e *Executor, c *ast.Call) (types.Value, error) {
 	}
 	ptr := reflect.New(rt)
 	return types.NewValue("*"+typeName, ptr.Interface()), nil
+}
+
+// primitiveReflectTypeAt 按语义级别给基础类型的 Go 类型：v2 额外有 int、uint。
+func primitiveReflectTypeAt(level capability.Level, typeName string) (reflect.Type, bool) {
+	if level == capability.V2 {
+		switch typeName {
+		case types.TInt:
+			return reflect.TypeOf(int(0)), true
+		case types.TUint:
+			return reflect.TypeOf(uint(0)), true
+		}
+	}
+	return primitiveReflectType(typeName)
 }
 
 func primitiveReflectType(typeName string) (reflect.Type, bool) {
@@ -99,7 +112,7 @@ func typeAssert(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	if !valueMatchesType(v, target) {
+	if !valueMatchesType(e.Level(), v, target) {
 		err := werr.Newf(werr.CodeType,
 			"type.assert cannot pass %s as %s", v.TypeName(), target).WithPath(c.Path())
 		err.Cause = werr.ErrTypeAssertion
@@ -113,12 +126,12 @@ func typeAssertOK(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	ok := valueMatchesType(v, target)
+	ok := valueMatchesType(e.Level(), v, target)
 	var out types.Value
 	if ok {
 		out = retagAssertedValue(v, target)
 	} else {
-		out = zeroAssertedValue(target)
+		out = zeroAssertedValue(e.Level(), target)
 	}
 	return types.NewValue(types.TupleType([]string{target, types.TBoolean}), []any{out.Go(), ok}), nil
 }
@@ -128,7 +141,7 @@ func typeIs(e *Executor, c *ast.Call) (types.Value, error) {
 	if err != nil {
 		return types.Value{}, err
 	}
-	return types.NewValue(types.TBoolean, valueMatchesType(v, target)), nil
+	return types.NewValue(types.TBoolean, valueMatchesType(e.Level(), v, target)), nil
 }
 
 func typeAssertArgs(e *Executor, c *ast.Call, op string) (types.Value, string, error) {
@@ -152,7 +165,7 @@ func typeAssertArgs(e *Executor, c *ast.Call, op string) (types.Value, string, e
 	return v, target, nil
 }
 
-func valueMatchesType(v types.Value, target string) bool {
+func valueMatchesType(level capability.Level, v types.Value, target string) bool {
 	if v.TypeName() == target {
 		return true
 	}
@@ -160,7 +173,7 @@ func valueMatchesType(v types.Value, target string) bool {
 		return target == types.TNull
 	}
 	rt := reflect.TypeOf(v.Go())
-	return reflectTypeName(rt) == target || types.AutoHostTypeName(rt) == target
+	return reflectTypeNameAt(level, rt) == target || types.AutoHostTypeName(rt) == target
 }
 
 func retagAssertedValue(v types.Value, target string) types.Value {
@@ -170,8 +183,8 @@ func retagAssertedValue(v types.Value, target string) types.Value {
 	return types.NewValue(target, v.Go())
 }
 
-func zeroAssertedValue(target string) types.Value {
-	if v, err := zeroPrimitive(target, ""); err == nil {
+func zeroAssertedValue(level capability.Level, target string) types.Value {
+	if v, err := zeroPrimitiveAt(level, target, ""); err == nil {
 		return v
 	}
 	return types.NewValue(target, nil)
@@ -187,6 +200,10 @@ func bitNot(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, err
 	}
 	switch v.TypeName() {
+	case types.TInt:
+		return types.NewValue(types.TInt, ^v.Go().(int)), nil
+	case types.TUint:
+		return types.NewValue(types.TUint, ^v.Go().(uint)), nil
 	case types.TInt64:
 		return types.NewValue(types.TInt64, ^v.Go().(int64)), nil
 	case types.TInt32:
@@ -238,7 +255,7 @@ func copyBuiltin(e *Executor, c *ast.Call) (types.Value, error) {
 	if elem != srcElem || dst.Type() != src.Type() {
 		return types.Value{}, werr.Newf(werr.CodeType, "copy element type mismatch %s vs %s", elem, srcElem).WithPath(c.Path())
 	}
-	return types.NewValue(types.TInt64, int64(reflect.Copy(dst, src))), nil
+	return e.intResult(reflect.Copy(dst, src)), nil
 }
 
 func complexBuiltin(e *Executor, c *ast.Call) (types.Value, error) {

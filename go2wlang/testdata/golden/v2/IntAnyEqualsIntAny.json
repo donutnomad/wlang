@@ -1,0 +1,37 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "a": {
+          "literal": {
+            "type": "int",
+            "value": "1"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "literal": {
+            "type": "int",
+            "value": "1"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "iface.eq": [
+          {
+            "var": "a"
+          },
+          {
+            "var": "b"
+          }
+        ]
+      }
+    }
+  ]
+}

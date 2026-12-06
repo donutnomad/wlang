@@ -1,0 +1,38 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "zero": "map\u003cstring,int\u003e"
+        }
+      }
+    },
+    {
+      "return": {
+        "+": [
+          {
+            "map.value": [
+              {
+                "var": "m"
+              },
+              {
+                "literal": {
+                  "type": "string",
+                  "value": "x"
+                }
+              }
+            ]
+          },
+          {
+            "map.len": [
+              {
+                "var": "m"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import (
 	"sort"
 
 	"github.com/donutnomad/wlang/ast"
+	"github.com/donutnomad/wlang/capability"
 	werr "github.com/donutnomad/wlang/errors"
 	"github.com/donutnomad/wlang/types"
 )
@@ -104,18 +105,18 @@ func (e *Executor) evalMapLit(x *ast.MapLit) (types.Value, error) {
 	if e.usesDescriptorMap(x) {
 		return e.evalDescriptorMapLit(x)
 	}
-	kt, err := goTypeForName(x.KeyType)
+	kt, err := goTypeForNameAt(e.Level(), x.KeyType)
 	if err != nil {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"map<%s,%s>: bad key type: %v", x.KeyType, x.ValType, err).
 			WithPath(x.Path())
 	}
-	if !isValidMapKeyType(x.KeyType) {
+	if !isValidMapKeyType(e.Level(), x.KeyType) {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"map key type %q not supported (use string or integer)", x.KeyType).
 			WithPath(x.Path())
 	}
-	vt, err := goTypeForName(x.ValType)
+	vt, err := goTypeForNameAt(e.Level(), x.ValType)
 	if pt, ok := pointerReflectType(e.Level(), x.ValType); ok {
 		vt, err = pt, nil
 	}
@@ -190,7 +191,7 @@ func (e *Executor) evalDescriptorMapLit(x *ast.MapLit) (types.Value, error) {
 
 // evalChanLit constructs a chan<T> value (LANGUAGE.md §3.10).
 func (e *Executor) evalChanLit(x *ast.ChanLit) (types.Value, error) {
-	et, err := goTypeForName(x.ElemType)
+	et, err := goTypeForNameAt(e.Level(), x.ElemType)
 	if err != nil {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"chan<%s>: bad element type: %v", x.ElemType, err).WithPath(x.Path())
@@ -220,10 +221,18 @@ func (e *Executor) evalChanLit(x *ast.ChanLit) (types.Value, error) {
 	return types.NewValue(types.ChanType(x.ElemType), ch.Interface()), nil
 }
 
-// goTypeForName maps a wflang primitive type name to a reflect.Type. It only
+// goTypeForNameAt maps a wflang primitive type name to a reflect.Type. It only
 // handles map key / chan element types; richer composite types are handled
-// elsewhere.
-func goTypeForName(name string) (reflect.Type, error) {
+// elsewhere. v2 额外有 int、uint。
+func goTypeForNameAt(level capability.Level, name string) (reflect.Type, error) {
+	if level == capability.V2 {
+		switch name {
+		case types.TInt:
+			return reflect.TypeOf(int(0)), nil
+		case types.TUint:
+			return reflect.TypeOf(uint(0)), nil
+		}
+	}
 	switch name {
 	case types.TString:
 		return reflect.TypeOf(""), nil
@@ -258,7 +267,10 @@ func goTypeForName(name string) (reflect.Type, error) {
 
 // isValidMapKeyType restricts map keys to strings or fixed-width integers
 // (LANGUAGE.md §3.8 design decision).
-func isValidMapKeyType(name string) bool {
+func isValidMapKeyType(level capability.Level, name string) bool {
+	if level == capability.V2 && (name == types.TInt || name == types.TUint) {
+		return true
+	}
 	switch name {
 	case types.TString,
 		types.TInt8, types.TInt16, types.TInt32, types.TInt64,
@@ -379,7 +391,7 @@ func mapZero(e *Executor, rv reflect.Value, valType, path string) (types.Value, 
 	var zero types.Value
 	var err error
 	if e.registry == nil {
-		zero, err = zeroPrimitive(valType, path)
+		zero, err = zeroPrimitiveAt(e.Level(), valType, path)
 	} else {
 		zero, err = e.registryZero(valType, path)
 	}
@@ -478,7 +490,7 @@ func mapLen(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, werr.Newf(werr.CodeASTShape,
 			"map.len expects (map), got %d args", len(c.Args)).WithPath(c.Path())
 	}
-	return types.NewValue(types.TInt64, int64(rv.Len())), nil
+	return e.intResult(rv.Len()), nil
 }
 
 func mapKeys(e *Executor, c *ast.Call) (types.Value, error) {
@@ -761,7 +773,7 @@ func chanLen(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, werr.Newf(werr.CodeASTShape,
 			"ch.len expects (chan), got %d args", len(c.Args)).WithPath(c.Path())
 	}
-	return types.NewValue(types.TInt64, int64(rv.Len())), nil
+	return e.intResult(rv.Len()), nil
 }
 
 func chanCap(e *Executor, c *ast.Call) (types.Value, error) {
@@ -773,7 +785,7 @@ func chanCap(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, werr.Newf(werr.CodeASTShape,
 			"ch.cap expects (chan), got %d args", len(c.Args)).WithPath(c.Path())
 	}
-	return types.NewValue(types.TInt64, int64(rv.Cap())), nil
+	return e.intResult(rv.Cap()), nil
 }
 
 // coerceToReflect converts a wflang Value to a reflect.Value of the given Go

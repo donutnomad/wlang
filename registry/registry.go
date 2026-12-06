@@ -58,10 +58,13 @@ type PackageSpec struct {
 
 // Registry owns host bindings.
 type Registry struct {
-	mu                 sync.RWMutex
-	packages           map[string]*boundPackage
-	types              map[string]*boundType
-	symbols            map[string]types.Value
+	mu       sync.RWMutex
+	packages map[string]*boundPackage
+	types    map[string]*boundType
+	symbols  map[string]types.Value
+	// symbolSources 保存绑定的原始 Go 值，ResolveSymbolAt 在 v2 下按 v2 的类型名映射重新包装
+	// （Go 的 int 常量与函数签名里的 int 是独立的 int 类型）。
+	symbolSources      map[string]any
 	descriptors        map[string]types.TypeDescriptor
 	descriptorNameToID map[string]string
 }
@@ -72,6 +75,7 @@ func New() *Registry {
 		packages:           map[string]*boundPackage{},
 		types:              map[string]*boundType{},
 		symbols:            map[string]types.Value{},
+		symbolSources:      map[string]any{},
 		descriptors:        map[string]types.TypeDescriptor{},
 		descriptorNameToID: map[string]string{},
 	}
@@ -89,6 +93,21 @@ const (
 // graph. Rebinding an identical descriptor is idempotent; conflicting IDs or
 // language names fail before execution starts.
 func (r *Registry) BindDescriptors(descriptors map[string]types.TypeDescriptor) error {
+	return r.BindDescriptorsAt(capability.V1, descriptors)
+}
+
+// BindDescriptorsAt 按语义级别安装类型图：v2 的描述可以引用内建类型 int、uint；v1 没有这两个
+// 类型，引用它们仍报「未定义」（冻结）。
+func (r *Registry) BindDescriptorsAt(level capability.Level, descriptors map[string]types.TypeDescriptor) error {
+	if level != capability.V2 {
+		for _, descriptor := range descriptors {
+			for _, ref := range descriptorReferences(descriptor) {
+				if _, defined := descriptors[ref]; !defined && isLevel2Primitive(ref) {
+					return werr.Newf(werr.CodeSymbol, "type descriptor %q is not defined", ref)
+				}
+			}
+		}
+	}
 	if len(descriptors) > maxDescriptorCount {
 		return werr.Newf(werr.CodeBudget, "type descriptor count %d exceeds %d", len(descriptors), maxDescriptorCount)
 	}
@@ -295,6 +314,7 @@ func isBuiltinTypeID(id string) bool {
 	case types.TString, types.TBoolean,
 		types.TInt8, types.TInt16, types.TInt32, types.TInt64,
 		types.TUint8, types.TUint16, types.TUint32, types.TUint64,
+		types.TInt, types.TUint,
 		types.TFloat32, types.TFloat64, types.TAny, types.TError, types.TNull:
 		return true
 	}
@@ -557,7 +577,7 @@ func (r *Registry) BindSymbol(name string, value any) error {
 	if name == "" {
 		return werr.New(werr.CodeASTShape, "BindSymbol: empty name")
 	}
-	v, err := symbolValue(r, name, value)
+	v, err := symbolValue(capability.V1, r, name, value)
 	if err != nil {
 		return err
 	}
@@ -567,17 +587,31 @@ func (r *Registry) BindSymbol(name string, value any) error {
 		return werr.Newf(werr.CodeASTShape, "symbol %q already registered", name)
 	}
 	r.symbols[name] = v
+	r.symbolSources[name] = value
 	return nil
 }
 
-// ResolveSymbol returns the value bound to a static symbol.
+// ResolveSymbol returns the value bound to a static symbol under wflang/v1.
 func (r *Registry) ResolveSymbol(name, path string) (types.Value, error) {
+	return r.ResolveSymbolAt(capability.V1, name, path)
+}
+
+// ResolveSymbolAt 按语义级别返回静态符号的值：v2 下 Go 的 int、uint 是独立的 int、uint
+// 类型，函数值的类型名同样按 v2 映射。
+func (r *Registry) ResolveSymbolAt(level capability.Level, name, path string) (types.Value, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	v, ok := r.symbols[name]
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeSymbol,
 			"symbol %q not found", name).WithPath(path)
+	}
+	if level == capability.V2 {
+		if source := r.symbolSources[name]; source != nil {
+			if _, isValue := source.(types.Value); !isValue {
+				return symbolValue(level, r, name, source)
+			}
+		}
 	}
 	return v, nil
 }
@@ -596,7 +630,7 @@ func (r *Registry) ZeroValueAt(level capability.Level, typeName, path string) (t
 			return types.NewValue(typeName, nil), nil
 		}
 	}
-	if v, ok := primitiveZero(typeName); ok {
+	if v, ok := primitiveZero(typeName); ok && (level == capability.V2 || !isLevel2Primitive(typeName)) {
 		return v, nil
 	}
 	if descriptor, ok := r.Descriptor(typeName); ok {
@@ -610,14 +644,14 @@ func (r *Registry) ZeroValueAt(level capability.Level, typeName, path string) (t
 		return types.NewValue(typeName, nil), nil
 	}
 	if k, v, ok := splitMapTypeName(typeName); ok {
-		kt, err := primitiveReflectType(k)
+		kt, err := primitiveReflectTypeAt(level, k)
 		if err != nil {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"%s: bad key type: %v", typeName, err).WithPath(path)
 		}
-		vt, err := primitiveReflectType(v)
+		vt, err := primitiveReflectTypeAt(level, v)
 		if level == capability.V2 && err != nil && strings.HasPrefix(v, "*") && v[1:] != types.TAny {
-			if elem, elemErr := primitiveReflectType(v[1:]); elemErr == nil {
+			if elem, elemErr := primitiveReflectTypeAt(level, v[1:]); elemErr == nil {
 				vt, err = reflect.PointerTo(elem), nil
 			}
 		}
@@ -720,6 +754,20 @@ func splitMapTypeName(typeName string) (string, string, bool) {
 	return parts[0], parts[1], true
 }
 
+// isLevel2Primitive 报告类型名是不是 v2 才有的基础类型（int、uint）。v1 没有这两个类型，
+// 按 v1 的零值与类型映射它们仍是未知类型名。
+func isLevel2Primitive(typeName string) bool {
+	return typeName == types.TInt || typeName == types.TUint
+}
+
+// primitiveReflectTypeAt 在 v1 下把 int、uint 当作未知类型名（与引入 v2 之前相同）。
+func primitiveReflectTypeAt(level capability.Level, typeName string) (reflect.Type, error) {
+	if level != capability.V2 && isLevel2Primitive(typeName) {
+		return nil, werr.Newf(werr.CodeType, "unsupported type %q", typeName)
+	}
+	return primitiveReflectType(typeName)
+}
+
 func primitiveReflectType(typeName string) (reflect.Type, error) {
 	switch typeName {
 	case types.TString:
@@ -734,6 +782,10 @@ func primitiveReflectType(typeName string) (reflect.Type, error) {
 		return reflect.TypeOf(int32(0)), nil
 	case types.TInt64:
 		return reflect.TypeOf(int64(0)), nil
+	case types.TInt:
+		return reflect.TypeOf(int(0)), nil
+	case types.TUint:
+		return reflect.TypeOf(uint(0)), nil
 	case types.TUint8:
 		return reflect.TypeOf(uint8(0)), nil
 	case types.TUint16:
@@ -761,6 +813,12 @@ func validMapKeyReflectType(rt reflect.Type) bool {
 // host package and method calls.
 func (r *Registry) CallValue(ctx context.Context, fn types.Value,
 	args []types.Value, path string) (types.Value, error) {
+	return r.CallValueAt(ctx, capability.V1, fn, args, path)
+}
+
+// CallValueAt 与 CallValue 相同，宿主函数的参数与结果按 level 映射（v2 的 int 是独立类型）。
+func (r *Registry) CallValueAt(ctx context.Context, level capability.Level, fn types.Value,
+	args []types.Value, path string) (types.Value, error) {
 	g := fn.Go()
 	if g == nil {
 		return types.Value{}, werr.Newf(werr.CodeType,
@@ -776,13 +834,18 @@ func (r *Registry) CallValue(ctx context.Context, fn types.Value,
 		return types.Value{}, err
 	}
 	bf.registry = r
-	return bf.call(ctx, nil, args, path)
+	return bf.call(ctx, level, nil, args, path)
 }
 
 // BindMethodValue returns a receiver-bound Go function value for
 // {"method":[receiver,"Name"]}. Registered receiver types honor Include,
 // Exclude, and capability rules before the method value is created.
 func (r *Registry) BindMethodValue(ctx context.Context, recv types.Value, name, path string) (types.Value, error) {
+	return r.BindMethodValueAt(ctx, capability.V1, recv, name, path)
+}
+
+// BindMethodValueAt 与 BindMethodValue 相同，方法值的类型名按 level 映射。
+func (r *Registry) BindMethodValueAt(ctx context.Context, level capability.Level, recv types.Value, name, path string) (types.Value, error) {
 	if recv.IsNull() || recv.Go() == nil {
 		return types.Value{}, werr.Newf(werr.CodeNilReceiver,
 			"receiver is null for method value %q", name).WithPath(path)
@@ -792,7 +855,7 @@ func (r *Registry) BindMethodValue(ctx context.Context, recv types.Value, name, 
 	bt, ok := r.lookupBoundTypeForReceiver(recv)
 	if !ok {
 		r.mu.RUnlock()
-		return reflectMethodValue(r, recv, name, path)
+		return reflectMethodValue(level, r, recv, name, path)
 	}
 	fn, found := bt.methods[name]
 	excluded := bt.excluded[name]
@@ -810,7 +873,7 @@ func (r *Registry) BindMethodValue(ctx context.Context, recv types.Value, name, 
 	if err := checkCaps(ctx, fn.name, fn.capability, path); err != nil {
 		return types.Value{}, err
 	}
-	return makeBoundMethodValue(ctx, recv, fn, path)
+	return makeBoundMethodValue(ctx, level, recv, fn, path)
 }
 
 func (r *Registry) lookupBoundTypeForReceiver(recv types.Value) (*boundType, bool) {
@@ -837,7 +900,7 @@ func (r *Registry) lookupBoundTypeForReceiver(recv types.Value) (*boundType, boo
 	return nil, false
 }
 
-func makeBoundMethodValue(ctx context.Context, recv types.Value, fn *boundFunc, path string) (types.Value, error) {
+func makeBoundMethodValue(ctx context.Context, level capability.Level, recv types.Value, fn *boundFunc, path string) (types.Value, error) {
 	if fn.impl.Type().NumIn() == 0 {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"method %q has no receiver parameter", fn.name).WithPath(path)
@@ -864,7 +927,7 @@ func makeBoundMethodValue(ctx context.Context, recv types.Value, fn *boundFunc, 
 		}
 		return fn.impl.Call(in)
 	})
-	return types.NewValue(funcTypeName(fn), wrapper.Interface()), nil
+	return types.NewValue(funcTypeName(level, fn), wrapper.Interface()), nil
 }
 
 func bindReceiverValue(recv types.Value, target reflect.Type) (reflect.Value, *werr.LangError) {
@@ -909,7 +972,7 @@ func bindReceiverValue(recv types.Value, target reflect.Type) (reflect.Value, *w
 		"receiver %s cannot bind method receiver %s", recv.TypeName(), target)
 }
 
-func reflectMethodValue(r *Registry, recv types.Value, name, path string) (types.Value, error) {
+func reflectMethodValue(level capability.Level, r *Registry, recv types.Value, name, path string) (types.Value, error) {
 	if recv.IsNull() || recv.Go() == nil {
 		return types.Value{}, werr.Newf(werr.CodeNilReceiver,
 			"receiver is null for method value %q", name).WithPath(path)
@@ -934,10 +997,10 @@ func reflectMethodValue(r *Registry, recv types.Value, name, path string) (types
 		return types.Value{}, err
 	}
 	bf.registry = r
-	return types.NewValue(funcTypeName(bf), mv.Interface()), nil
+	return types.NewValue(funcTypeName(level, bf), mv.Interface()), nil
 }
 
-func symbolValue(r *Registry, name string, value any) (types.Value, error) {
+func symbolValue(level capability.Level, r *Registry, name string, value any) (types.Value, error) {
 	if v, ok := value.(types.Value); ok {
 		return v, nil
 	}
@@ -952,19 +1015,19 @@ func symbolValue(r *Registry, name string, value any) (types.Value, error) {
 			return types.Value{}, err
 		}
 		bf.registry = r
-		return types.NewValue(funcTypeName(bf), value), nil
+		return types.NewValue(funcTypeName(level, bf), value), nil
 	}
-	return wrapResult(rv), nil
+	return wrapResultAt(level, rv), nil
 }
 
-func funcTypeName(bf *boundFunc) string {
+func funcTypeName(level capability.Level, bf *boundFunc) string {
 	params := make([]string, 0, len(bf.inTypes))
 	returns := make([]string, 0, len(bf.outTypes))
 	for _, t := range bf.inTypes {
-		params = append(params, reflectToTypeName(t))
+		params = append(params, reflectToTypeNameAt(level, t))
 	}
 	for _, t := range bf.outTypes {
-		returns = append(returns, reflectToTypeName(t))
+		returns = append(returns, reflectToTypeNameAt(level, t))
 	}
 	return types.FuncType(params, returns)
 }
@@ -983,6 +1046,10 @@ func primitiveZero(typeName string) (types.Value, bool) {
 		return types.NewValue(types.TInt32, int32(0)), true
 	case types.TInt64:
 		return types.NewValue(types.TInt64, int64(0)), true
+	case types.TInt:
+		return types.NewValue(types.TInt, int(0)), true
+	case types.TUint:
+		return types.NewValue(types.TUint, uint(0)), true
 	case types.TUint8:
 		return types.NewValue(types.TUint8, uint8(0)), true
 	case types.TUint16:
@@ -1467,6 +1534,13 @@ func checkCaps(ctx context.Context, name string, required []string, path string)
 // Invoke dispatches op on the receiver. It implements runtime.HostRegistry.
 func (r *Registry) Invoke(ctx context.Context, op string, recv types.Value,
 	args []types.Value, path string) (types.Value, error) {
+	return r.InvokeAt(ctx, capability.V1, op, recv, args, path)
+}
+
+// InvokeAt 与 Invoke 相同，宿主函数与方法的参数、结果按 level 映射：v2 下 Go 的 int、uint
+// 结果是独立的 int、uint 类型，v1 的 int 结果是 int64。
+func (r *Registry) InvokeAt(ctx context.Context, level capability.Level, op string, recv types.Value,
+	args []types.Value, path string) (types.Value, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
@@ -1485,7 +1559,7 @@ func (r *Registry) Invoke(ctx context.Context, op string, recv types.Value,
 		if err := checkCaps(ctx, fn.name, fn.capability, path); err != nil {
 			return types.Value{}, err
 		}
-		return fn.call(ctx, nil, args, path)
+		return fn.call(ctx, level, nil, args, path)
 	}
 	// Type method path.
 	typName := recv.TypeName()
@@ -1510,7 +1584,7 @@ func (r *Registry) Invoke(ctx context.Context, op string, recv types.Value,
 			if err := checkCaps(ctx, fn.name, fn.capability, path); err != nil {
 				return types.Value{}, err
 			}
-			return fn.call(ctx, &recv, args, path)
+			return fn.call(ctx, level, &recv, args, path)
 		}
 		if fn, ok := bt.methods[op]; ok {
 			// Nil receiver check per §9.1.2.
@@ -1521,7 +1595,7 @@ func (r *Registry) Invoke(ctx context.Context, op string, recv types.Value,
 			if err := checkCaps(ctx, fn.name, fn.capability, path); err != nil {
 				return types.Value{}, err
 			}
-			return fn.call(ctx, &recv, args, path)
+			return fn.call(ctx, level, &recv, args, path)
 		}
 		// Method was explicitly filtered out by BindOptions Include/Exclude
 		// (TC-361): fire E_SYMBOL to mark the name as unbound.
@@ -1543,6 +1617,20 @@ func (r *Registry) Invoke(ctx context.Context, op string, recv types.Value,
 	}
 	return types.Value{}, werr.Newf(werr.CodeOperatorNotFound,
 		"no binding for operator %q on %s", op, typName).WithPath(path)
+}
+
+// reflectToTypeNameAt 按语义级别映射宿主签名里的 Go 类型：v2 的 int、uint 是独立的
+// int、uint 类型，v1 的 int 是 int64。
+func reflectToTypeNameAt(level capability.Level, t reflect.Type) string {
+	if level == capability.V2 {
+		switch t.Kind() {
+		case reflect.Int:
+			return types.TInt
+		case reflect.Uint:
+			return types.TUint
+		}
+	}
+	return reflectToTypeName(t)
 }
 
 // reflectToTypeName mirrors wrapResult's primitive table for derivation of
@@ -1591,7 +1679,7 @@ func (bf *boundFunc) businessReturnTypes() []string {
 }
 
 // call invokes the bound function via reflect, handling ctx and variadic.
-func (bf *boundFunc) call(ctx context.Context, recv *types.Value,
+func (bf *boundFunc) call(ctx context.Context, level capability.Level, recv *types.Value,
 	args []types.Value, path string) (types.Value, error) {
 	in := []reflect.Value{}
 	if recv != nil {
@@ -1625,7 +1713,7 @@ func (bf *boundFunc) call(ctx context.Context, recv *types.Value,
 		} else {
 			target = bf.inTypes[i]
 		}
-		rv, outArg, err := coerceArg(a, target, outByName, bf.registry)
+		rv, outArg, err := coerceArg(level, a, target, outByName, bf.registry)
 		if err != nil {
 			return types.Value{}, werr.Newf(werr.CodeType,
 				"%q arg %d: %v", bf.name, i, err).WithPath(path)
@@ -1683,7 +1771,7 @@ func (bf *boundFunc) call(ctx context.Context, recv *types.Value,
 		if isErrorType(bf.outTypes[0]) {
 			return errValue(out[0]), nil
 		}
-		return wrapResult(out[0]), nil
+		return wrapResultAt(level, out[0]), nil
 	}
 	// Multi-return: always tuple. If last return is error, include it as a
 	// typed `error` slot; otherwise treat all as data slots.
@@ -1698,7 +1786,7 @@ func (bf *boundFunc) call(ctx context.Context, recv *types.Value,
 			vals[i] = ev.Go()
 			continue
 		}
-		wv := wrapResult(ov)
+		wv := wrapResultAt(level, ov)
 		names[i] = wv.TypeName()
 		vals[i] = wv.Go()
 	}
@@ -1742,6 +1830,20 @@ func errValue(rv reflect.Value) types.Value {
 // isErrorType is true for types implementing error.
 func isErrorType(t reflect.Type) bool {
 	return t.Implements(reflect.TypeOf((*error)(nil)).Elem())
+}
+
+// wrapResultAt 按语义级别包装宿主函数的结果：v2 下 Go 的 int、uint 是独立的 int、uint 类型
+// （载体仍是 Go 的 int、uint），v1 的 int 折成 int64。
+func wrapResultAt(level capability.Level, v reflect.Value) types.Value {
+	if level == capability.V2 && v.IsValid() && v.CanInterface() {
+		switch x := v.Interface().(type) {
+		case int:
+			return types.NewValue(types.TInt, x)
+		case uint:
+			return types.NewValue(types.TUint, x)
+		}
+	}
+	return wrapResult(v)
 }
 
 // wrapResult produces a typed Value from a reflect.Value result.
@@ -1795,6 +1897,7 @@ type preparedOutArg struct {
 	template     types.Value
 	registry     *Registry
 	mapSurrogate bool
+	level        capability.Level
 }
 
 func (p preparedOutArg) commit() error {
@@ -1805,7 +1908,7 @@ func (p preparedOutArg) commit() error {
 		if err != nil {
 			return werr.Newf(werr.CodeType, "out %q cannot encode map surrogate: %v", p.arg.Name, err)
 		}
-		decoded, err := p.registry.DecodeJSONValue(p.template.TypeName(), raw)
+		decoded, err := p.registry.DecodeJSONValueAt(p.level, p.template.TypeName(), raw)
 		if err != nil {
 			return err
 		}
@@ -1829,7 +1932,7 @@ func (p preparedOutArg) commit() error {
 		} else if p.arg.TypeName != "" {
 			next = types.NewValue(p.arg.TypeName, elem.Interface())
 		} else {
-			next = wrapResult(elem)
+			next = wrapResultAt(p.level, elem)
 		}
 	}
 	if p.arg.Commit == nil {
@@ -1845,9 +1948,12 @@ func (p preparedOutArg) commit() error {
 }
 
 // coerceArg converts a typed Value into a reflect.Value of target type.
-func coerceArg(v types.Value, target reflect.Type, outByName map[string]*preparedOutArg, registry *Registry) (reflect.Value, *preparedOutArg, error) {
+func coerceArg(level capability.Level, v types.Value, target reflect.Type, outByName map[string]*preparedOutArg, registry *Registry) (reflect.Value, *preparedOutArg, error) {
 	if out, ok := v.Go().(*types.OutArg); ok && v.TypeName() == types.TOut {
 		rv, prepared, err := prepareOutArg(out, target, outByName, registry)
+		if prepared != nil {
+			prepared.level = level
+		}
 		return rv, prepared, err
 	}
 	rv, err := coerce(v, target)

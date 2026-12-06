@@ -24,7 +24,7 @@
           {
             "literal": {
               "type": "string",
-              "value": "int64"
+              "value": "int"
             }
           }
         ]

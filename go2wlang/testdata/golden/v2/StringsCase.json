@@ -1,0 +1,378 @@
+{
+  "imports": [
+    "strings"
+  ],
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "return": {
+        "array": {
+          "elem": "string",
+          "items": [
+            {
+              "ToUpper": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "order-ä"
+                  }
+                }
+              ]
+            },
+            {
+              "ToLower": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "ÀB c"
+                  }
+                }
+              ]
+            },
+            {
+              "ToUpper": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ""
+                  }
+                }
+              ]
+            },
+            {
+              "TrimSpace": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "  \t x y \n"
+                  }
+                }
+              ]
+            },
+            {
+              "TrimSpace": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ""
+                  }
+                }
+              ]
+            },
+            {
+              "Trim": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "--x--"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "-"
+                  }
+                }
+              ]
+            },
+            {
+              "TrimLeft": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "--x--"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "-"
+                  }
+                }
+              ]
+            },
+            {
+              "TrimRight": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "--x--"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "-"
+                  }
+                }
+              ]
+            },
+            {
+              "TrimPrefix": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "order-1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "order-"
+                  }
+                }
+              ]
+            },
+            {
+              "TrimPrefix": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "x"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "order-"
+                  }
+                }
+              ]
+            },
+            {
+              "TrimSuffix": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a.json"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ".json"
+                  }
+                }
+              ]
+            },
+            {
+              "Replace": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "aaaa"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "b"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "Replace": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "aaaa"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "b"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "-1"
+                  }
+                }
+              ]
+            },
+            {
+              "ReplaceAll": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "a-b-c"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "-"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ""
+                  }
+                }
+              ]
+            },
+            {
+              "Repeat": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "ab"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "3"
+                  }
+                }
+              ]
+            },
+            {
+              "Repeat": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "x"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "Join": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "array": {
+                    "elem": "string",
+                    "items": [
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "a"
+                        }
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "b"
+                        }
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "c"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ", "
+                  }
+                }
+              ]
+            },
+            {
+              "Join": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ","
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -164,7 +164,7 @@ var table = []Feature{
 	{ID: "builtin.imag", Layer: LayerBuiltin, Summary: "内建 imag", V1: Supported, V2: Supported},
 
 	// ---- 值语义 ----
-	{ID: "semantics.int-type", Layer: LayerSemantics, Summary: "独立的 int 类型：Go int 与 int64 是不同类型（GD-1）。V1 把 int 表示为 int64，any 中两者相等、互相断言成立", V1: Differs, V2: Planned},
+	{ID: "semantics.int-type", Layer: LayerSemantics, Summary: "独立的 int、uint 类型：Go int 与 int64、uint 与 uint64 是不同类型（GD-1）。V1 把 int、uint 表示为 int64、uint64，any 中两者相等、互相断言成立；V2 的 int、uint 是独立类型（位宽固定 64，amd64 与 arm64）", V1: Differs, V2: Supported},
 	{ID: "semantics.named-type-identity", Layer: LayerSemantics, Summary: "具名类型身份：any(Status(\"a\")) == \"a\" 为 false，x.(string) 不成立（GD-2、GD-3）。V1 按底层类型表示，any 中两者相等", V1: Differs, V2: Planned},
 	{ID: "semantics.interface-boxing", Layer: LayerSemantics, Summary: "接口装箱：any 携带动态类型名，经 []any、map[string]any 传递后仍能断言回原类型（GD-4）。V1 容器里只保留值，断言回原类型不成立", V1: Differs, V2: Planned},
 	{ID: "semantics.pointer-cell", Layer: LayerSemantics, Summary: "非 struct 指针的指针单元：*int、*Status、*[]T 按地址比较（GD-5、GD-6）。V1 按指向的内容比较", V1: Differs, V2: Supported},

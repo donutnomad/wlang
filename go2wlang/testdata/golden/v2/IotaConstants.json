@@ -1,0 +1,32 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "return": {
+        "array": {
+          "elem": "int",
+          "items": [
+            {
+              "literal": {
+                "type": "int",
+                "value": "0"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "1"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "2"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

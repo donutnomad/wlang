@@ -1,0 +1,181 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "arr.make": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "2"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "5"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "ys": {
+          "arr.slice": [
+            {
+              "var": "xs"
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "0"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "4"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.set": [
+          {
+            "var": "ys"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "3"
+            }
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "7"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "xs"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "xs"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int",
+          "items": [
+            {
+              "arr.len": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "arr.cap": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "arr.len": [
+                {
+                  "var": "ys"
+                }
+              ]
+            },
+            {
+              "arr.cap": [
+                {
+                  "var": "ys"
+                }
+              ]
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "ys"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "ys"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "3"
+                  }
+                }
+              ]
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "3"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

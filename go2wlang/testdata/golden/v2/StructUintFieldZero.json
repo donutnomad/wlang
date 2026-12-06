@@ -1,0 +1,78 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "b": {
+          "zero": "differential.UintBox"
+        }
+      }
+    },
+    {
+      "let": {
+        "u": {
+          "var": "b.U"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "u"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "uint"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "b.N"
+            },
+            {
+              "var": "b.U"
+            },
+            {
+              "var": "ok"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.UintBox": {
+      "fields": [
+        {
+          "go_name": "N",
+          "json_name": "N",
+          "type_id": "int"
+        },
+        {
+          "go_name": "U",
+          "json_name": "U",
+          "type_id": "uint"
+        }
+      ],
+      "fingerprint": "c7a33dad358900d6e3901b7562160ba34f872dd1d371a8da2b72fb3d82c41280",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.UintBox",
+      "kind": "record",
+      "language_name": "differential.UintBox"
+    }
+  }
+}

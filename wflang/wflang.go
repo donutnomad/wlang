@@ -141,7 +141,7 @@ func (e *Engine) CompileJSON(data []byte) (*Program, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := e.opts.Registry.BindDescriptors(prog.Types); err != nil {
+	if err := e.opts.Registry.BindDescriptorsAt(capability.LevelOf(prog.Lang), prog.Types); err != nil {
 		return nil, err
 	}
 	if err := checkFeatures(prog, e.opts.Features); err != nil {
@@ -365,7 +365,7 @@ func (p *Program) Level() capability.Level {
 
 // Run executes the program.
 func (p *Program) Run(ctx context.Context, opts RunOptions) (Value, error) {
-	scope, err := buildScope(opts.Vars, opts.VarOptions)
+	scope, err := buildScope(p.Level(), opts.Vars, opts.VarOptions)
 	if err != nil {
 		return Value{}, err
 	}
@@ -382,17 +382,17 @@ func (p *Program) Run(ctx context.Context, opts RunOptions) (Value, error) {
 
 // NewSession creates a Session that supports AppendRun (§5.2 / §3.1 progressive).
 func (e *Engine) NewSession(opts SessionOptions) (*Session, error) {
-	scope, err := buildScope(opts.Vars, opts.VarOptions)
+	lang := opts.Lang
+	if lang == "" {
+		lang = "wflang/v1"
+	}
+	scope, err := buildScope(capability.LevelOf(lang), opts.Vars, opts.VarOptions)
 	if err != nil {
 		return nil, err
 	}
 	reg := e.opts.Registry
 	if len(opts.Packages) > 0 {
 		reg = withPackages(reg, opts.Packages)
-	}
-	lang := opts.Lang
-	if lang == "" {
-		lang = "wflang/v1"
 	}
 	imports := map[string]bool{}
 	for _, im := range opts.Imports {
@@ -467,7 +467,7 @@ func (s *Session) AppendRun(ctx context.Context, data []byte) (Value, error) {
 	if err != nil {
 		return Value{}, err
 	}
-	prog, err := compiler.ParseProgram(body)
+	prog, err := compiler.ParseProgramAt(capability.LevelOf(s.lang), body)
 	if err != nil {
 		return Value{}, err
 	}
@@ -627,11 +627,11 @@ func MustRawJSON(v any) json.RawMessage {
 }
 
 // buildScope populates top-level variables.
-func buildScope(vars map[string]any, opts map[string]VarOptions) (*runtime.Scope, error) {
+func buildScope(level capability.Level, vars map[string]any, opts map[string]VarOptions) (*runtime.Scope, error) {
 	s := runtime.NewScope()
 	for k, v := range vars {
 		o := opts[k]
-		val := wrap(v)
+		val := wrap(level, v)
 		if o.Writable {
 			s.LetWritable(k, val)
 		} else {
@@ -642,10 +642,19 @@ func buildScope(vars map[string]any, opts map[string]VarOptions) (*runtime.Scope
 }
 
 // wrap converts an arbitrary Go value into a typed Value.
-func wrap(v any) types.Value {
+func wrap(level capability.Level, v any) types.Value {
 	if v == nil {
 		out, _ := types.NewNull()
 		return out
+	}
+	if level == capability.V2 {
+		// v2：Go 的 int、uint 是独立的 int、uint 类型（v1 的 int 折成 int64）。
+		switch x := v.(type) {
+		case int:
+			return types.NewValue(types.TInt, x)
+		case uint:
+			return types.NewValue(types.TUint, x)
+		}
 	}
 	switch x := v.(type) {
 	case types.Value:

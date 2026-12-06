@@ -1,0 +1,77 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int32",
+            "value": "2"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "ch": {
+          "chan": [
+            "int",
+            {
+              "var": "n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "expr": {
+        "ch.send": [
+          {
+            "var": "ch"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expr": {
+        "ch.send": [
+          {
+            "var": "ch"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "+": [
+          {
+            "ch.len": [
+              {
+                "var": "ch"
+              }
+            ]
+          },
+          {
+            "ch.cap": [
+              {
+                "var": "ch"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

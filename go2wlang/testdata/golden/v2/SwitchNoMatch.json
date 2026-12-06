@@ -1,0 +1,52 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "literal": {
+            "type": "string",
+            "value": "none"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "==": [
+            {
+              "literal": {
+                "type": "int",
+                "value": "5"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "1"
+              }
+            }
+          ]
+        },
+        "then": [
+          {
+            "set": {
+              "out": {
+                "literal": {
+                  "type": "string",
+                  "value": "one"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

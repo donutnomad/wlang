@@ -1,0 +1,122 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "arr.make": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "array\u003cint\u003e"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "0"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "2"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "ys": {
+          "arr.slice": [
+            {
+              "var": "xs"
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "0"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "2"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "inner": {
+          "arr.get": [
+            {
+              "var": "ys"
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "inner"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "+": [
+          {
+            "arr.len": [
+              {
+                "arr.get": [
+                  {
+                    "var": "ys"
+                  },
+                  {
+                    "literal": {
+                      "type": "int",
+                      "value": "0"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "arr.get": [
+              {
+                "var": "inner"
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "0"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

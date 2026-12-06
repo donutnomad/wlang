@@ -1,0 +1,260 @@
+{
+  "imports": [
+    "fmt"
+  ],
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "__wlang_method_Money_Add": {
+          "fn": {
+            "do": [
+              {
+                "set": {
+                  "m.Cents": {
+                    "+": [
+                      {
+                        "var": "m.Cents"
+                      },
+                      {
+                        "var": "cents"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "return": {
+                  "var": "m"
+                }
+              }
+            ],
+            "params": [
+              [
+                "m",
+                "differential.Money"
+              ],
+              [
+                "cents",
+                "int"
+              ]
+            ],
+            "returns": [
+              "differential.Money"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_method_Money_Double": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "call": {
+                    "args": [
+                      {
+                        "var": "m"
+                      },
+                      {
+                        "var": "m.Cents"
+                      }
+                    ],
+                    "fn": {
+                      "var": "__wlang_method_Money_Add"
+                    }
+                  }
+                }
+              }
+            ],
+            "params": [
+              [
+                "m",
+                "differential.Money"
+              ]
+            ],
+            "returns": [
+              "differential.Money"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_method_Money_String": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "Sprintf": [
+                    {
+                      "pkg": "fmt"
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "%d.%02d %s"
+                      }
+                    },
+                    {
+                      "/": [
+                        {
+                          "var": "m.Cents"
+                        },
+                        {
+                          "literal": {
+                            "type": "int",
+                            "value": "100"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "%": [
+                        {
+                          "var": "m.Cents"
+                        },
+                        {
+                          "literal": {
+                            "type": "int",
+                            "value": "100"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "var": "m.Code"
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "m",
+                "differential.Money"
+              ]
+            ],
+            "returns": [
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "m": {
+          "struct": [
+            "differential.Money",
+            {
+              "Cents": {
+                "literal": {
+                  "type": "int",
+                  "value": "150"
+                }
+              },
+              "Code": {
+                "literal": {
+                  "type": "string",
+                  "value": "EUR"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "more": {
+          "call": {
+            "args": [
+              {
+                "var": "m"
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "25"
+                }
+              }
+            ],
+            "fn": {
+              "var": "__wlang_method_Money_Add"
+            }
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "doubled": {
+          "call": {
+            "args": [
+              {
+                "var": "m"
+              }
+            ],
+            "fn": {
+              "var": "__wlang_method_Money_Double"
+            }
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "m.Cents"
+            },
+            {
+              "var": "more.Cents"
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "var": "more"
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_method_Money_String"
+                }
+              }
+            },
+            {
+              "var": "doubled.Cents"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Money": {
+      "fields": [
+        {
+          "go_name": "Cents",
+          "json_name": "Cents",
+          "type_id": "int"
+        },
+        {
+          "go_name": "Code",
+          "json_name": "Code",
+          "type_id": "string"
+        }
+      ],
+      "fingerprint": "f67c4c2199cf9193e5cbe569ea44c51aca6231448a40b9d3949dfd5a7225e1ab",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Money",
+      "kind": "record",
+      "language_name": "differential.Money"
+    }
+  }
+}

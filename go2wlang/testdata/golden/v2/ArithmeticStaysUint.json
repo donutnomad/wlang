@@ -1,0 +1,75 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "u": {
+          "literal": {
+            "type": "uint",
+            "value": "7"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "v": {
+          "%": [
+            {
+              "var": "u"
+            },
+            {
+              "literal": {
+                "type": "uint",
+                "value": "4"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "a": {
+          "var": "v"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isUint"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "a"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "uint"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "isUint"
+            },
+            {
+              "var": "v"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

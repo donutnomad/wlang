@@ -1,0 +1,132 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "zero": "array\u003cint\u003e"
+        }
+      }
+    },
+    {
+      "set": {
+        "out": {
+          "array": {
+            "elem": "int",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "literal": {
+            "type": "int",
+            "value": "1"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "record": {
+          "fn": {
+            "do": [
+              {
+                "expr": {
+                  "arr.push": [
+                    {
+                      "var": "out"
+                    },
+                    {
+                      "var": "v"
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "v",
+                "int"
+              ]
+            ],
+            "returns": []
+          }
+        }
+      }
+    },
+    {
+      "defer": {
+        "call": {
+          "args": [
+            {
+              "var": "x"
+            }
+          ],
+          "fn": {
+            "var": "record"
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "x": {
+          "literal": {
+            "type": "int",
+            "value": "2"
+          }
+        }
+      }
+    },
+    {
+      "defer": {
+        "call": {
+          "args": [],
+          "fn": {
+            "fn": {
+              "do": [
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "out"
+                      },
+                      {
+                        "var": "x"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "params": [],
+              "returns": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "x": {
+          "literal": {
+            "type": "int",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "expr": {
+          "var": "out"
+        },
+        "named": [
+          "out"
+        ]
+      }
+    }
+  ]
+}

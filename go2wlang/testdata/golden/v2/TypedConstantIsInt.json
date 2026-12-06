@@ -1,0 +1,41 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "a": {
+          "literal": {
+            "type": "int",
+            "value": "1048576"
+          }
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "a"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "var": "ok"
+      }
+    }
+  ]
+}

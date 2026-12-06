@@ -1,0 +1,261 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "i": {
+          "literal": {
+            "type": "int",
+            "value": "5"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "f": {
+          "literal": {
+            "type": "float64",
+            "value": "5"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "r": {
+          "literal": {
+            "type": "int32",
+            "value": "97"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "s": {
+          "literal": {
+            "type": "string",
+            "value": "x"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "out": {
+          "arr.make": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "string"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "0"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "4"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "v",
+        "do": [
+          {
+            "if": {
+              "cond": {
+                "type.is": [
+                  {
+                    "var": "v"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "int"
+                    }
+                  }
+                ]
+              },
+              "else": [
+                {
+                  "if": {
+                    "cond": {
+                      "type.is": [
+                        {
+                          "var": "v"
+                        },
+                        {
+                          "literal": {
+                            "type": "string",
+                            "value": "int32"
+                          }
+                        }
+                      ]
+                    },
+                    "else": [
+                      {
+                        "if": {
+                          "cond": {
+                            "type.is": [
+                              {
+                                "var": "v"
+                              },
+                              {
+                                "literal": {
+                                  "type": "string",
+                                  "value": "float64"
+                                }
+                              }
+                            ]
+                          },
+                          "else": [
+                            {
+                              "if": {
+                                "cond": {
+                                  "type.is": [
+                                    {
+                                      "var": "v"
+                                    },
+                                    {
+                                      "literal": {
+                                        "type": "string",
+                                        "value": "string"
+                                      }
+                                    }
+                                  ]
+                                },
+                                "else": [
+                                  {
+                                    "expr": {
+                                      "arr.push": [
+                                        {
+                                          "var": "out"
+                                        },
+                                        {
+                                          "literal": {
+                                            "type": "string",
+                                            "value": "other"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                "then": [
+                                  {
+                                    "expr": {
+                                      "arr.push": [
+                                        {
+                                          "var": "out"
+                                        },
+                                        {
+                                          "literal": {
+                                            "type": "string",
+                                            "value": "string"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          "then": [
+                            {
+                              "expr": {
+                                "arr.push": [
+                                  {
+                                    "var": "out"
+                                  },
+                                  {
+                                    "literal": {
+                                      "type": "string",
+                                      "value": "float64"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "then": [
+                      {
+                        "expr": {
+                          "arr.push": [
+                            {
+                              "var": "out"
+                            },
+                            {
+                              "literal": {
+                                "type": "string",
+                                "value": "int32"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "then": [
+                {
+                  "expr": {
+                    "arr.push": [
+                      {
+                        "var": "out"
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "int"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "target": {
+          "array": {
+            "elem": "any",
+            "items": [
+              {
+                "var": "i"
+              },
+              {
+                "var": "f"
+              },
+              {
+                "var": "r"
+              },
+              {
+                "var": "s"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

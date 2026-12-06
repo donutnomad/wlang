@@ -1,0 +1,102 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "a": {
+          "num.convert": [
+            {
+              "var": "n"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "uint64"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "num.convert": [
+            {
+              "var": "n"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "uint"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "x": {
+          "var": "a"
+        }
+      }
+    },
+    {
+      "let": {
+        "y": {
+          "var": "b"
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "iface.eq": [
+                {
+                  "var": "x"
+                },
+                {
+                  "var": "y"
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "a"
+                },
+                {
+                  "num.convert": [
+                    {
+                      "var": "b"
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "uint64"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

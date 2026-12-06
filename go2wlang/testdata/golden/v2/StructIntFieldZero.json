@@ -1,0 +1,70 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "b": {
+          "zero": "differential.IntBox"
+        }
+      }
+    },
+    {
+      "let": {
+        "n": {
+          "var": "b.N"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "n"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "b.N"
+            },
+            {
+              "var": "ok"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.IntBox": {
+      "fields": [
+        {
+          "go_name": "N",
+          "json_name": "N",
+          "type_id": "int"
+        }
+      ],
+      "fingerprint": "43e27bd389225dc171baf696abc1dd46daa4da4f45fbc00ab44e0eb0d3489faa",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.IntBox",
+      "kind": "record",
+      "language_name": "differential.IntBox"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "x": {
+          "literal": {
+            "type": "int",
+            "value": "9223372036854775807"
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "x": {
+          "+": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "x"
+      }
+    }
+  ]
+}

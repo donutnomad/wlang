@@ -1,0 +1,129 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "pair": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "tuple": [
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "3"
+                      }
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "4"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [],
+            "returns": [
+              "int",
+              "int"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_tmp_1": {
+          "literal": {
+            "type": "int",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_tmp_2": {
+          "literal": {
+            "type": "int",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "a": {
+          "var": "__wlang_tmp_1"
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "var": "__wlang_tmp_2"
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "literal": {
+            "type": "boolean",
+            "value": "true"
+          }
+        },
+        "then": [
+          {
+            "let": [
+              [
+                "__wlang_tmp_3",
+                "__wlang_tmp_4"
+              ],
+              {
+                "call": {
+                  "args": [],
+                  "fn": {
+                    "var": "pair"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "set": {
+              "a": {
+                "var": "__wlang_tmp_3"
+              }
+            }
+          },
+          {
+            "set": {
+              "b": {
+                "var": "__wlang_tmp_4"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int",
+          "items": [
+            {
+              "var": "a"
+            },
+            {
+              "var": "b"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

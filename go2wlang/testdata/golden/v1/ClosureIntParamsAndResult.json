@@ -1,0 +1,101 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "add": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "+": [
+                    {
+                      "var": "a"
+                    },
+                    {
+                      "var": "b"
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "a",
+                "int64"
+              ],
+              [
+                "b",
+                "int64"
+              ]
+            ],
+            "returns": [
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "r": {
+          "call": {
+            "args": [
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "2"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int64",
+                  "value": "3"
+                }
+              }
+            ],
+            "fn": {
+              "var": "add"
+            }
+          }
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "r"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "r"
+            },
+            {
+              "var": "ok"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

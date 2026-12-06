@@ -1,0 +1,72 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "v": {
+          "literal": {
+            "type": "string",
+            "value": "s"
+          }
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok1"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "v"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok2"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "v"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "var": "ok1"
+            },
+            {
+              "var": "ok2"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

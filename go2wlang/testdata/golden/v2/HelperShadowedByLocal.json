@@ -1,0 +1,56 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "shadowedHelper": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "*": [
+                    {
+                      "var": "n"
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "10"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "n",
+                "int"
+              ]
+            ],
+            "returns": [
+              "int"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "call": {
+          "args": [
+            {
+              "literal": {
+                "type": "int",
+                "value": "2"
+              }
+            }
+          ],
+          "fn": {
+            "var": "shadowedHelper"
+          }
+        }
+      }
+    }
+  ]
+}

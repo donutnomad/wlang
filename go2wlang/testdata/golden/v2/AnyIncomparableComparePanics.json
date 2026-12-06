@@ -5,11 +5,11 @@
       "let": {
         "x": {
           "array": {
-            "elem": "int64",
+            "elem": "int",
             "items": [
               {
                 "literal": {
-                  "type": "int64",
+                  "type": "int",
                   "value": "1"
                 }
               }
@@ -22,11 +22,11 @@
       "let": {
         "y": {
           "array": {
-            "elem": "int64",
+            "elem": "int",
             "items": [
               {
                 "literal": {
-                  "type": "int64",
+                  "type": "int",
                   "value": "1"
                 }
               }

@@ -301,7 +301,7 @@ func nilPointerZero(level capability.Level, typeName string) (types.Value, bool)
 	if level != capability.V2 || !isPointerTypeName(typeName) {
 		return types.Value{}, false
 	}
-	if _, err := goTypeForName(typeName[1:]); err != nil || typeName[1:] == types.TAny {
+	if _, err := goTypeForNameAt(level, typeName[1:]); err != nil || typeName[1:] == types.TAny {
 		return types.Value{}, false
 	}
 	return types.NewValue(typeName, nil), true
@@ -312,7 +312,7 @@ func pointerReflectType(level capability.Level, typeName string) (reflect.Type, 
 	if level != capability.V2 || !isPointerTypeName(typeName) || typeName[1:] == types.TAny {
 		return nil, false
 	}
-	elem, err := goTypeForName(typeName[1:])
+	elem, err := goTypeForNameAt(level, typeName[1:])
 	if err != nil {
 		return nil, false
 	}

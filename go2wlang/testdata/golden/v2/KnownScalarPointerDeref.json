@@ -1,0 +1,28 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "ptr.new": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "ptr.deref": [
+          {
+            "var": "p"
+          }
+        ]
+      }
+    }
+  ]
+}

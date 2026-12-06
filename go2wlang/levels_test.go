@@ -72,6 +72,49 @@ var v1KnownCases = []v1KnownCase{
 	{fn: differential.KnownAnyScalarPointerAssertPointer, feature: "semantics.pointer-cell", v1: "true", row: "GD-8（Go 一致；容器与载荷路径见 Tenuto 台账）"},
 	{fn: differential.KnownAnyScalarPointerEqualsZero, feature: "semantics.pointer-cell", v1: "false", row: "GD-8（Go 一致）"},
 	{fn: differential.KnownAnyScalarPointerAssertInt, feature: "semantics.pointer-cell", v1: "false", row: "GD-8（Go 一致）"},
+	// P2c：独立的 int、uint（v2int.go）。
+	{fn: differential.IntAnyEqualsInt64Any, feature: "semantics.int-type", v1: `true`, row: "P2c"},
+	{fn: differential.IntAnyEqualsIntAny, feature: "semantics.int-type", v1: `true`, row: "P2c（Go 一致）"},
+	{fn: differential.Int64AnyEqualsInt64Any, feature: "semantics.int-type", v1: `true`, row: "P2c（Go 一致）"},
+	{fn: differential.UintAnyEqualsUint64Any, feature: "semantics.int-type", v1: `true`, row: "P2c"},
+	{fn: differential.UintAnyEqualsUintAny, feature: "semantics.int-type", v1: `true`, row: "P2c（Go 一致）"},
+	{fn: differential.IntAnyEqualsUintAny, feature: "semantics.int-type", v1: `false`, row: "P2c（Go 一致）"},
+	{fn: differential.IntAnyAgainstConstant, feature: "semantics.int-type", v1: `[true,true,false]`, row: "P2c"},
+	{fn: differential.AssertIntFromInt, feature: "semantics.int-type", v1: `[42,true]`, row: "P2c（Go 一致）"},
+	{fn: differential.AssertInt64FromInt, feature: "semantics.int-type", v1: `true`, row: "P2c"},
+	{fn: differential.AssertIntFromInt64, feature: "semantics.int-type", v1: `true`, row: "P2c"},
+	{fn: differential.AssertUintFromUint, feature: "semantics.int-type", v1: `failure`, row: "P2c"},
+	{fn: differential.AssertUint64FromUint, feature: "semantics.int-type", v1: `true`, row: "P2c"},
+	{fn: differential.AssertUintFromUint64, feature: "semantics.int-type", v1: `false`, row: "P2c（Go 一致）"},
+	{fn: differential.TypeSwitchIntKinds, feature: "semantics.int-type", v1: `["int64","int64","uint64","uint64","other"]`, row: "P2c"},
+	{fn: differential.SwitchAnyInt64CaseOnInt, feature: "semantics.int-type", v1: `"int64"`, row: "P2c"},
+	{fn: differential.SwitchAnyInt64CaseOnInt64, feature: "semantics.int-type", v1: `"int"`, row: "P2c"},
+	{fn: differential.ArithmeticStaysInt, feature: "semantics.int-type", v1: `[true,true]`, row: "P2c"},
+	{fn: differential.ArithmeticStaysUint, feature: "semantics.int-type", v1: `[false,3]`, row: "P2c"},
+	{fn: differential.LenIsInt, feature: "semantics.int-type", v1: `[true,true]`, row: "P2c"},
+	{fn: differential.CapIsInt, feature: "semantics.int-type", v1: `true`, row: "P2c（Go 一致）"},
+	{fn: differential.MapLenIsInt, feature: "semantics.int-type", v1: `true`, row: "P2c（Go 一致）"},
+	{fn: differential.StringLenIsInt, feature: "semantics.int-type", v1: `true`, row: "P2c（Go 一致）"},
+	{fn: differential.CopyReturnsInt, feature: "semantics.int-type", v1: `true`, row: "P2c（Go 一致）"},
+	{fn: differential.ConstDefaultTypes, feature: "semantics.int-type", v1: `["int","float64","int32","string"]`, row: "P2c（Go 一致）"},
+	{fn: differential.TypedConstantIsInt, feature: "semantics.int-type", v1: `true`, row: "P2c（Go 一致）"},
+	{fn: differential.RangeIndexIsInt, feature: "semantics.int-type", v1: `[true,true,true,true]`, row: "P2c（Go 一致）"},
+	{fn: differential.ForLoopVarIsInt, feature: "semantics.int-type", v1: `[true,true]`, row: "P2c（Go 一致）"},
+	{fn: differential.IntOverflowWraps, feature: "semantics.int-type", v1: `-9223372036854775808`, row: "P2c（Go 一致）"},
+	{fn: differential.UintUnderflowWraps, feature: "semantics.int-type", v1: `18446744073709551615`, row: "P2c（Go 一致）"},
+	{fn: differential.IntDivisionAndModulo, feature: "semantics.int-type", v1: `[-3,-1]`, row: "P2c（Go 一致）"},
+	{fn: differential.IntCompare, feature: "semantics.int-type", v1: `[true,false,true,false]`, row: "P2c（Go 一致）"},
+	{fn: differential.ConvertInt64ToIntKeepsValue, feature: "semantics.int-type", v1: `[-5,true]`, row: "P2c（Go 一致）"},
+	{fn: differential.ConvertIntToInt64IsInt64, feature: "semantics.int-type", v1: `[true,true]`, row: "P2c"},
+	{fn: differential.SliceOfIntElementType, feature: "semantics.int-type", v1: `[true,true]`, row: "P2c"},
+	{fn: differential.MapOfIntKeysAndValues, feature: "semantics.int-type", v1: `[30,true]`, row: "P2c（Go 一致）"},
+	{fn: differential.StructIntFieldIsInt, feature: "semantics.int-type", v1: "[true]", row: "P2c（Go 一致）"},
+	{fn: differential.StructIntFieldZero, feature: "semantics.int-type", v1: "[0,true]", row: "P2c（Go 一致）"},
+	{fn: differential.ClosureIntParamsAndResult, feature: "semantics.int-type", v1: `[5,true]`, row: "P2c（Go 一致）"},
+	{fn: differential.ZeroValuesAreTyped, feature: "semantics.int-type", v1: `[true,false]`, row: "P2c"},
+	{fn: differential.NewIntPointerIsInt, feature: "semantics.int-type", v1: `[0,true]`, row: "P2c（Go 一致）"},
+	{fn: differential.IntPointerCompareTypes, feature: "semantics.int-type", v1: `false`, row: "P2c"},
+	{fn: differential.LoopAccumulatesInt, feature: "semantics.int-type", v1: `10`, row: "P2c（Go 一致）"},
 	// P2b：指针身份（v2pointer.go）。
 	{fn: differential.PointerNewDistinct, feature: "semantics.pointer-cell", v1: "true", row: "P2b"},
 	{fn: differential.PointerAliasSame, feature: "semantics.pointer-cell", v1: "true", row: "P2b（Go 一致）"},
@@ -125,6 +168,43 @@ var v2SaturationCases = []struct {
 	{differential.SaturateNegativeHugeToInt32, "-2147483648"},
 	{differential.SaturateNegativeToUint8, "0"},
 	{differential.SaturateInfToUint64, "18446744073709551615"},
+}
+
+// v2IntOnlyCases 是 v1 在翻译期拒绝（int 与浮点、无符号之间的转换，uint 载荷字段）、v2 与原生 Go 比较的 P2c 用例。
+var v2IntOnlyCases = []any{
+	differential.ConvertToIntFromFloat,
+	differential.ConvertNegativeIntToUint,
+	differential.ConvertUintToInt64,
+	differential.ConvertIntToUint64Uint,
+	differential.ConvertIntToFloat,
+	differential.ConvertInt8ToInt,
+	differential.StructUintFieldIsUint,
+	differential.StructUintFieldZero,
+}
+
+func TestV2IntOnlyCases(t *testing.T) {
+	for _, fn := range v2IntOnlyCases {
+		name := funcName(fn)
+		t.Run(name, func(t *testing.T) {
+			filename := funcFile(fn)
+			src, err := os.ReadFile(filename)
+			if err != nil {
+				t.Fatal(err)
+			}
+			opts := differentialOptions(name, filename)
+			if _, err := go2wlang.TranslateFileDetailed(src, opts); err == nil {
+				t.Fatal("v1 must reject this case")
+			}
+			opts.Lang = string(capability.V2)
+			result, err := go2wlang.TranslateFileDetailed(src, opts)
+			if err != nil {
+				t.Fatalf("v2 translation rejected: %v", err)
+			}
+			if want, got := runNative(fn), runTranslated(result.JSON); want.String() != got.String() {
+				t.Fatalf("v2 %s %s, native %s\n%s", got, got.detail, want, result.JSON)
+			}
+		})
+	}
 }
 
 func TestV2ConversionSaturation(t *testing.T) {
@@ -328,6 +408,7 @@ func TestV1TranslationGolden(t *testing.T) {
 	for _, tc := range v2SaturationCases {
 		v2Only = append(v2Only, tc.fn)
 	}
+	v2Only = append(v2Only, v2IntOnlyCases...)
 	for _, fn := range v2Only {
 		name := funcName(fn)
 		expectedV2[name+".json"] = true

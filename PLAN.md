@@ -100,7 +100,7 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 
 ## 各项设计
 
-状态：P2a（第 1、2 项）已完成并合入 main；P2b（第 3 项）已完成（分支 `donutnomad/v2-p2b`），其余待做。
+状态：P2a（第 1、2 项）、P2b（第 3 项）已完成并合入 main；P2c（第 4 项）已完成（分支 `donutnomad/v2-p2c`），其余待做。
 
 ### 1. 裸块的块作用域（`semantics.block-scope`）
 
@@ -146,6 +146,13 @@ P1（本分支）已落地：`capability` 包的语义级别（`wflang/v1` 缺�
 - 文件：`runtime/eval.go`（约 60 行）、`registry/codec.go`（约 100 行）、`runtime/type_ops.go`（`valueMatchesType` 对 `*T` 约 20 行）。测试约 100 行。合计约 280 行。
 
 ### 4. 独立的 int 类型（`semantics.int-type`）
+
+- **已完成（P2c）。** v2 下 `int`、`uint` 是独立的 WLang 类型 `int`、`uint`（`types.TInt`、`types.TUint`），与 `int64`、`uint64` 不同：`any(1) == any(int64(1))` 为 false，`x.(int)` 对 int64 动态值失败，type switch 与 `switch x { case int64(3) }` 区分两者；算术、比较、`num.convert`、常量默认类型、`len`/`cap`/`copy`/`map.len`/`ch.len`/`range` 下标与 `for i := range n` 都给 Go 的类型。`uintptr` 不在范围（WLang 没有对应类型，go2wlang 继续拒绝）。偏离设计：
+  - **载体是 Go 的 `int`、`uint`，不是 `int64`、`uint64`。** 这样 `[]any`、`map[string]any` 里的 int 经反射推断（`reflectTypeNameAt`）仍得 `int`，宿主 `int` 参数直接接收，`[]int`、`map[int]V` 的类型化载体与 Go 一致；运算先转 int64 再换回，位宽固定 64 位。这是对 amd64、arm64 的约定：`RunProgram` 在 `strconv.IntSize != 64` 的平台拒绝 v2 程序（E_RUNTIME）。
+  - 级别分支：字面量解析 `types.NewLiteralAt`（v1 的 `int`、`uint` 字面量仍报 platform-dependent 错误）；解析器带级别（`compiler.ParseProgramAt`，封套的 `lang` 优先，无封套片段用会话级别）；runtime 的零值、map 键与 chan 元素类型、`ptr.new`、内建返回类型按 `e.Level()`；`wrapGoAt`、`reflectTypeNameAt`；go2wlang 的 `basicLiteralTypeAt`、`goTypeToWlangAt`、`typeNameAt`、`isSerializableBuiltinAt`（v2 的载荷类型表接受 `uint`，v1 仍拒绝）。
+  - registry 没有「类型名映射缓存」，按级别分开的是显式的 level 参数：`InvokeAt`、`CallValueAt`、`BindMethodValueAt`、`ResolveSymbolAt`（宿主函数的 `int`、`uint` 参数与结果、函数值类型名、绑定的常量）、`BindDescriptorsAt`（v2 的类型图可以引用内建 `int`、`uint`，v1 仍报未定义）、`ZeroValueAt`、`DecodeJSONValueAt`；旧方法等于 v1。runtime 经可选接口（`runtime/host_level.go`）调用，不实现的注册表按 v1。JSON 编码两级相同（数字）。一个 Registry 实例应只服务一个级别：同名具名类型在两个级别的 underlying 不同（`int64` 对 `int`）时 `BindDescriptors` 报冲突。
+  - 没有改的 v1 行为之外的残留：`types.NewNilArray("int")`、`types.NewArray` 这些不带级别的构造对类型名 `int` 总给 `[]int` 载体（v1 手写 JSON 里的 `array<int>` 以前是 `[]any` 载体；go2wlang 的 v1 输出不含它）。`stdlib` 的 `val.TypeOf` 对 Go `int` 载体仍报 `int64`（宿主函数，没有级别）。wflang 文本伪代码前端的数字字面量仍是 `int64`。`map[any]V` 不在 WLang 里（键只能是 string 或整数），没有覆盖。
+  - 对 Tenuto 的影响（P3 接入 v2 时）：(1) 生成器与解释器按 Program 的 `lang` 调用 `BindDescriptorsAt`、`DecodeJSONValueAt`、`ZeroValueAt`、`InvokeAt` 等带级别的入口，旧入口永远是 v1；(2) 宿主函数签名里的 `int` 在 v2 的类型名是 `int`，`int64` 是 `int64`，两者不再互换，Go 编译期已区分，但 Tenuto 里手写的类型名字符串（`"int64"`）要改；(3) 载荷 DTO 的 `int` 字段在 v2 解码成载体 `int`，类型名 `int`；DTO 的 `uint` 字段 v1 被类型表拒绝、v2 接受；(4) 宿主构造 `types.Value` 或经 `wrap` 传入的 Go `int` 在 v2 变成 `int`（`wflang.wrap(level, v)`），需要 int64 的地方显式用 `int64`；(5) 宿主读取 v2 程序结果时，类型名 `int` 的 Value 载体是 Go `int`（不是 `int64`），`v.Go().(int64)` 断言要改；(6) `any` 槽位里的 JSON 数字仍是 v1 的 `int64`/`uint64` 解码（第 6 项处理）。
 
 - 现状：`basicLiteralType` 把 `int`、`uint` 映射为 `int64`、`uint64`；runtime 没有 `int` 类型（GD-1）。
 - 改法：

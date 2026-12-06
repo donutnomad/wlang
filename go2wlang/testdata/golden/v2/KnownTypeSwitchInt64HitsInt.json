@@ -1,0 +1,79 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "x": {
+          "literal": {
+            "type": "int64",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "cond": {
+          "type.is": [
+            {
+              "var": "x"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        },
+        "else": [
+          {
+            "if": {
+              "cond": {
+                "type.is": [
+                  {
+                    "var": "x"
+                  },
+                  {
+                    "literal": {
+                      "type": "string",
+                      "value": "int64"
+                    }
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "return": {
+                    "literal": {
+                      "type": "string",
+                      "value": "int64"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "then": [
+          {
+            "return": {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "literal": {
+          "type": "string",
+          "value": "none"
+        }
+      }
+    }
+  ]
+}

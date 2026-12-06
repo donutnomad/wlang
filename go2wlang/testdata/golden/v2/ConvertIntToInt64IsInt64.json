@@ -1,0 +1,96 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int",
+            "value": "5"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "m": {
+          "num.convert": [
+            {
+              "var": "n"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "a": {
+          "var": "m"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isInt64"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "a"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isInt"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "a"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "var": "isInt64"
+            },
+            {
+              "var": "isInt"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

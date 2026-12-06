@@ -1,0 +1,56 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "do": [
+          {
+            "set": {
+              "n": {
+                "+": [
+                  {
+                    "var": "n"
+                  },
+                  {
+                    "literal": {
+                      "type": "int",
+                      "value": "2"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "int",
+            "value": "0"
+          }
+        },
+        "to": {
+          "literal": {
+            "type": "int",
+            "value": "3"
+          }
+        },
+        "var": ""
+      }
+    },
+    {
+      "return": {
+        "var": "n"
+      }
+    }
+  ]
+}

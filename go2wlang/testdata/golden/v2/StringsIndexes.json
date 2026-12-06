@@ -1,0 +1,150 @@
+{
+  "imports": [
+    "strings"
+  ],
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "return": {
+        "array": {
+          "elem": "int",
+          "items": [
+            {
+              "Index": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "chicken"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "ken"
+                  }
+                }
+              ]
+            },
+            {
+              "Index": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "chicken"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "dmr"
+                  }
+                }
+              ]
+            },
+            {
+              "Index": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "héllo"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "l"
+                  }
+                }
+              ]
+            },
+            {
+              "LastIndex": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "go gopher"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "go"
+                  }
+                }
+              ]
+            },
+            {
+              "LastIndex": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "x"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ""
+                  }
+                }
+              ]
+            },
+            {
+              "Count": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "cheese"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "e"
+                  }
+                }
+              ]
+            },
+            {
+              "Count": [
+                {
+                  "pkg": "strings"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "five"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": ""
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

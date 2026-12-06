@@ -1,0 +1,150 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "ptr.new": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "q": {
+          "ptr.new": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "a": {
+          "struct": [
+            "differential.PtrPair",
+            {
+              "A": {
+                "var": "p"
+              },
+              "B": {
+                "var": "q"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "struct": [
+            "differential.PtrPair",
+            {
+              "A": {
+                "var": "p"
+              },
+              "B": {
+                "var": "q"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "c": {
+          "struct": [
+            "differential.PtrPair",
+            {
+              "A": {
+                "var": "q"
+              },
+              "B": {
+                "var": "p"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "==": [
+                {
+                  "var": "a"
+                },
+                {
+                  "var": "b"
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "a"
+                },
+                {
+                  "var": "c"
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "a.A"
+                },
+                {
+                  "var": "b.A"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "*int": {
+      "elem": "int",
+      "fingerprint": "72a2f8cf5bd4fe2f889dc1c5e1c47d862c02f4c28f7551bcfd140c8ec00e00da",
+      "id": "*int",
+      "kind": "pointer",
+      "language_name": "*int"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.PtrPair": {
+      "fields": [
+        {
+          "go_name": "A",
+          "json_name": "A",
+          "type_id": "*int"
+        },
+        {
+          "go_name": "B",
+          "json_name": "B",
+          "type_id": "*int"
+        }
+      ],
+      "fingerprint": "8549902df81d692ef83296b7bac939149b94e523551abb1ed3d47fc810e66867",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.PtrPair",
+      "kind": "record",
+      "language_name": "differential.PtrPair"
+    }
+  }
+}

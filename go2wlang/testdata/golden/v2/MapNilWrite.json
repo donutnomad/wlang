@@ -1,0 +1,41 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "zero": "map\u003cstring,int\u003e"
+        }
+      }
+    },
+    {
+      "expr": {
+        "map.set": [
+          {
+            "var": "m"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "x"
+            }
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "literal": {
+          "type": "int",
+          "value": "0"
+        }
+      }
+    }
+  ]
+}

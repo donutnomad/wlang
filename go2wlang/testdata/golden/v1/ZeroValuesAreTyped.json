@@ -1,0 +1,96 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "i": {
+          "literal": {
+            "type": "int64",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "u": {
+          "literal": {
+            "type": "uint64",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "ia": {
+          "var": "i"
+        }
+      }
+    },
+    {
+      "let": {
+        "ua": {
+          "var": "u"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isInt"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "ia"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isUint"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "ua"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "differential.uint"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "var": "isInt"
+            },
+            {
+              "var": "isUint"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

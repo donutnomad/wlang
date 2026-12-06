@@ -1,0 +1,131 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "array": {
+            "elem": "int",
+            "items": [
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "1"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "2"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "3"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "i": {
+          "literal": {
+            "type": "int",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_tmp_1": {
+          "var": "i"
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_tmp_2": {
+          "literal": {
+            "type": "int",
+            "value": "1"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_tmp_3": {
+          "literal": {
+            "type": "int",
+            "value": "9"
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "i": {
+          "var": "__wlang_tmp_2"
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.set": [
+          {
+            "var": "xs"
+          },
+          {
+            "var": "__wlang_tmp_1"
+          },
+          {
+            "var": "__wlang_tmp_3"
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int",
+          "items": [
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "arr.get": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "var": "i"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

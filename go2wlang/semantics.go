@@ -16,6 +16,20 @@ import (
 // basicLiteralType is the WLang literal type of a Go basic type, or "" when
 // WLang has no matching scalar.
 func basicLiteralType(b *gotypes.Basic) string {
+	return basicLiteralTypeAt(capability.V1, b)
+}
+
+// basicLiteralTypeAt 按语义级别给出 Go 基础类型的 WLang 字面量类型：v2 的 int、uint 是独立的
+// int、uint（位宽固定 64，对 amd64、arm64 的约定）；v1 把它们表示为 int64、uint64。
+func basicLiteralTypeAt(level capability.Level, b *gotypes.Basic) string {
+	if level == capability.V2 {
+		switch b.Kind() {
+		case gotypes.Int, gotypes.UntypedInt:
+			return "int"
+		case gotypes.Uint:
+			return "uint"
+		}
+	}
 	switch b.Kind() {
 	case gotypes.Bool, gotypes.UntypedBool:
 		return "boolean"
@@ -56,9 +70,17 @@ func (t *translator) scalarType(e ast.Expr) string {
 		return ""
 	}
 	if b, ok := typ.Underlying().(*gotypes.Basic); ok {
-		return basicLiteralType(b)
+		return basicLiteralTypeAt(t.level, b)
 	}
 	return ""
+}
+
+// defaultIntType 是没有类型信息时整数的类型：v2 是 int，v1 是 int64。
+func (t *translator) defaultIntType() string {
+	if t.level == capability.V2 {
+		return "int"
+	}
+	return "int64"
 }
 
 // constantLiteral folds a constant expression (literals, named and iota
@@ -76,7 +98,7 @@ func (t *translator) constantLiteral(e ast.Expr) (any, bool, error) {
 	if !isBasic {
 		return nil, false, nil
 	}
-	typ := basicLiteralType(b)
+	typ := basicLiteralTypeAt(t.level, b)
 	value := tv.Value
 	switch typ {
 	case "boolean":
@@ -108,7 +130,7 @@ func (t *translator) conversion(call *ast.CallExpr, target gotypes.Type) (any, e
 		// Without type information for the operand (a package that does not
 		// type-check), only conversions among the int64-represented types
 		// pass through, as before type-aware translation.
-		if b, ok := target.Underlying().(*gotypes.Basic); ok && basicLiteralType(b) == "int64" {
+		if b, ok := target.Underlying().(*gotypes.Basic); ok && basicLiteralTypeAt(t.level, b) == "int64" {
 			return t.expr(arg)
 		}
 	}
@@ -121,7 +143,7 @@ func (t *translator) conversion(call *ast.CallExpr, target gotypes.Type) (any, e
 	}
 	if t.level == capability.V2 {
 		// v2：数值之间、整数到 string 的转换按 Go 语义由 num.convert 完成；其余转换仍拒绝。
-		if to, ok := numericConversionTarget(source, target); ok {
+		if to, ok := numericConversionTarget(t.level, source, target); ok {
 			// 常量的数值转换在 Go 里是常量表达式；类型检查没有给出常量值，说明它编译不过
 			// （例如 const n int64 = 300; int8(n) 溢出），拒绝而不是在运行期回绕。
 			if tv, found := t.info.Types[arg]; found && tv.Value != nil {
@@ -142,7 +164,7 @@ func (t *translator) conversion(call *ast.CallExpr, target gotypes.Type) (any, e
 
 // numericConversionTarget 返回 v2 由 num.convert 完成的转换的目标 WLang 类型：整数与浮点之间
 // （含具名基础类型）、整数（含 rune、byte）到 string。
-func numericConversionTarget(source, target gotypes.Type) (string, bool) {
+func numericConversionTarget(level capability.Level, source, target gotypes.Type) (string, bool) {
 	if source == nil {
 		return "", false
 	}
@@ -152,13 +174,13 @@ func numericConversionTarget(source, target gotypes.Type) (string, bool) {
 		return "", false
 	}
 	numeric := func(b *gotypes.Basic) bool {
-		return b.Info()&(gotypes.IsInteger|gotypes.IsFloat) != 0 && b.Info()&gotypes.IsUntyped == 0 && basicLiteralType(b) != ""
+		return b.Info()&(gotypes.IsInteger|gotypes.IsFloat) != 0 && b.Info()&gotypes.IsUntyped == 0 && basicLiteralTypeAt(level, b) != ""
 	}
 	if !numeric(sb) {
 		return "", false
 	}
 	if numeric(tb) {
-		return basicLiteralType(tb), true
+		return basicLiteralTypeAt(level, tb), true
 	}
 	if tb.Info()&gotypes.IsString != 0 && sb.Info()&gotypes.IsInteger != 0 {
 		return "string", true
@@ -176,8 +198,8 @@ func (t *translator) sameRepresentation(source, target gotypes.Type) bool {
 	sb, sok := source.Underlying().(*gotypes.Basic)
 	tb, tok := target.Underlying().(*gotypes.Basic)
 	if sok && tok {
-		name := basicLiteralType(sb)
-		return name != "" && name == basicLiteralType(tb)
+		name := basicLiteralTypeAt(t.level, sb)
+		return name != "" && name == basicLiteralTypeAt(t.level, tb)
 	}
 	return false
 }
@@ -186,7 +208,7 @@ func (t *translator) sameRepresentation(source, target gotypes.Type) bool {
 func (t *translator) typedOne(e ast.Expr) any {
 	typ := t.scalarType(e)
 	if typ == "" {
-		typ = "int64"
+		typ = t.defaultIntType()
 	}
 	return lit(typ, "1")
 }
@@ -195,7 +217,7 @@ func (t *translator) typedOne(e ast.Expr) any {
 func (t *translator) typedZero(e ast.Expr) any {
 	typ := t.scalarType(e)
 	if typ == "" {
-		typ = "int64"
+		typ = t.defaultIntType()
 	}
 	return lit(typ, "0")
 }

@@ -587,6 +587,10 @@ func decodeJSONBuiltin(typeName string, raw json.RawMessage, path string) (types
 		target = new(int32)
 	case types.TInt64:
 		target = new(int64)
+	case types.TInt:
+		target = new(int)
+	case types.TUint:
+		target = new(uint)
 	case types.TUint8:
 		target = new(uint8)
 	case types.TUint16:

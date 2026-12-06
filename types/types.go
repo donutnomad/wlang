@@ -8,11 +8,18 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/donutnomad/wlang/capability"
 	werr "github.com/donutnomad/wlang/errors"
 )
 
 // Built-in language type names.
 const (
+	// TInt、TUint 是 wflang/v2 的独立 int、uint 类型（Go 的 int、uint），载体是 Go 的 int、uint。
+	// 位宽固定为 64 位：这是对 amd64、arm64 的约定，32 位平台的 runtime 拒绝执行 v2 程序。
+	// wflang/v1 没有这两个类型，字面量 "int"、"uint" 在 v1 报错（NewLiteral）。
+	TInt  = "int"
+	TUint = "uint"
+
 	TUint8      = "uint8"
 	TUint16     = "uint16"
 	TUint32     = "uint32"
@@ -70,7 +77,29 @@ func NewValue(typeName string, goValue any) Value {
 // NewNull returns the null typed value.
 func NewNull() (Value, error) { return Value{typ: TNull, val: nil}, nil }
 
-// NewLiteral parses a typed literal value (TC-100~105, §2.5.1).
+// NewLiteralAt 按语义级别解析带类型的字面量：v2 额外接受 int、uint（载体是 Go 的 int、uint），
+// 其余类型与 v1 相同。
+func NewLiteralAt(level capability.Level, typeName, raw string) (Value, error) {
+	if level == capability.V2 {
+		switch typeName {
+		case TInt:
+			n, err := strconv.ParseInt(raw, 10, 64)
+			if err != nil {
+				return Value{}, parseErr(typeName, raw, err)
+			}
+			return Value{typ: typeName, val: int(n)}, nil
+		case TUint:
+			n, err := strconv.ParseUint(raw, 10, 64)
+			if err != nil {
+				return Value{}, parseErr(typeName, raw, err)
+			}
+			return Value{typ: typeName, val: uint(n)}, nil
+		}
+	}
+	return NewLiteral(typeName, raw)
+}
+
+// NewLiteral parses a typed literal value (TC-100~105, §2.5.1) under wflang/v1.
 // The `raw` parameter is the string form carried in the typed literal JSON.
 func NewLiteral(typeName, raw string) (Value, error) {
 	switch typeName {
@@ -243,6 +272,12 @@ func arrayElemCarrierOK(elem string, val any) bool {
 	case TInt64:
 		_, ok := val.(int64)
 		return ok
+	case TInt:
+		_, ok := val.(int)
+		return ok
+	case TUint:
+		_, ok := val.(uint)
+		return ok
 	case TUint8:
 		_, ok := val.(uint8)
 		return ok
@@ -296,6 +331,18 @@ func buildTypedSlice(elem string, elems []Value) any {
 		out := make([]int64, len(elems))
 		for i, e := range elems {
 			out[i] = e.val.(int64)
+		}
+		return out
+	case TInt:
+		out := make([]int, len(elems))
+		for i, e := range elems {
+			out[i] = e.val.(int)
+		}
+		return out
+	case TUint:
+		out := make([]uint, len(elems))
+		for i, e := range elems {
+			out[i] = e.val.(uint)
 		}
 		return out
 	case TUint8:

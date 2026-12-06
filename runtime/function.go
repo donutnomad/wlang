@@ -127,7 +127,7 @@ func (e *Executor) invokePreparedFuncCall(call preparedFuncCall) (types.Value, e
 	cl, ok := call.fn.Go().(*Closure)
 	if !ok || !strings.HasPrefix(call.fn.TypeName(), "func<") {
 		if e.registry != nil && isGoFunctionValue(call.fn) {
-			return e.registry.CallValue(e.ctx, call.fn, call.args, call.path)
+			return e.hostCallValue(call.fn, call.args, call.path)
 		}
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"call.fn must be function, got %s", call.fn.TypeName()).WithPath(call.path)

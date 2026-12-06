@@ -1,0 +1,30 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "x": {
+          "literal": {
+            "type": "int8",
+            "value": "-128"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "num.convert": [
+          {
+            "var": "x"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "int"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

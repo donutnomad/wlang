@@ -1,0 +1,73 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_panicky": {
+          "fn": {
+            "do": [
+              {
+                "if": {
+                  "cond": {
+                    "\u003e": [
+                      {
+                        "var": "n"
+                      },
+                      {
+                        "literal": {
+                          "type": "int",
+                          "value": "2"
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "panic": {
+                        "literal": {
+                          "type": "string",
+                          "value": "too big"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "return": {
+                  "var": "n"
+                }
+              }
+            ],
+            "params": [
+              [
+                "n",
+                "int"
+              ]
+            ],
+            "returns": [
+              "int"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "call": {
+          "args": [
+            {
+              "literal": {
+                "type": "int",
+                "value": "3"
+              }
+            }
+          ],
+          "fn": {
+            "var": "__wlang_func_panicky"
+          }
+        }
+      }
+    }
+  ]
+}

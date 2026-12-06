@@ -19,7 +19,7 @@
           },
           {
             "literal": {
-              "type": "int64",
+              "type": "int",
               "value": "3"
             }
           }

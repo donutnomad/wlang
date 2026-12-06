@@ -1,0 +1,291 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_factorial": {
+          "fn": {
+            "do": [
+              {
+                "if": {
+                  "cond": {
+                    "\u003c=": [
+                      {
+                        "var": "n"
+                      },
+                      {
+                        "literal": {
+                          "type": "int",
+                          "value": "1"
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "return": {
+                        "literal": {
+                          "type": "int",
+                          "value": "1"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "return": {
+                  "*": [
+                    {
+                      "var": "n"
+                    },
+                    {
+                      "call": {
+                        "args": [
+                          {
+                            "-": [
+                              {
+                                "var": "n"
+                              },
+                              {
+                                "literal": {
+                                  "type": "int",
+                                  "value": "1"
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "fn": {
+                          "var": "__wlang_func_factorial"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "n",
+                "int"
+              ]
+            ],
+            "returns": [
+              "int"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_func_isEven": {
+          "fn": {
+            "do": [
+              {
+                "if": {
+                  "cond": {
+                    "==": [
+                      {
+                        "var": "n"
+                      },
+                      {
+                        "literal": {
+                          "type": "int",
+                          "value": "0"
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "return": {
+                        "literal": {
+                          "type": "boolean",
+                          "value": "true"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "return": {
+                  "call": {
+                    "args": [
+                      {
+                        "-": [
+                          {
+                            "var": "n"
+                          },
+                          {
+                            "literal": {
+                              "type": "int",
+                              "value": "1"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "fn": {
+                      "var": "__wlang_func_isOdd"
+                    }
+                  }
+                }
+              }
+            ],
+            "params": [
+              [
+                "n",
+                "int"
+              ]
+            ],
+            "returns": [
+              "boolean"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_func_isOdd": {
+          "fn": {
+            "do": [
+              {
+                "if": {
+                  "cond": {
+                    "==": [
+                      {
+                        "var": "n"
+                      },
+                      {
+                        "literal": {
+                          "type": "int",
+                          "value": "0"
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "return": {
+                        "literal": {
+                          "type": "boolean",
+                          "value": "false"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "return": {
+                  "call": {
+                    "args": [
+                      {
+                        "-": [
+                          {
+                            "var": "n"
+                          },
+                          {
+                            "literal": {
+                              "type": "int",
+                              "value": "1"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "fn": {
+                      "var": "__wlang_func_isEven"
+                    }
+                  }
+                }
+              }
+            ],
+            "params": [
+              [
+                "n",
+                "int"
+              ]
+            ],
+            "returns": [
+              "boolean"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "int",
+                      "value": "10"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_factorial"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "int",
+                      "value": "10"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_isEven"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "int",
+                      "value": "7"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_isOdd"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "int",
+                      "value": "3"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_isEven"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

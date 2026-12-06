@@ -1,0 +1,66 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_blankParams": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "var": "n"
+                }
+              }
+            ],
+            "params": [
+              [
+                "__wlang_param_0_0",
+                "int"
+              ],
+              [
+                "__wlang_param_1_0",
+                "string"
+              ],
+              [
+                "n",
+                "int"
+              ]
+            ],
+            "returns": [
+              "int"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "call": {
+          "args": [
+            {
+              "literal": {
+                "type": "int",
+                "value": "1"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "x"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "7"
+              }
+            }
+          ],
+          "fn": {
+            "var": "__wlang_func_blankParams"
+          }
+        }
+      }
+    }
+  ]
+}

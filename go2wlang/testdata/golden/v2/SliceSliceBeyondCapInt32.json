@@ -1,0 +1,63 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "arr.make": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "1"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "2"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "hi": {
+          "literal": {
+            "type": "int32",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "arr.len": [
+          {
+            "arr.slice": [
+              {
+                "var": "xs"
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "0"
+                }
+              },
+              {
+                "var": "hi"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

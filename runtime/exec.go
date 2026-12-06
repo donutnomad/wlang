@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"slices"
+	"strconv"
 	"sync"
 	"sync/atomic"
 
@@ -506,7 +507,7 @@ func (e *Executor) runDeferred(s *Scope) error {
 		var err error
 		switch d.kind {
 		case deferredHostCall:
-			_, err = e.registry.Invoke(e.ctx, d.op, d.recv, d.args, d.path)
+			_, err = e.hostInvoke(d.op, d.recv, d.args, d.path)
 		case deferredFuncCall:
 			_, err = e.invokePreparedFuncCall(preparedFuncCall{
 				fn: d.fn, args: d.fnArgs, path: d.path,
@@ -636,7 +637,7 @@ func (e *Executor) execForeach(x *ast.Foreach) (types.Value, Signal, error) {
 			e.scope.Let(x.As, types.NewValue(elemName, items.Index(i).Interface()), "")
 		}
 		if x.Index != "" {
-			e.scope.Let(x.Index, types.NewValue(types.TInt64, int64(i)), "")
+			e.scope.Let(x.Index, e.intResult(i), "")
 		}
 		v, sig, err := runStatements(e, x.Do)
 		e.scope = iterScope.Pop()
@@ -1022,6 +1023,10 @@ func containsReturnList(ns []ast.Node) bool {
 // ends (LANGUAGE.md §3.3).
 func (e *Executor) RunProgram(p *ast.Program) (types.Value, error) {
 	e.level = capability.LevelOf(p.Lang)
+	if e.level == capability.V2 && strconv.IntSize != 64 {
+		// v2 的 int、uint 固定 64 位（对 amd64、arm64 的约定）；载体是 Go 的 int、uint，32 位平台不能保证。
+		return types.Value{}, werr.New(werr.CodeRuntime, "wflang/v2 requires a 64-bit platform (int is 64 bits)")
+	}
 	topScope := e.scope
 	// The program body is an implicit function frame (LANGUAGE.md §3.3). A
 	// host may hand NewExecutor any scope; promote a non-root scope for the

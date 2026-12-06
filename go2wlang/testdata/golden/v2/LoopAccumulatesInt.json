@@ -1,0 +1,79 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "total": {
+          "literal": {
+            "type": "int",
+            "value": "0"
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "cond": {
+          "\u003c": [
+            {
+              "var": "i"
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "5"
+              }
+            }
+          ]
+        },
+        "do": [
+          {
+            "set": {
+              "total": {
+                "+": [
+                  {
+                    "var": "total"
+                  },
+                  {
+                    "var": "i"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "int",
+            "value": "0"
+          }
+        },
+        "post": [
+          {
+            "set": {
+              "i": {
+                "+": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "var": "i"
+      }
+    },
+    {
+      "return": {
+        "var": "total"
+      }
+    }
+  ]
+}

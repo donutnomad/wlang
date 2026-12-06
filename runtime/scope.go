@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/donutnomad/wlang/capability"
 	werr "github.com/donutnomad/wlang/errors"
 	"github.com/donutnomad/wlang/types"
 )
@@ -527,6 +528,11 @@ func (s *Scope) LookupBinding(name string) (types.Value, bool, bool) {
 // LookupPath evaluates a dotted path against the current scope (§2.3).
 // Returns found=false when any segment is missing; caller may apply defaults.
 func (s *Scope) LookupPath(path string) (types.Value, bool) {
+	return s.LookupPathAt(capability.V1, path)
+}
+
+// LookupPathAt 与 LookupPath 相同，路径取到的宿主 Go 值按 level 打类型名（v2 的 int 是 int）。
+func (s *Scope) LookupPathAt(level capability.Level, path string) (types.Value, bool) {
 	if path == "" {
 		return types.Value{}, false
 	}
@@ -554,7 +560,7 @@ func (s *Scope) LookupPath(path string) (types.Value, bool) {
 	if typed, ok := cur.(types.Value); ok {
 		return typed, true
 	}
-	return wrapGo(cur), true
+	return wrapGoAt(level, cur), true
 }
 
 // accessSegment applies one path segment to a Go value.
@@ -621,6 +627,19 @@ func accessSegment(cur any, seg string) (any, bool) {
 		}
 	}
 	return nil, false
+}
+
+// wrapGoAt 与 wrapGo 相同，v2 下 Go 的 int、uint 是独立的 int、uint 类型（v1 的 int 折成 int64）。
+func wrapGoAt(level capability.Level, g any) types.Value {
+	if level == capability.V2 {
+		switch x := g.(type) {
+		case int:
+			return types.NewValue(types.TInt, x)
+		case uint:
+			return types.NewValue(types.TUint, x)
+		}
+	}
+	return wrapGo(g)
 }
 
 // wrapGo attempts to wrap a Go value in a typed Value.

@@ -1,0 +1,68 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "__wlang_tmp_1": {
+          "literal": {
+            "type": "int",
+            "value": "-7"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_tmp_2": {
+          "literal": {
+            "type": "int",
+            "value": "2"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "a": {
+          "var": "__wlang_tmp_1"
+        }
+      }
+    },
+    {
+      "let": {
+        "b": {
+          "var": "__wlang_tmp_2"
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int",
+          "items": [
+            {
+              "/": [
+                {
+                  "var": "a"
+                },
+                {
+                  "var": "b"
+                }
+              ]
+            },
+            {
+              "%": [
+                {
+                  "var": "a"
+                },
+                {
+                  "var": "b"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

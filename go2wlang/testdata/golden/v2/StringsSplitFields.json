@@ -1,0 +1,178 @@
+{
+  "imports": [
+    "strconv",
+    "strings"
+  ],
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "parts": {
+          "Split": [
+            {
+              "pkg": "strings"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "a,b,,c"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": ","
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "empty": {
+          "Split": [
+            {
+              "pkg": "strings"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": ""
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": ","
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "chars": {
+          "Split": [
+            {
+              "pkg": "strings"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "abc"
+              }
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": ""
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "fields": {
+          "Fields": [
+            {
+              "pkg": "strings"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "  foo bar\tbaz  "
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "none": {
+          "Fields": [
+            {
+              "pkg": "strings"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "   "
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.set": [
+          {
+            "var": "parts"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "0"
+            }
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "array\u003cstring\u003e",
+          "items": [
+            {
+              "var": "parts"
+            },
+            {
+              "var": "empty"
+            },
+            {
+              "var": "chars"
+            },
+            {
+              "var": "fields"
+            },
+            {
+              "var": "none"
+            },
+            {
+              "array": {
+                "elem": "string",
+                "items": [
+                  {
+                    "Itoa": [
+                      {
+                        "pkg": "strconv"
+                      },
+                      {
+                        "arr.len": [
+                          {
+                            "var": "none"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

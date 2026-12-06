@@ -23,13 +23,13 @@
             },
             {
               "literal": {
-                "type": "int64",
+                "type": "int",
                 "value": "16"
               }
             },
             {
               "literal": {
-                "type": "int64",
+                "type": "int",
                 "value": "64"
               }
             }
@@ -56,13 +56,13 @@
             },
             {
               "literal": {
-                "type": "int64",
+                "type": "int",
                 "value": "10"
               }
             },
             {
               "literal": {
-                "type": "int64",
+                "type": "int",
                 "value": "8"
               }
             }
@@ -89,7 +89,7 @@
             },
             {
               "literal": {
-                "type": "int64",
+                "type": "int",
                 "value": "64"
               }
             }
@@ -116,7 +116,7 @@
             },
             {
               "literal": {
-                "type": "int64",
+                "type": "int",
                 "value": "64"
               }
             }

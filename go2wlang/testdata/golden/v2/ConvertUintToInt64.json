@@ -1,0 +1,30 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "u": {
+          "literal": {
+            "type": "uint",
+            "value": "9223372036854775811"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "num.convert": [
+          {
+            "var": "u"
+          },
+          {
+            "literal": {
+              "type": "string",
+              "value": "int64"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

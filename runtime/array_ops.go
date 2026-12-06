@@ -220,7 +220,7 @@ func fillSpareZeros(e *Executor, items reflect.Value, from int, elem, path strin
 		var zero types.Value
 		var err error
 		if e.registry == nil {
-			zero, err = zeroPrimitive(elem, path)
+			zero, err = zeroPrimitiveAt(e.Level(), elem, path)
 		} else {
 			zero, err = e.registryZero(elem, path)
 		}
@@ -248,14 +248,14 @@ func arrayLen(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, err
 	}
 	if s, ok := arrV.Go().(string); ok && arrV.TypeName() == types.TString {
-		return types.NewValue(types.TInt64, int64(len(s))), nil
+		return e.intResult(len(s)), nil
 	}
 	items, _, ok := arrayCarrier(arrV)
 	if !ok {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.len target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
 	}
-	return types.NewValue(types.TInt64, int64(items.Len())), nil
+	return e.intResult(items.Len()), nil
 }
 
 // arrayCap is Go's cap for arrays: the capacity of the backing slice.
@@ -273,7 +273,7 @@ func arrayCap(e *Executor, c *ast.Call) (types.Value, error) {
 		return types.Value{}, werr.Newf(werr.CodeType,
 			"arr.cap target must be array, got %s", arrV.TypeName()).WithPath(c.Args[0].Path())
 	}
-	return types.NewValue(types.TInt64, int64(items.Cap())), nil
+	return e.intResult(items.Cap()), nil
 }
 
 // arrayMake is Go's make([]T, n, c): n zero elements backed by an array of
@@ -338,6 +338,13 @@ const maxSliceLen = 1<<62 - 1
 // slice, make size and loop bound.
 func integerOperand(v types.Value) (int64, bool) {
 	switch n := v.Go().(type) {
+	case int:
+		return int64(n), true
+	case uint:
+		if uint64(n) > math.MaxInt64 {
+			return math.MaxInt64, true
+		}
+		return int64(n), true
 	case int8:
 		return int64(n), true
 	case int16:
@@ -378,6 +385,10 @@ func integerValue(typ string, n int64) types.Value {
 		return types.NewValue(typ, uint32(n))
 	case types.TUint64:
 		return types.NewValue(typ, uint64(n))
+	case types.TInt:
+		return types.NewValue(typ, int(n))
+	case types.TUint:
+		return types.NewValue(typ, uint(n))
 	}
 	return types.NewValue(types.TInt64, n)
 }

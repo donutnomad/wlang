@@ -8,7 +8,7 @@
             {
               "literal": {
                 "type": "string",
-                "value": "int64"
+                "value": "int"
               }
             }
           ]
@@ -22,7 +22,7 @@
             {
               "literal": {
                 "type": "string",
-                "value": "int64"
+                "value": "int"
               }
             }
           ]

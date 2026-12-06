@@ -1,0 +1,84 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "p": {
+          "ptr.new": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "a": {
+          "var": "p"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isIntPtr"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "a"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "*int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "let": [
+        [
+          "_",
+          "isInt64Ptr"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "a"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "*int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "and": [
+          {
+            "var": "isIntPtr"
+          },
+          {
+            "!": [
+              {
+                "var": "isInt64Ptr"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

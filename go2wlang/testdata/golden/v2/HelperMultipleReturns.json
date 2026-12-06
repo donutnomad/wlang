@@ -19,7 +19,7 @@
                       },
                       {
                         "literal": {
-                          "type": "int64",
+                          "type": "int",
                           "value": "0"
                         }
                       }
@@ -31,7 +31,7 @@
                         "tuple": [
                           {
                             "literal": {
-                              "type": "int64",
+                              "type": "int",
                               "value": "0"
                             }
                           },
@@ -83,15 +83,15 @@
             "params": [
               [
                 "a",
-                "int64"
+                "int"
               ],
               [
                 "b",
-                "int64"
+                "int"
               ]
             ],
             "returns": [
-              "int64",
+              "int",
               "error"
             ]
           }
@@ -166,7 +166,7 @@
                       },
                       {
                         "literal": {
-                          "type": "int64",
+                          "type": "int",
                           "value": "2"
                         }
                       }
@@ -194,7 +194,7 @@
                       },
                       {
                         "literal": {
-                          "type": "int64",
+                          "type": "int",
                           "value": "0"
                         }
                       }
@@ -211,7 +211,7 @@
                       },
                       {
                         "literal": {
-                          "type": "int64",
+                          "type": "int",
                           "value": "1"
                         }
                       }
@@ -286,13 +286,13 @@
             "args": [
               {
                 "literal": {
-                  "type": "int64",
+                  "type": "int",
                   "value": "7"
                 }
               },
               {
                 "literal": {
-                  "type": "int64",
+                  "type": "int",
                   "value": "2"
                 }
               }
@@ -315,13 +315,13 @@
             "args": [
               {
                 "literal": {
-                  "type": "int64",
+                  "type": "int",
                   "value": "1"
                 }
               },
               {
                 "literal": {
-                  "type": "int64",
+                  "type": "int",
                   "value": "0"
                 }
               }

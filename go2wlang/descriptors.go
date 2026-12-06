@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/donutnomad/wlang/capability"
 	wltypes "github.com/donutnomad/wlang/types"
 )
 
@@ -19,7 +20,7 @@ func (t *translator) languageTypeName(typ gotypes.Type) string {
 		if current.Kind() == gotypes.Invalid {
 			return ""
 		}
-		return goTypeToWlang(current.Name())
+		return goTypeToWlangAt(t.level, current.Name())
 	case *gotypes.Named:
 		prefix := t.packageLanguageName(current.Obj().Pkg())
 		if prefix == "" {
@@ -509,8 +510,8 @@ func (e *descriptorExtractor) addType(typ gotypes.Type, pos token.Pos, path stri
 	typ = gotypes.Unalias(typ)
 	switch current := typ.(type) {
 	case *gotypes.Basic:
-		name := goTypeToWlang(current.Name())
-		if isSerializableBuiltin(name) {
+		name := goTypeToWlangAt(e.translator.level, current.Name())
+		if isSerializableBuiltinAt(e.translator.level, name) {
 			return name, nil
 		}
 		return "", e.unsupportedAt("type.boundary.basic", pos, path, typ, "type "+current.String()+" is outside json/plain-v1")
@@ -664,6 +665,14 @@ func canonicalNamedID(named *gotypes.Named, localPackagePath string) string {
 		return named.Obj().Name()
 	}
 	return path + "." + named.Obj().Name()
+}
+
+// isSerializableBuiltinAt：v2 的载荷类型表接受独立的 int、uint；v1 的 uint 没有对应类型，仍被边界拒绝。
+func isSerializableBuiltinAt(level capability.Level, name string) bool {
+	if level == capability.V2 && (name == wltypes.TInt || name == wltypes.TUint) {
+		return true
+	}
+	return isSerializableBuiltin(name)
 }
 
 func isSerializableBuiltin(name string) bool {

@@ -1,0 +1,149 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "map": {
+            "entries": [
+              [
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "10"
+                  }
+                }
+              ],
+              [
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "2"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "20"
+                  }
+                }
+              ]
+            ],
+            "type": [
+              "int64",
+              "int64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "map.set": [
+          {
+            "var": "m"
+          },
+          {
+            "literal": {
+              "type": "int64",
+              "value": "3"
+            }
+          },
+          {
+            "+": [
+              {
+                "map.value": [
+                  {
+                    "var": "m"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ]
+              },
+              {
+                "map.value": [
+                  {
+                    "var": "m"
+                  },
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "2"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "let": {
+        "k": {
+          "map.len": [
+            {
+              "var": "m"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "k"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "map.value": [
+                {
+                  "var": "m"
+                },
+                {
+                  "literal": {
+                    "type": "int64",
+                    "value": "3"
+                  }
+                }
+              ]
+            },
+            {
+              "var": "ok"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

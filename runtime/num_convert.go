@@ -40,6 +40,10 @@ func numConvert(e *Executor, c *ast.Call) (types.Value, error) {
 
 func convertNumber(v types.Value, target string) (types.Value, bool) {
 	switch x := v.Go().(type) {
+	case int:
+		return fromSigned(int64(x), target)
+	case uint:
+		return fromUnsigned(uint64(x), target)
 	case int8:
 		return fromSigned(int64(x), target)
 	case int16:
@@ -106,6 +110,10 @@ func fromBits(u uint64, target string) (types.Value, bool) {
 		return types.NewValue(target, int32(u)), true
 	case types.TInt64:
 		return types.NewValue(target, int64(u)), true
+	case types.TInt:
+		return types.NewValue(target, int(u)), true
+	case types.TUint:
+		return types.NewValue(target, uint(u)), true
 	case types.TUint8:
 		return types.NewValue(target, uint8(u)), true
 	case types.TUint16:
@@ -132,6 +140,10 @@ func fromFloat(f float64, target string) (types.Value, bool) {
 		return types.NewValue(target, int32(saturateSigned(f, math.MinInt32, math.MaxInt32))), true
 	case types.TInt64:
 		return types.NewValue(target, saturateSigned(f, math.MinInt64, math.MaxInt64)), true
+	case types.TInt:
+		return types.NewValue(target, int(saturateSigned(f, math.MinInt64, math.MaxInt64))), true
+	case types.TUint:
+		return types.NewValue(target, uint(saturateUnsigned(f, math.MaxUint64))), true
 	case types.TUint8:
 		return types.NewValue(target, uint8(saturateUnsigned(f, math.MaxUint8))), true
 	case types.TUint16:

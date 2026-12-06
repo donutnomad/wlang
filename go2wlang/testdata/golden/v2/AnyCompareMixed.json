@@ -5,7 +5,7 @@
       "let": {
         "x": {
           "literal": {
-            "type": "int64",
+            "type": "int",
             "value": "3"
           }
         }
@@ -15,7 +15,7 @@
       "let": {
         "y": {
           "literal": {
-            "type": "int64",
+            "type": "int",
             "value": "3"
           }
         }
@@ -63,7 +63,7 @@
                 },
                 {
                   "literal": {
-                    "type": "int64",
+                    "type": "int",
                     "value": "3"
                   }
                 }

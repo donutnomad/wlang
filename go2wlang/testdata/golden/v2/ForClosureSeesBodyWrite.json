@@ -1,0 +1,153 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "fns": {
+          "array": {
+            "elem": "func\u003c()-\u003eint\u003e",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "fori": {
+        "cond": {
+          "\u003c": [
+            {
+              "var": "i"
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "3"
+              }
+            }
+          ]
+        },
+        "do": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "fns"
+                },
+                {
+                  "fn": {
+                    "do": [
+                      {
+                        "return": {
+                          "*": [
+                            {
+                              "var": "i"
+                            },
+                            {
+                              "literal": {
+                                "type": "int",
+                                "value": "10"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "params": [],
+                    "returns": [
+                      "int"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "set": {
+              "i": {
+                "+": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int",
+                      "value": "0"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "from": {
+          "literal": {
+            "type": "int",
+            "value": "0"
+          }
+        },
+        "post": [
+          {
+            "set": {
+              "i": {
+                "+": [
+                  {
+                    "var": "i"
+                  },
+                  {
+                    "literal": {
+                      "type": "int",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "var": "i"
+      }
+    },
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "int",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "f",
+        "do": [
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "out"
+                },
+                {
+                  "call": {
+                    "args": [],
+                    "fn": {
+                      "var": "f"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "target": {
+          "var": "fns"
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/donutnomad/wlang/ast"
+	"github.com/donutnomad/wlang/capability"
 	werr "github.com/donutnomad/wlang/errors"
 	"github.com/donutnomad/wlang/types"
 )
@@ -68,7 +69,7 @@ func (e *Executor) Eval(n ast.Node) (types.Value, error) {
 }
 
 func (e *Executor) evalVar(v *ast.Var) (types.Value, error) {
-	if got, ok := e.scope.LookupPath(v.Name); ok {
+	if got, ok := e.scope.LookupPathAt(e.Level(), v.Name); ok {
 		// Reading a struct yields a copy, so storing it anywhere else (a
 		// container, a field, an argument) cannot alias the variable.
 		return types.CopyValue(got), nil
@@ -99,7 +100,7 @@ func (e *Executor) evalSymbol(s *ast.Symbol) (types.Value, error) {
 		return types.Value{}, werr.New(werr.CodeSymbol,
 			"no registry available for symbol").WithPath(s.Path())
 	}
-	return e.registry.ResolveSymbol(s.Name, s.Path())
+	return e.hostResolveSymbol(s.Name, s.Path())
 }
 
 func (e *Executor) evalMethodValue(m *ast.MethodValue) (types.Value, error) {
@@ -108,7 +109,7 @@ func (e *Executor) evalMethodValue(m *ast.MethodValue) (types.Value, error) {
 		return types.Value{}, err
 	}
 	if e.registry != nil {
-		return e.registry.BindMethodValue(e.ctx, recv, m.Name, m.Path())
+		return e.hostBindMethodValue(recv, m.Name, m.Path())
 	}
 	if recv.IsNull() {
 		return types.Value{}, werr.Newf(werr.CodeNilReceiver,
@@ -124,7 +125,7 @@ func (e *Executor) evalMethodValue(m *ast.MethodValue) (types.Value, error) {
 		return types.Value{}, werr.Newf(werr.CodeSymbol,
 			"method %q not found on %s", m.Name, recv.TypeName()).WithPath(m.Path())
 	}
-	return types.NewValue(funcTypeName(mv.Type()), mv.Interface()), nil
+	return types.NewValue(funcTypeName(e.Level(), mv.Type()), mv.Interface()), nil
 }
 
 func (e *Executor) evalZero(z *ast.Zero) (types.Value, error) {
@@ -132,9 +133,17 @@ func (e *Executor) evalZero(z *ast.Zero) (types.Value, error) {
 		return v, nil
 	}
 	if e.registry == nil {
-		return zeroPrimitive(z.TypeName, z.Path())
+		return zeroPrimitiveAt(e.Level(), z.TypeName, z.Path())
 	}
 	return e.registryZero(z.TypeName, z.Path())
+}
+
+// intResult 是 Go 里 len、cap、copy 这类内建返回的 int：v2 是独立的 int 类型，v1 是 int64。
+func (e *Executor) intResult(n int) types.Value {
+	if e.Level() == capability.V2 {
+		return types.NewValue(types.TInt, n)
+	}
+	return types.NewValue(types.TInt64, int64(n))
 }
 
 // pkgRef is a runtime marker for package receivers.
@@ -315,7 +324,7 @@ func (e *Executor) prepareHostCall(c *ast.Call) (preparedHostCall, error) {
 }
 
 func (e *Executor) invokePreparedHostCall(c preparedHostCall) (types.Value, error) {
-	return e.registry.Invoke(e.ctx, c.op, c.recv, c.args, c.path)
+	return e.hostInvoke(c.op, c.recv, c.args, c.path)
 }
 
 func (e *Executor) prepareCallArg(n ast.Node) (types.Value, error) {
@@ -334,7 +343,7 @@ func (e *Executor) prepareCallArg(n ast.Node) (types.Value, error) {
 				"cannot assign to read-only variable %q", out.Name).WithPath(out.Path())
 		}
 		if rootName != out.Name {
-			pathValue, ok := e.scope.LookupPath(out.Name)
+			pathValue, ok := e.scope.LookupPathAt(e.Level(), out.Name)
 			if !ok {
 				return types.Value{}, werr.Newf(werr.CodeSymbol,
 					"out variable path %q not found", out.Name).WithPath(out.Path())
@@ -353,6 +362,19 @@ func (e *Executor) prepareCallArg(n ast.Node) (types.Value, error) {
 		return types.NewValue(types.TOut, arg), nil
 	}
 	return e.Eval(n)
+}
+
+// zeroPrimitiveAt 按语义级别给基础类型的零值：v2 额外有 int、uint，v1 对它们报「未注册」（冻结）。
+func zeroPrimitiveAt(level capability.Level, typeName, path string) (types.Value, error) {
+	if level == capability.V2 {
+		switch typeName {
+		case types.TInt:
+			return types.NewValue(types.TInt, int(0)), nil
+		case types.TUint:
+			return types.NewValue(types.TUint, uint(0)), nil
+		}
+	}
+	return zeroPrimitive(typeName, path)
 }
 
 func zeroPrimitive(typeName, path string) (types.Value, error) {
@@ -391,16 +413,30 @@ func zeroPrimitive(typeName, path string) (types.Value, error) {
 		"type %q not registered", typeName).WithPath(path)
 }
 
-func funcTypeName(rt reflect.Type) string {
+func funcTypeName(level capability.Level, rt reflect.Type) string {
 	params := make([]string, 0, rt.NumIn())
 	returns := make([]string, 0, rt.NumOut())
 	for i := 0; i < rt.NumIn(); i++ {
-		params = append(params, reflectTypeName(rt.In(i)))
+		params = append(params, reflectTypeNameAt(level, rt.In(i)))
 	}
 	for i := 0; i < rt.NumOut(); i++ {
-		returns = append(returns, reflectTypeName(rt.Out(i)))
+		returns = append(returns, reflectTypeNameAt(level, rt.Out(i)))
 	}
 	return types.FuncType(params, returns)
+}
+
+// reflectTypeNameAt 按语义级别由 Go 类型推断语言类型名：v2 的 int、uint 是独立类型，
+// v1 的 int 是 int64（uint 没有对应，沿用 AutoHostTypeName）。
+func reflectTypeNameAt(level capability.Level, rt reflect.Type) string {
+	if level == capability.V2 {
+		switch rt.Kind() {
+		case reflect.Int:
+			return types.TInt
+		case reflect.Uint:
+			return types.TUint
+		}
+	}
+	return reflectTypeName(rt)
 }
 
 func reflectTypeName(rt reflect.Type) string {
@@ -654,6 +690,19 @@ func arithSame(op string, a, b types.Value) (types.Value, error) {
 		return numI32(op, a.Go().(int32), b.Go().(int32))
 	case types.TInt64:
 		return numI64(op, a.Go().(int64), b.Go().(int64))
+	case types.TInt:
+		// int 在 v2 的载体是 Go 的 int（64 位），按 int64 运算后换回 int。
+		r, err := numI64(op, int64(a.Go().(int)), int64(b.Go().(int)))
+		if err != nil {
+			return r, err
+		}
+		return types.NewValue(types.TInt, int(r.Go().(int64))), nil
+	case types.TUint:
+		r, err := numU64(op, uint64(a.Go().(uint)), uint64(b.Go().(uint)))
+		if err != nil {
+			return r, err
+		}
+		return types.NewValue(types.TUint, uint(r.Go().(uint64))), nil
 	case types.TUint8:
 		return numU8(op, a.Go().(uint8), b.Go().(uint8))
 	case types.TUint16:
@@ -993,6 +1042,10 @@ func compareValues(a, b types.Value) (int, error) {
 		return cmpInt64(int64(a.Go().(int32)), int64(b.Go().(int32))), nil
 	case types.TInt64:
 		return cmpInt64(a.Go().(int64), b.Go().(int64)), nil
+	case types.TInt:
+		return cmpInt64(int64(a.Go().(int)), int64(b.Go().(int))), nil
+	case types.TUint:
+		return cmpUint64(uint64(a.Go().(uint)), uint64(b.Go().(uint))), nil
 	case types.TUint8:
 		return cmpUint64(uint64(a.Go().(uint8)), uint64(b.Go().(uint8))), nil
 	case types.TUint16:

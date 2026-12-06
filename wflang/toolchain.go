@@ -531,7 +531,7 @@ func (p *Program) EvalAt(ctx context.Context, path string, opts RunOptions) (Val
 		return Value{}, werr.Newf(werr.CodeSymbol,
 			"EvalAt: no node at path %q", path)
 	}
-	scope, err := buildScope(opts.Vars, opts.VarOptions)
+	scope, err := buildScope(p.Level(), opts.Vars, opts.VarOptions)
 	if err != nil {
 		return Value{}, err
 	}
@@ -1512,7 +1512,7 @@ func (e *Engine) TraceProgram(ctx context.Context, src []byte,
 		return Value{}, nil, err
 	}
 	tr := &tracingRegistry{inner: e.opts.Registry, events: []TraceEvent{}}
-	scope, err := buildScope(opts.Vars, opts.VarOptions)
+	scope, err := buildScope(prog.Level(), opts.Vars, opts.VarOptions)
 	if err != nil {
 		return Value{}, nil, err
 	}
@@ -1536,8 +1536,22 @@ type tracingRegistry struct {
 
 func (t *tracingRegistry) Invoke(ctx context.Context, op string, recv types.Value,
 	args []types.Value, path string) (types.Value, error) {
+	return t.InvokeAt(ctx, capability.V1, op, recv, args, path)
+}
+
+// InvokeAt 按语义级别调用被包装的注册表（它不支持级别时按 v1）。
+func (t *tracingRegistry) InvokeAt(ctx context.Context, level capability.Level, op string, recv types.Value,
+	args []types.Value, path string) (types.Value, error) {
 	ev := TraceEvent{Path: path, Op: op}
-	v, err := t.inner.Invoke(ctx, op, recv, args, path)
+	var v types.Value
+	var err error
+	if h, ok := t.inner.(interface {
+		InvokeAt(context.Context, capability.Level, string, types.Value, []types.Value, string) (types.Value, error)
+	}); ok {
+		v, err = h.InvokeAt(ctx, level, op, recv, args, path)
+	} else {
+		v, err = t.inner.Invoke(ctx, op, recv, args, path)
+	}
 	if err != nil {
 		ev.Error = err.Error()
 	} else {
@@ -1550,8 +1564,22 @@ func (t *tracingRegistry) Invoke(ctx context.Context, op string, recv types.Valu
 
 func (t *tracingRegistry) CallValue(ctx context.Context, fn types.Value,
 	args []types.Value, path string) (types.Value, error) {
+	return t.CallValueAt(ctx, capability.V1, fn, args, path)
+}
+
+// CallValueAt 按语义级别调用被包装的注册表（它不支持级别时按 v1）。
+func (t *tracingRegistry) CallValueAt(ctx context.Context, level capability.Level, fn types.Value,
+	args []types.Value, path string) (types.Value, error) {
 	ev := TraceEvent{Path: path, Op: "call"}
-	v, err := t.inner.CallValue(ctx, fn, args, path)
+	var v types.Value
+	var err error
+	if h, ok := t.inner.(interface {
+		CallValueAt(context.Context, capability.Level, types.Value, []types.Value, string) (types.Value, error)
+	}); ok {
+		v, err = h.CallValueAt(ctx, level, fn, args, path)
+	} else {
+		v, err = t.inner.CallValue(ctx, fn, args, path)
+	}
 	if err != nil {
 		ev.Error = err.Error()
 	} else {
@@ -1563,10 +1591,28 @@ func (t *tracingRegistry) CallValue(ctx context.Context, fn types.Value,
 }
 
 func (t *tracingRegistry) BindMethodValue(ctx context.Context, recv types.Value, name, path string) (types.Value, error) {
+	return t.BindMethodValueAt(ctx, capability.V1, recv, name, path)
+}
+
+func (t *tracingRegistry) BindMethodValueAt(ctx context.Context, level capability.Level, recv types.Value, name, path string) (types.Value, error) {
+	if h, ok := t.inner.(interface {
+		BindMethodValueAt(context.Context, capability.Level, types.Value, string, string) (types.Value, error)
+	}); ok {
+		return h.BindMethodValueAt(ctx, level, recv, name, path)
+	}
 	return t.inner.BindMethodValue(ctx, recv, name, path)
 }
 
 func (t *tracingRegistry) ResolveSymbol(name, path string) (types.Value, error) {
+	return t.ResolveSymbolAt(capability.V1, name, path)
+}
+
+func (t *tracingRegistry) ResolveSymbolAt(level capability.Level, name, path string) (types.Value, error) {
+	if h, ok := t.inner.(interface {
+		ResolveSymbolAt(capability.Level, string, string) (types.Value, error)
+	}); ok {
+		return h.ResolveSymbolAt(level, name, path)
+	}
 	return t.inner.ResolveSymbol(name, path)
 }
 

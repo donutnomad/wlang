@@ -1,0 +1,43 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "n": {
+          "literal": {
+            "type": "int",
+            "value": "3"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "arr.make": [
+          {
+            "literal": {
+              "type": "string",
+              "value": "int"
+            }
+          },
+          {
+            "var": "n"
+          },
+          {
+            "-": [
+              {
+                "var": "n"
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "1"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

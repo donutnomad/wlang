@@ -1385,11 +1385,11 @@ func (t *translator) rangeInt(x *ast.RangeStmt, key string) ([]any, error) {
 	}
 	// The index has n's type (int32, uint8, ...), like Go; untyped n and int
 	// are int64.
-	indexType := "int64"
+	indexType := t.defaultIntType()
 	if t.info != nil {
 		if typ := t.info.TypeOf(x.X); typ != nil {
 			if basic, ok := typ.Underlying().(*gotypes.Basic); ok && basic.Info()&gotypes.IsInteger != 0 {
-				indexType = basicLiteralType(basic)
+				indexType = basicLiteralTypeAt(t.level, basic)
 			}
 		}
 	}
@@ -1770,7 +1770,7 @@ func (t *translator) expr(e ast.Expr) (any, error) {
 		}
 		args := []any{target}
 		if x.Low == nil {
-			args = append(args, lit("int64", "0"))
+			args = append(args, lit(t.defaultIntType(), "0"))
 		} else {
 			low, err := t.expr(x.Low)
 			if err != nil {
@@ -1804,7 +1804,7 @@ func (t *translator) basicLit(x *ast.BasicLit) (any, error) {
 		}
 		return lit("string", s), nil
 	case token.INT:
-		return lit("int64", x.Value), nil
+		return lit(t.defaultIntType(), x.Value), nil
 	case token.FLOAT:
 		return lit("float64", x.Value), nil
 	default:
@@ -2106,7 +2106,7 @@ func (t *translator) functionFieldTypeName(expr ast.Expr) string {
 			}
 		}
 	}
-	return typeName(expr)
+	return typeNameAt(t.level, expr)
 }
 
 func (t *translator) makeExpr(x *ast.CallExpr) (any, error) {
@@ -2122,7 +2122,7 @@ func (t *translator) makeExpr(x *ast.CallExpr) (any, error) {
 	if !ok {
 		return nil, t.unsupported("syntax.make.form", x.Args[0], "make supports only channel types", "")
 	}
-	elem := typeName(chType.Value)
+	elem := typeNameAt(t.level, chType.Value)
 	if elem == "" {
 		return nil, t.unsupported("syntax.make.form", chType.Value, "channel element type is not supported", "")
 	}
@@ -2302,7 +2302,7 @@ func (t *translator) arrayLiteral(x *ast.CompositeLit, elem string) (any, error)
 				return nil, t.unsupported("syntax.composite.array-key", kv.Key, "array literal key must be an integer literal", "")
 			}
 			for len(items) <= idx {
-				items = append(items, zeroForTypeName(elem))
+				items = append(items, zeroForTypeName(t.level, elem))
 			}
 			v, err := t.expr(kv.Value)
 			if err != nil {
@@ -2541,7 +2541,7 @@ func intLiteralIndex(e ast.Expr) (int, bool) {
 	return n, true
 }
 
-func zeroForTypeName(typ string) any {
+func zeroForTypeName(level capability.Level, typ string) any {
 	switch typ {
 	case "string":
 		return lit("string", "")
@@ -2551,6 +2551,11 @@ func zeroForTypeName(typ string) any {
 		return lit(typ, "0")
 	case "int64", "int32", "int16", "int8", "uint64", "uint32", "uint16", "uint8":
 		return lit(typ, "0")
+	case "int", "uint":
+		if level == capability.V2 {
+			return lit(typ, "0")
+		}
+		return zeroNode(typ)
 	case "error", "any", "":
 		return lit("null", nil)
 	default:
@@ -2640,33 +2645,34 @@ func selectorRootIdent(e ast.Expr) (*ast.Ident, bool) {
 	return nil, false
 }
 
-func typeName(e ast.Expr) string {
+// typeNameAt 是不依赖类型信息的类型表达式名；v2 下 int、uint 是独立的类型名。
+func typeNameAt(level capability.Level, e ast.Expr) string {
 	switch x := e.(type) {
 	case *ast.Ident:
-		return goTypeToWlang(x.Name)
+		return goTypeToWlangAt(level, x.Name)
 	case *ast.SelectorExpr:
 		return selectorPath(x)
 	case *ast.ArrayType:
-		elem := typeName(x.Elt)
+		elem := typeNameAt(level, x.Elt)
 		if elem == "" {
 			return ""
 		}
 		return "array<" + elem + ">"
 	case *ast.MapType:
-		key := typeName(x.Key)
-		val := typeName(x.Value)
+		key := typeNameAt(level, x.Key)
+		val := typeNameAt(level, x.Value)
 		if key == "" || val == "" {
 			return ""
 		}
 		return "map<" + key + "," + val + ">"
 	case *ast.StarExpr:
-		elem := typeName(x.X)
+		elem := typeNameAt(level, x.X)
 		if elem == "" {
 			return ""
 		}
 		return "*" + elem
 	case *ast.FuncType:
-		params, returns, ok := funcTypeParts(x)
+		params, returns, ok := funcTypePartsAt(level, x)
 		if !ok {
 			return ""
 		}
@@ -2685,8 +2691,8 @@ func (t *translator) typeName(e ast.Expr) string {
 	}
 	switch x := e.(type) {
 	case *ast.Ident:
-		if isPredeclaredTypeName(x.Name) {
-			return goTypeToWlang(x.Name)
+		if isPredeclaredTypeName(x.Name) || (t.level == capability.V2 && x.Name == "uint") {
+			return goTypeToWlangAt(t.level, x.Name)
 		}
 		if t.localPackageName != "" {
 			return t.localPackageName + "." + x.Name
@@ -2790,11 +2796,11 @@ func (t *translator) funcTypeParts(x *ast.FuncType) ([]string, []string, bool) {
 	return params, returns, true
 }
 
-func funcTypeParts(x *ast.FuncType) ([]string, []string, bool) {
+func funcTypePartsAt(level capability.Level, x *ast.FuncType) ([]string, []string, bool) {
 	params := []string{}
 	if x.Params != nil {
 		for _, field := range x.Params.List {
-			typ := typeName(field.Type)
+			typ := typeNameAt(level, field.Type)
 			if typ == "" {
 				return nil, nil, false
 			}
@@ -2810,7 +2816,7 @@ func funcTypeParts(x *ast.FuncType) ([]string, []string, bool) {
 	returns := []string{}
 	if x.Results != nil {
 		for _, field := range x.Results.List {
-			typ := typeName(field.Type)
+			typ := typeNameAt(level, field.Type)
 			if typ == "" {
 				return nil, nil, false
 			}
@@ -2824,6 +2830,15 @@ func funcTypeParts(x *ast.FuncType) ([]string, []string, bool) {
 		}
 	}
 	return params, returns, true
+}
+
+// goTypeToWlangAt 是 Go 预声明类型名对应的 WLang 类型名：v2 下 int、uint 是独立的类型，
+// v1 把 int 映射为 int64。
+func goTypeToWlangAt(level capability.Level, name string) string {
+	if level == capability.V2 && (name == "int" || name == "uint") {
+		return name
+	}
+	return goTypeToWlang(name)
 }
 
 func goTypeToWlang(name string) string {
@@ -2872,6 +2887,11 @@ func (t *translator) zeroLiteral(e ast.Expr) any {
 		return lit(typ, "0")
 	case "int64", "int32", "int16", "int8", "uint64", "uint32", "uint16", "uint8":
 		return lit(typ, "0")
+	case "int", "uint":
+		if t.level == capability.V2 {
+			return lit(typ, "0")
+		}
+		return zeroNode(typ)
 	case "error", "any", "":
 		return lit("null", nil)
 	default:

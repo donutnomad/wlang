@@ -1,0 +1,75 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "f": {
+          "literal": {
+            "type": "float64",
+            "value": "3.9"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "n": {
+          "num.convert": [
+            {
+              "var": "f"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "a": {
+          "var": "n"
+        }
+      }
+    },
+    {
+      "let": [
+        [
+          "_",
+          "ok"
+        ],
+        {
+          "type.assert.ok": [
+            {
+              "var": "a"
+            },
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "var": "n"
+            },
+            {
+              "var": "ok"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

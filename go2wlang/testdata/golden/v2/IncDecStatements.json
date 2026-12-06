@@ -1,0 +1,74 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "i": {
+          "literal": {
+            "type": "int",
+            "value": "5"
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "i": {
+          "+": [
+            {
+              "var": "i"
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "j": {
+          "literal": {
+            "type": "int",
+            "value": "5"
+          }
+        }
+      }
+    },
+    {
+      "set": {
+        "j": {
+          "-": [
+            {
+              "var": "j"
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "int",
+          "items": [
+            {
+              "var": "i"
+            },
+            {
+              "var": "j"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

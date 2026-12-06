@@ -1,0 +1,117 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "out": {
+          "array": {
+            "elem": "int",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "foreach": {
+        "as": "v",
+        "do": [
+          {
+            "if": {
+              "cond": {
+                "==": [
+                  {
+                    "var": "v"
+                  },
+                  {
+                    "literal": {
+                      "type": "int",
+                      "value": "3"
+                    }
+                  }
+                ]
+              },
+              "else": [
+                {
+                  "if": {
+                    "cond": {
+                      "==": [
+                        {
+                          "var": "v"
+                        },
+                        {
+                          "literal": {
+                            "type": "int",
+                            "value": "1"
+                          }
+                        }
+                      ]
+                    },
+                    "then": [
+                      {
+                        "continue": "loop"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "then": [
+                {
+                  "break": "loop"
+                }
+              ]
+            }
+          },
+          {
+            "expr": {
+              "arr.push": [
+                {
+                  "var": "out"
+                },
+                {
+                  "var": "v"
+                }
+              ]
+            }
+          }
+        ],
+        "label": "loop",
+        "target": {
+          "array": {
+            "elem": "int",
+            "items": [
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "1"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "2"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "3"
+                }
+              },
+              {
+                "literal": {
+                  "type": "int",
+                  "value": "4"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "var": "out"
+      }
+    }
+  ]
+}

@@ -1,0 +1,247 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "send": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "var": "v"
+                }
+              }
+            ],
+            "params": [
+              [
+                "v",
+                "any"
+              ]
+            ],
+            "returns": [
+              "any"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "call": {
+          "args": [
+            {
+              "struct": [
+                "differential.Envelope",
+                {
+                  "Payload": {
+                    "map": {
+                      "entries": [
+                        [
+                          {
+                            "literal": {
+                              "type": "string",
+                              "value": "p"
+                            }
+                          },
+                          {
+                            "struct": [
+                              "differential.Parcel",
+                              {
+                                "Weight": {
+                                  "literal": {
+                                    "type": "int",
+                                    "value": "1"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      ],
+                      "type": [
+                        "string",
+                        "differential.Parcel"
+                      ]
+                    }
+                  },
+                  "Route": {
+                    "array": {
+                      "elem": "differential.Hop",
+                      "items": [
+                        {
+                          "struct": [
+                            "differential.Hop",
+                            {
+                              "Note": {
+                                "literal": {
+                                  "type": "boolean",
+                                  "value": "true"
+                                }
+                              },
+                              "Parcels": {
+                                "array": {
+                                  "elem": "differential.Parcel",
+                                  "items": [
+                                    {
+                                      "struct": [
+                                        "differential.Parcel",
+                                        {
+                                          "Weight": {
+                                            "literal": {
+                                              "type": "int",
+                                              "value": "3"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              },
+                              "Station": {
+                                "literal": {
+                                  "type": "string",
+                                  "value": "a"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "struct": [
+                            "differential.Hop",
+                            {
+                              "Note": {
+                                "struct": [
+                                  "differential.Parcel",
+                                  {
+                                    "Weight": {
+                                      "literal": {
+                                        "type": "int",
+                                        "value": "9"
+                                      }
+                                    }
+                                  }
+                                ]
+                              },
+                              "Station": {
+                                "literal": {
+                                  "type": "string",
+                                  "value": "b"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "struct": [
+                            "differential.Hop",
+                            {}
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "fn": {
+            "var": "send"
+          }
+        }
+      }
+    }
+  ],
+  "types": {
+    "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel",
+      "fingerprint": "0aabb8c8fee969940f52b3370f43fc5f028645e50fc43e08973098c3ee539574",
+      "id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel",
+      "kind": "pointer",
+      "language_name": "*differential.Parcel"
+    },
+    "[1]github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel",
+      "fingerprint": "16d9b942d0c03c6ba11609d23e38e2a6e324b69f0761efae42f64f237c6939a7",
+      "id": "[1]github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel",
+      "kind": "array",
+      "language_name": "array\u003cdifferential.Parcel\u003e",
+      "length": 1
+    },
+    "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Hop": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Hop",
+      "fingerprint": "9b03373c94d7693926a083ff89cd12f7981ec9eafcdf5671374da2ae8a07c098",
+      "id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Hop",
+      "kind": "slice",
+      "language_name": "array\u003cdifferential.Hop\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Envelope": {
+      "fields": [
+        {
+          "go_name": "Route",
+          "json_name": "Route",
+          "type_id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.Hop"
+        },
+        {
+          "go_name": "Payload",
+          "json_name": "Payload",
+          "type_id": "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel"
+        }
+      ],
+      "fingerprint": "17b2f4ae080e22d0d5b5583b830416e73f2c4df2216299a373327d85e3230250",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Envelope",
+      "kind": "record",
+      "language_name": "differential.Envelope"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Hop": {
+      "fields": [
+        {
+          "go_name": "Station",
+          "json_name": "Station",
+          "type_id": "string"
+        },
+        {
+          "go_name": "Parcels",
+          "json_name": "Parcels",
+          "type_id": "[1]github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel"
+        },
+        {
+          "go_name": "Note",
+          "json_name": "Note",
+          "type_id": "any"
+        }
+      ],
+      "fingerprint": "f32ef11fdeb43b304e64ac0d943345a7bdd448139d62560d51bc4a700eccba52",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Hop",
+      "kind": "record",
+      "language_name": "differential.Hop"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel": {
+      "fields": [
+        {
+          "go_name": "Weight",
+          "json_name": "Weight",
+          "type_id": "int"
+        },
+        {
+          "go_name": "Next",
+          "json_name": "Next",
+          "type_id": "*github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel"
+        }
+      ],
+      "fingerprint": "94b466e69381d83982b20f1a92050a60c4e677d1792b0bec5861bdf81f12da73",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel",
+      "kind": "record",
+      "language_name": "differential.Parcel"
+    },
+    "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel",
+      "fingerprint": "8f23b3f185c0791300b4ecba9bd3164d35cbea99ec4288f7f9787acb8cc1ac5a",
+      "id": "map[string]github.com/donutnomad/wlang/go2wlang/testdata/differential.Parcel",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,differential.Parcel\u003e"
+    }
+  }
+}

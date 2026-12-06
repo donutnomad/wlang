@@ -1,0 +1,141 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_applyTwice": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "call": {
+                    "args": [
+                      {
+                        "call": {
+                          "args": [
+                            {
+                              "var": "n"
+                            }
+                          ],
+                          "fn": {
+                            "var": "f"
+                          }
+                        }
+                      }
+                    ],
+                    "fn": {
+                      "var": "f"
+                    }
+                  }
+                }
+              }
+            ],
+            "params": [
+              [
+                "f",
+                "func\u003c(int)-\u003eint\u003e"
+              ],
+              [
+                "n",
+                "int"
+              ]
+            ],
+            "returns": [
+              "int"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_func_double": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "*": [
+                    {
+                      "var": "n"
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "2"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "n",
+                "int"
+              ]
+            ],
+            "returns": [
+              "int"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "call": {
+          "args": [
+            {
+              "fn": {
+                "do": [
+                  {
+                    "return": {
+                      "+": [
+                        {
+                          "call": {
+                            "args": [
+                              {
+                                "var": "n"
+                              }
+                            ],
+                            "fn": {
+                              "var": "__wlang_func_double"
+                            }
+                          }
+                        },
+                        {
+                          "literal": {
+                            "type": "int",
+                            "value": "1"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "params": [
+                  [
+                    "n",
+                    "int"
+                  ]
+                ],
+                "returns": [
+                  "int"
+                ]
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "3"
+              }
+            }
+          ],
+          "fn": {
+            "var": "__wlang_func_applyTwice"
+          }
+        }
+      }
+    }
+  ]
+}

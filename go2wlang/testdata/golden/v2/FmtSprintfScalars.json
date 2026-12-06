@@ -1,0 +1,503 @@
+{
+  "imports": [
+    "fmt"
+  ],
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "small": {
+          "literal": {
+            "type": "int8",
+            "value": "-5"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "code": {
+          "literal": {
+            "type": "uint16",
+            "value": "255"
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "ratio": {
+          "literal": {
+            "type": "float32",
+            "value": "0.25"
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "string",
+          "items": [
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "order-%d"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "42"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%05d|%-4d|%+d|% d"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "42"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "7"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "3"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "9"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%v %v %v %v"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "1"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "s"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "boolean",
+                    "value": "true"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "2.5"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%+v"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "-3"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%s|%10s|%-6s|"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "go"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "right"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "left"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%x %X %x %#x %o %b"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "255"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "255"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "hi"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "255"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "8"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "5"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%t %v"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "boolean",
+                    "value": "false"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "boolean",
+                    "value": "true"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%05.2f|%.3e|%g|%G|%8.3f|%F"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "3.14159"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "123456.789"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "1e+21"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "1e-07"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "-2.5"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "1.5"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%v %v %v"
+                  }
+                },
+                {
+                  "var": "small"
+                },
+                {
+                  "var": "code"
+                },
+                {
+                  "var": "ratio"
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%d%%"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "50"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "plain"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%v|%s"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "paid"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "open"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%d"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "int",
+                    "value": "3"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%v"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "0.3333333333333333"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%.2f"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "float64",
+                    "value": "2.675"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%s"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "ünï"
+                  }
+                }
+              ]
+            },
+            {
+              "Sprintf": [
+                {
+                  "pkg": "fmt"
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "%x"
+                  }
+                },
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "ü"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level": {
+      "fingerprint": "3708a9c28f217ad4641eaeddc8083ada17c42a606ba22b6e05abfcee9e1cd2be",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Level",
+      "kind": "alias",
+      "language_name": "differential.Level",
+      "underlying": "int"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status": {
+      "fingerprint": "e360854d43cb3d9615fd7470b7b97d0f6f1f48943dae23e99193d62c5d65106a",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
+      "kind": "alias",
+      "language_name": "differential.Status",
+      "underlying": "string"
+    }
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_kindOf": {
+          "fn": {
+            "do": [
+              {
+                "if": {
+                  "cond": {
+                    "type.is": [
+                      {
+                        "var": "x"
+                      },
+                      {
+                        "literal": {
+                          "type": "string",
+                          "value": "int64"
+                        }
+                      }
+                    ]
+                  },
+                  "else": [
+                    {
+                      "if": {
+                        "cond": {
+                          "type.is": [
+                            {
+                              "var": "x"
+                            },
+                            {
+                              "literal": {
+                                "type": "string",
+                                "value": "int64"
+                              }
+                            }
+                          ]
+                        },
+                        "else": [
+                          {
+                            "if": {
+                              "cond": {
+                                "type.is": [
+                                  {
+                                    "var": "x"
+                                  },
+                                  {
+                                    "literal": {
+                                      "type": "string",
+                                      "value": "uint64"
+                                    }
+                                  }
+                                ]
+                              },
+                              "else": [
+                                {
+                                  "if": {
+                                    "cond": {
+                                      "type.is": [
+                                        {
+                                          "var": "x"
+                                        },
+                                        {
+                                          "literal": {
+                                            "type": "string",
+                                            "value": "differential.uint"
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "then": [
+                                      {
+                                        "return": {
+                                          "literal": {
+                                            "type": "string",
+                                            "value": "uint"
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ],
+                              "then": [
+                                {
+                                  "return": {
+                                    "literal": {
+                                      "type": "string",
+                                      "value": "uint64"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ],
+                        "then": [
+                          {
+                            "return": {
+                              "literal": {
+                                "type": "string",
+                                "value": "int"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "then": [
+                    {
+                      "return": {
+                        "literal": {
+                          "type": "string",
+                          "value": "int64"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "return": {
+                  "literal": {
+                    "type": "string",
+                    "value": "other"
+                  }
+                }
+              }
+            ],
+            "params": [
+              [
+                "x",
+                "any"
+              ]
+            ],
+            "returns": [
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "string",
+          "items": [
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_kindOf"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "int64",
+                      "value": "1"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_kindOf"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "uint64",
+                      "value": "1"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_kindOf"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "uint64",
+                      "value": "1"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_kindOf"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "literal": {
+                      "type": "int32",
+                      "value": "1"
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_kindOf"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
