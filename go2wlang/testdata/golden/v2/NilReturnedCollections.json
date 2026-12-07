@@ -1,0 +1,119 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_nilSlice": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "zero": "array\u003cint\u003e"
+                }
+              }
+            ],
+            "params": [],
+            "returns": [
+              "array\u003cint\u003e"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_func_nilMap": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "zero": "map\u003cstring,int\u003e"
+                }
+              }
+            ],
+            "params": [],
+            "returns": [
+              "map\u003cstring,int\u003e"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "xs": {
+          "call": {
+            "args": [],
+            "fn": {
+              "var": "__wlang_func_nilSlice"
+            }
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "m": {
+          "call": {
+            "args": [],
+            "fn": {
+              "var": "__wlang_func_nilMap"
+            }
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "xs"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "arr.len": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "map.len": [
+                {
+                  "var": "m"
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "var": "m"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

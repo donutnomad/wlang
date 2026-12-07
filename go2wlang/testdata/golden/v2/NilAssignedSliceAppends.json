@@ -1,0 +1,108 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "zero": "array\u003cint\u003e"
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "xs"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "let": {
+        "ys": {
+          "zero": "array\u003cint\u003e"
+        }
+      }
+    },
+    {
+      "set": {
+        "ys": {
+          "zero": "array\u003cint\u003e"
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "ys"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "ys"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "arr.len": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "arr.len": [
+                {
+                  "var": "ys"
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "var": "ys"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

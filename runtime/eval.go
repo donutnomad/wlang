@@ -540,6 +540,7 @@ func init() {
 		"type.retag":     typeRetag,
 		"iface.nil":      ifaceNil,
 		"iface.eq":       ifaceEq,
+		"coll.nil":       collNil,
 		"copy":           copyBuiltin,
 		"complex":        complexBuiltin,
 		"real":           realBuiltin,

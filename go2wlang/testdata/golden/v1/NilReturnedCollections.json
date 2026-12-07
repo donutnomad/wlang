@@ -1,0 +1,137 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_nilSlice": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              }
+            ],
+            "params": [],
+            "returns": [
+              "array\u003cint64\u003e"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_func_nilMap": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              }
+            ],
+            "params": [],
+            "returns": [
+              "map\u003cstring,int64\u003e"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "xs": {
+          "call": {
+            "args": [],
+            "fn": {
+              "var": "__wlang_func_nilSlice"
+            }
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "m": {
+          "call": {
+            "args": [],
+            "fn": {
+              "var": "__wlang_func_nilMap"
+            }
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "xs"
+          },
+          {
+            "literal": {
+              "type": "int64",
+              "value": "4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "arr.len": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "map.len": [
+                {
+                  "var": "m"
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "m"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

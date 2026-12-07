@@ -1,0 +1,74 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "build": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "zero": "array\u003cint\u003e"
+                }
+              }
+            ],
+            "params": [],
+            "returns": [
+              "array\u003cint\u003e"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "xs": {
+          "call": {
+            "args": [],
+            "fn": {
+              "var": "build"
+            }
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "xs"
+          },
+          {
+            "literal": {
+              "type": "int",
+              "value": "5"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "arr.len": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "var": "xs"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

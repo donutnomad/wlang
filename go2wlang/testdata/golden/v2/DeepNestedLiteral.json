@@ -190,10 +190,7 @@
                             }
                           },
                           {
-                            "literal": {
-                              "type": "null",
-                              "value": null
-                            }
+                            "zero": "array\u003cdifferential.Level3\u003e"
                           }
                         ]
                       ],

@@ -1,0 +1,252 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "byKey": {
+          "map": {
+            "entries": [
+              [
+                {
+                  "literal": {
+                    "type": "string",
+                    "value": "k"
+                  }
+                },
+                {
+                  "zero": "array\u003cint\u003e"
+                }
+              ]
+            ],
+            "type": [
+              "string",
+              "array\u003cint\u003e"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "nested": {
+          "array": {
+            "elem": "array\u003cint\u003e",
+            "items": [
+              {
+                "zero": "array\u003cint\u003e"
+              },
+              {
+                "array": {
+                  "elem": "int",
+                  "items": [
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "h": {
+          "struct": [
+            "differential.NilHolder",
+            {
+              "Attrs": {
+                "zero": "map\u003cstring,int\u003e"
+              },
+              "Items": {
+                "zero": "array\u003cint\u003e"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "rows": {
+          "array": {
+            "elem": "differential.NilHolder",
+            "items": [
+              {
+                "struct": [
+                  "differential.NilHolder",
+                  {
+                    "Items": {
+                      "zero": "array\u003cint\u003e"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "row": {
+          "arr.get": [
+            {
+              "var": "rows"
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "0"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "arr.len": [
+                {
+                  "map.value": [
+                    {
+                      "var": "byKey"
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "k"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "map.value": [
+                    {
+                      "var": "byKey"
+                    },
+                    {
+                      "literal": {
+                        "type": "string",
+                        "value": "k"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "nested"
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "0"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "arr.get": [
+                    {
+                      "var": "nested"
+                    },
+                    {
+                      "literal": {
+                        "type": "int",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "var": "h.Items"
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "var": "h.Attrs"
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "var": "row.Items"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.NilHolder": {
+      "elem": "github.com/donutnomad/wlang/go2wlang/testdata/differential.NilHolder",
+      "fingerprint": "cb493df9fbfa6c0c59e28696443f738078293992a212d24add7ae1e75a0f0b53",
+      "id": "[]github.com/donutnomad/wlang/go2wlang/testdata/differential.NilHolder",
+      "kind": "slice",
+      "language_name": "array\u003cdifferential.NilHolder\u003e"
+    },
+    "[]int": {
+      "elem": "int",
+      "fingerprint": "31c79fb846a12d61c2c05a786317fdb6e5cbcb924a6f852013315414d2429215",
+      "id": "[]int",
+      "kind": "slice",
+      "language_name": "array\u003cint\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.NilHolder": {
+      "fields": [
+        {
+          "go_name": "Items",
+          "json_name": "Items",
+          "type_id": "[]int"
+        },
+        {
+          "go_name": "Attrs",
+          "json_name": "Attrs",
+          "type_id": "map[string]int"
+        }
+      ],
+      "fingerprint": "84db71c8c7c78aac578e19d6c3b14ab42ef9a4f0d6d3ac862238a6ce411e1fe1",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.NilHolder",
+      "kind": "record",
+      "language_name": "differential.NilHolder"
+    },
+    "map[string]int": {
+      "elem": "int",
+      "fingerprint": "87fafcfc26acfdb54d9a93bd8a055cfb5fec78047bfae1b944a90cae1ec6e85a",
+      "id": "map[string]int",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,int\u003e"
+    }
+  }
+}

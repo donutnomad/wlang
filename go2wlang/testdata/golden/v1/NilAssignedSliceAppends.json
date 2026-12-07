@@ -1,0 +1,126 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "literal": {
+            "type": "null",
+            "value": null
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "xs"
+          },
+          {
+            "literal": {
+              "type": "int64",
+              "value": "1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "let": {
+        "ys": {
+          "zero": "array\u003cint64\u003e"
+        }
+      }
+    },
+    {
+      "set": {
+        "ys": {
+          "literal": {
+            "type": "null",
+            "value": null
+          }
+        }
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "ys"
+          },
+          {
+            "literal": {
+              "type": "int64",
+              "value": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expr": {
+        "arr.push": [
+          {
+            "var": "ys"
+          },
+          {
+            "literal": {
+              "type": "int64",
+              "value": "3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "any",
+          "items": [
+            {
+              "arr.len": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "arr.len": [
+                {
+                  "var": "ys"
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "xs"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "ys"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

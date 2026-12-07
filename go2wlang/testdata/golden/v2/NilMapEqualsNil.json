@@ -1,0 +1,59 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "m": {
+          "zero": "map\u003cstring,int\u003e"
+        }
+      }
+    },
+    {
+      "let": {
+        "empty": {
+          "map": {
+            "entries": [],
+            "type": [
+              "string",
+              "int"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "coll.nil": [
+                {
+                  "var": "m"
+                }
+              ]
+            },
+            {
+              "!": [
+                {
+                  "coll.nil": [
+                    {
+                      "var": "m"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "var": "empty"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

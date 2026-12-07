@@ -1,0 +1,127 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "__wlang_func_isNilSlice": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "coll.nil": [
+                    {
+                      "var": "xs"
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "xs",
+                "array\u003cint\u003e"
+              ]
+            ],
+            "returns": [
+              "boolean"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "__wlang_func_isNilMap": {
+          "fn": {
+            "do": [
+              {
+                "return": {
+                  "coll.nil": [
+                    {
+                      "var": "m"
+                    }
+                  ]
+                }
+              }
+            ],
+            "params": [
+              [
+                "m",
+                "map\u003cstring,int\u003e"
+              ]
+            ],
+            "returns": [
+              "boolean"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "call": {
+                "args": [
+                  {
+                    "zero": "array\u003cint\u003e"
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_isNilSlice"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "array": {
+                      "elem": "int",
+                      "items": []
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_isNilSlice"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "zero": "map\u003cstring,int\u003e"
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_isNilMap"
+                }
+              }
+            },
+            {
+              "call": {
+                "args": [
+                  {
+                    "map": {
+                      "entries": [],
+                      "type": [
+                        "string",
+                        "int"
+                      ]
+                    }
+                  }
+                ],
+                "fn": {
+                  "var": "__wlang_func_isNilMap"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -435,6 +435,8 @@ func goScalarName(scalar string) string {
 // "==" 翻译（v1 总是如此）：
 //   - 一侧是 nil、另一侧的静态类型是接口：生成 iface.nil，只有没有动态类型的 nil 接口才等于
 //     nil；装着带类型的 nil（var p *int; any(p)）的接口不等于 nil，与 Go 相同。
+//   - 一侧是 nil、另一侧的静态类型是 slice 或 map：生成 coll.nil，载体是 nil slice、nil map 时为 true
+//     （通用的 "==" 把带元素类型的 nil 数组值当作与 null 不同的值，xs == nil 恒为 false）。
 //   - 两侧都不是 nil、且一侧的静态类型是接口：生成 iface.eq（无类型 nil 只等于无类型 nil）。
 //   - 两侧都不是 nil 且有一侧的静态类型不可比较（slice、map、函数、含它们的结构体）：拒绝。
 //     合法的 Go 不会出现这种比较，只在类型检查有错误时到达这里。
@@ -449,6 +451,10 @@ func (t *translator) equalityV2(n ast.Node, x, y ast.Expr, l, r any) (any, error
 		return map[string]any{"iface.nil": []any{l}}, nil
 	case xNil && yt != nil && gotypes.IsInterface(yt):
 		return map[string]any{"iface.nil": []any{r}}, nil
+	case yNil && isSliceOrMap(xt):
+		return map[string]any{"coll.nil": []any{l}}, nil
+	case xNil && isSliceOrMap(yt):
+		return map[string]any{"coll.nil": []any{r}}, nil
 	case xNil || yNil:
 		return nil, nil
 	}
@@ -462,6 +468,18 @@ func (t *translator) equalityV2(n ast.Node, x, y ast.Expr, l, r any) (any, error
 		}
 	}
 	return nil, nil
+}
+
+// isSliceOrMap reports whether typ is a slice or map type (named ones included).
+func isSliceOrMap(typ gotypes.Type) bool {
+	if typ == nil {
+		return false
+	}
+	switch gotypes.Unalias(typ).Underlying().(type) {
+	case *gotypes.Slice, *gotypes.Map:
+		return true
+	}
+	return false
 }
 
 // isNilExpr reports whether e is the predeclared nil.

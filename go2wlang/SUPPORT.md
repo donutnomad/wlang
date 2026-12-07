@@ -521,6 +521,7 @@ runtime 按「两侧类型名相同、底层可运算」做算术与比较（`re
 | `builtin.ch.len` | supported | supported | 内建 ch.len |
 | `builtin.ch.recv` | supported | supported | 内建 ch.recv |
 | `builtin.ch.send` | supported | supported | 内建 ch.send |
+| `builtin.coll.nil` | supported | supported | 内建 coll.nil：静态类型为 slice、map 的值与 nil 比较，载体为 nil 即 true（v2 翻译产生） |
 | `builtin.complex` | supported | supported | 内建 complex |
 | `builtin.contains` | supported | supported | 内建 contains |
 | `builtin.copy` | supported | supported | 内建 copy |
@@ -561,6 +562,7 @@ runtime 按「两侧类型名相同、底层可运算」做算术与比较（`re
 | --- | --- | --- | --- |
 | `semantics.array-copy` | differs | differs | 定长数组的值语义：赋值与传参复制。V1 数组与 slice 同为 array<T>，赋值后共享元素；V2 同样（另见 syntax.array.interface-boxing：定长数组装进接口在 V2 被拒绝） |
 | `semantics.block-scope` | differs | supported | 裸块 { ... } 的块作用域：块内 := 遮蔽外层变量。V1 把裸块展平，块内 := 写到外层变量 |
+| `semantics.collection-nil` | differs | supported | slice、map 与 nil：xs == nil 载体为 nil 时为 true，nil 在赋值、变量声明、return、实参与复合字面量处取得 slice、map 类型（能 append、range）。V1 的 xs == nil 恒为 false，nil 译成类型为 null 的值（赋给变量后 append 报 E_TYPE）；Tenuto 的 v1 生成器改写成 workflow.IsNil 与类型化零值 |
 | `semantics.int-type` | differs | supported | 独立的 int、uint 类型：Go int 与 int64、uint 与 uint64 是不同类型（GD-1）。V1 把 int、uint 表示为 int64、uint64，any 中两者相等、互相断言成立；V2 的 int、uint 是独立类型（位宽固定 64，amd64 与 arm64） |
 | `semantics.interface-boxing` | differs | supported | 接口装箱：any 携带动态类型名，经 []any、map[string]any 传递后仍能断言回原类型（GD-4）。V1 容器里只保留值，断言回原类型不成立 |
 | `semantics.named-type-identity` | differs | supported | 具名类型身份：any(Status("a")) == "a" 为 false，x.(string) 不成立（GD-2、GD-3）。V1 按底层类型表示，any 中两者相等；V2 的具名基础类型与具名 slice、map 的值带具名类型名 |

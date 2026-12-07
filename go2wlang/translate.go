@@ -279,6 +279,8 @@ type translator struct {
 	helperOrder []*helperFunc
 	// temps numbers the hidden variables the translation introduces.
 	temps int
+	// nilTypes 是包里 nil 标识符被赋予的类型（wflang/v2，见 nilTargets）。
+	nilTypes map[*ast.Ident]gotypes.Type
 	// targets is the stack of statements break/continue can address inside
 	// the function being translated; pendingLabel is the label of the
 	// labelled statement about to be translated.
@@ -1632,6 +1634,9 @@ func (t *translator) expr(e ast.Expr) (any, error) {
 	case *ast.Ident:
 		switch x.Name {
 		case "nil":
+			if typed, ok := t.typedNil(x); ok {
+				return typed, nil
+			}
 			return lit("null", nil), nil
 		case "true", "false":
 			return lit("boolean", x.Name), nil

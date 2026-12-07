@@ -1,0 +1,144 @@
+{
+  "lang": "wflang/v1",
+  "program": [
+    {
+      "let": {
+        "h": {
+          "struct": [
+            "differential.NilHolder",
+            {}
+          ]
+        }
+      }
+    },
+    {
+      "let": {
+        "g": {
+          "struct": [
+            "differential.NilHolder",
+            {
+              "Attrs": {
+                "map": {
+                  "entries": [],
+                  "type": [
+                    "string",
+                    "int64"
+                  ]
+                }
+              },
+              "Items": {
+                "array": {
+                  "elem": "int64",
+                  "items": [
+                    {
+                      "literal": {
+                        "type": "int64",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "==": [
+                {
+                  "var": "h.Items"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "h.Attrs"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "g.Items"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "g.Attrs"
+                },
+                {
+                  "literal": {
+                    "type": "null",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "types": {
+    "[]int64": {
+      "elem": "int64",
+      "fingerprint": "0b20449e485e0423b4878e3ac0a4b6c03ec45999294a2724f683dd199b280f9a",
+      "id": "[]int64",
+      "kind": "slice",
+      "language_name": "array\u003cint64\u003e"
+    },
+    "github.com/donutnomad/wlang/go2wlang/testdata/differential.NilHolder": {
+      "fields": [
+        {
+          "go_name": "Items",
+          "json_name": "Items",
+          "type_id": "[]int64"
+        },
+        {
+          "go_name": "Attrs",
+          "json_name": "Attrs",
+          "type_id": "map[string]int64"
+        }
+      ],
+      "fingerprint": "cee041523557687c9c6795710b52300f98666561496eed0059e6df74555f4bc7",
+      "id": "github.com/donutnomad/wlang/go2wlang/testdata/differential.NilHolder",
+      "kind": "record",
+      "language_name": "differential.NilHolder"
+    },
+    "map[string]int64": {
+      "elem": "int64",
+      "fingerprint": "e1e336f42b47129f3af093e0bb2604c195825f7b3f104b498c3187be3b0a1941",
+      "id": "map[string]int64",
+      "key": "string",
+      "kind": "map",
+      "language_name": "map\u003cstring,int64\u003e"
+    }
+  }
+}

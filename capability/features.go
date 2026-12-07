@@ -169,6 +169,7 @@ var table = []Feature{
 	{ID: "semantics.interface-boxing", Layer: LayerSemantics, Summary: "接口装箱：any 携带动态类型名，经 []any、map[string]any 传递后仍能断言回原类型（GD-4）。V1 容器里只保留值，断言回原类型不成立", V1: Differs, V2: Supported},
 	{ID: "semantics.pointer-cell", Layer: LayerSemantics, Summary: "非 struct 指针的指针单元：*int、*Status、*[]T 按地址比较（GD-5、GD-6）。V1 按指向的内容比较", V1: Differs, V2: Supported},
 	{ID: "semantics.block-scope", Layer: LayerSemantics, Summary: "裸块 { ... } 的块作用域：块内 := 遮蔽外层变量。V1 把裸块展平，块内 := 写到外层变量", V1: Differs, V2: Supported},
+	{ID: "semantics.collection-nil", Layer: LayerSemantics, Summary: "slice、map 与 nil：xs == nil 载体为 nil 时为 true，nil 在赋值、变量声明、return、实参与复合字面量处取得 slice、map 类型（能 append、range）。V1 的 xs == nil 恒为 false，nil 译成类型为 null 的值（赋给变量后 append 报 E_TYPE）；Tenuto 的 v1 生成器改写成 workflow.IsNil 与类型化零值", V1: Differs, V2: Supported},
 	{ID: "semantics.array-copy", Layer: LayerSemantics, Summary: "定长数组的值语义：赋值与传参复制。V1 数组与 slice 同为 array<T>，赋值后共享元素；V2 同样（另见 syntax.array.interface-boxing：定长数组装进接口在 V2 被拒绝）", V1: Differs, V2: Differs},
 
 	// ---- P2e 审查追加 ----
@@ -183,5 +184,6 @@ var table = []Feature{
 	// ---- P2b 复审追加 ----
 	{ID: "builtin.iface.eq", Layer: LayerBuiltin, Summary: "内建 iface.eq：至少一侧静态类型为接口的比较，带类型的 nil 与无类型的 nil 不等（v2 翻译产生）", V1: Supported, V2: Supported},
 	// ---- P2d 追加 ----
+	{ID: "builtin.coll.nil", Layer: LayerBuiltin, Summary: "内建 coll.nil：静态类型为 slice、map 的值与 nil 比较，载体为 nil 即 true（v2 翻译产生）", V1: Supported, V2: Supported},
 	{ID: "builtin.type.retag", Layer: LayerBuiltin, Summary: "内建 type.retag：换类型名不换载体，具名类型的转换、常量与隐式赋值（v2 翻译产生；v1 下不存在，同名调用按宿主调用处理）", V1: Rejected, V2: Supported},
 }

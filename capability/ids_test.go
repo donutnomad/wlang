@@ -173,6 +173,8 @@ var frozenIDs = []struct {
 	{"builtin.iface.eq", LayerBuiltin},
 	{"builtin.type.retag", LayerBuiltin},
 	{"syntax.array.interface-boxing", LayerSyntax},
+	{"semantics.collection-nil", LayerSemantics},
+	{"builtin.coll.nil", LayerBuiltin},
 }
 
 func TestFeatureIDsAreAppendOnly(t *testing.T) {

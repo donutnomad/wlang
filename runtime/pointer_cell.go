@@ -397,3 +397,30 @@ func (e *Executor) registryZero(typeName, path string) (types.Value, error) {
 	}
 	return e.registry.ZeroValue(typeName, path)
 }
+
+// collNil 是 {"coll.nil": [x]}：静态类型为 slice 或 map 的 x 与 nil 比较（wflang/v2 的翻译产生）。
+// 载体是 nil slice、nil map（var xs []T、JSON 缺省或 null 的字段、nil 的类型化零值）时为 true；
+// []T{}、make([]T, 0) 与空 map 不是 nil。静态类型保证 x 是 slice 或 map，没有动态类型的 null 同样为 true。
+func collNil(e *Executor, c *ast.Call) (types.Value, error) {
+	if len(c.Args) != 1 {
+		return types.Value{}, werr.Newf(werr.CodeASTShape,
+			"coll.nil expects (value), got %d args", len(c.Args)).WithPath(c.Path())
+	}
+	v, err := e.Eval(c.Args[0])
+	if err != nil {
+		return types.Value{}, err
+	}
+	return types.NewValue(types.TBoolean, nilCarrier(v.Go())), nil
+}
+
+// nilCarrier 报告载体是否为 nil slice 或 nil map（或没有载体）。
+func nilCarrier(carrier any) bool {
+	if carrier == nil {
+		return true
+	}
+	switch value := reflect.ValueOf(carrier); value.Kind() {
+	case reflect.Slice, reflect.Map:
+		return value.IsNil()
+	}
+	return false
+}

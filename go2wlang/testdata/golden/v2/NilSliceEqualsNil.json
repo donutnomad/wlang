@@ -1,0 +1,83 @@
+{
+  "lang": "wflang/v2",
+  "program": [
+    {
+      "let": {
+        "xs": {
+          "zero": "array\u003cint\u003e"
+        }
+      }
+    },
+    {
+      "let": {
+        "empty": {
+          "array": {
+            "elem": "int",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "let": {
+        "made": {
+          "arr.make": [
+            {
+              "literal": {
+                "type": "string",
+                "value": "int"
+              }
+            },
+            {
+              "literal": {
+                "type": "int",
+                "value": "0"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "return": {
+        "array": {
+          "elem": "boolean",
+          "items": [
+            {
+              "coll.nil": [
+                {
+                  "var": "xs"
+                }
+              ]
+            },
+            {
+              "!": [
+                {
+                  "coll.nil": [
+                    {
+                      "var": "xs"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "var": "empty"
+                }
+              ]
+            },
+            {
+              "coll.nil": [
+                {
+                  "var": "made"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

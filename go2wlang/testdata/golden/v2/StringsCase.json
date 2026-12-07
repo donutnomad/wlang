@@ -357,10 +357,7 @@
                   "pkg": "strings"
                 },
                 {
-                  "literal": {
-                    "type": "null",
-                    "value": null
-                  }
+                  "zero": "array\u003cstring\u003e"
                 },
                 {
                   "literal": {
