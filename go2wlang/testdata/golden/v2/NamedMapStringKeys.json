@@ -155,10 +155,10 @@
       "language_name": "differential.Status",
       "underlying": "string"
     },
-    "map[string]int": {
+    "map[github.com/donutnomad/wlang/go2wlang/testdata/differential.Status]int": {
       "elem": "int",
-      "fingerprint": "1cf2576b482d2873271283e6e67385bbebe6ed3eb55f7c5fbdf356929cbed9f9",
-      "id": "map[string]int",
+      "fingerprint": "6b1142cf71e6558ec2a806ddf774d36685876e3daeb3f3be5f540011e2258bed",
+      "id": "map[github.com/donutnomad/wlang/go2wlang/testdata/differential.Status]int",
       "key": "github.com/donutnomad/wlang/go2wlang/testdata/differential.Status",
       "kind": "map",
       "language_name": "map\u003cdifferential.Status,int\u003e"

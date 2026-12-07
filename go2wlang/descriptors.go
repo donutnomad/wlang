@@ -553,7 +553,12 @@ func (e *descriptorExtractor) addType(typ gotypes.Type, pos token.Pos, path stri
 		if err != nil {
 			return "", err
 		}
+		// v1 的 ID 冻结为 map[string]E：map[string]int 与 map[Status]int 共用一个 ID（已部署 Program 的指纹含它）。
+		// v2 把键写进 ID，两者各有描述符。
 		id := "map[string]" + elemID
+		if e.translator.level == capability.V2 {
+			id = "map[" + keyID + "]" + elemID
+		}
 		return e.addComposite(wltypes.TypeKindMap, id, e.translator.languageTypeName(current), keyID, elemID, 0), nil
 	case *gotypes.Chan:
 		return "", e.unsupportedAt("type.boundary.chan", pos, path, typ, "channels cannot cross workflow boundaries")

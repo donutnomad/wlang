@@ -187,3 +187,46 @@ func writeDescriptorFile(t *testing.T, filename, content string) {
 		t.Fatalf("write %s: %v", filename, err)
 	}
 }
+
+// map[string]int 与 map[Status]int 的描述符 ID：v1 冻结为 map[string]E（两者同 ID，已部署 Program 的
+// 指纹含它）；v2 把键写进 ID，各有描述符。
+func TestMapDescriptorIDIncludesKeyAtV2(t *testing.T) {
+	src := []byte(`package flows
+type Status string
+type Input struct {
+	Plain map[string]int
+	Named map[Status]int
+}
+func Workflow(ctx any, in Input) error { return nil }`)
+	for _, tc := range []struct {
+		lang     string
+		wantIDs  []string
+		wantSame bool
+	}{
+		{"", []string{"map[string]int64"}, true},
+		{"wflang/v1", []string{"map[string]int64"}, true},
+		{"wflang/v2", []string{"map[string]int", "map[flows.Status]int"}, false},
+	} {
+		result, err := go2wlang.TranslateFileDetailed(src, go2wlang.Options{FuncName: "Workflow", Lang: tc.lang})
+		if err != nil {
+			t.Fatalf("%q: %v", tc.lang, err)
+		}
+		fields := map[string]string{}
+		for _, field := range result.Types["flows.Input"].Fields {
+			fields[field.GoName] = field.TypeID
+		}
+		if (fields["Plain"] == fields["Named"]) != tc.wantSame {
+			t.Fatalf("%q: Plain=%q Named=%q", tc.lang, fields["Plain"], fields["Named"])
+		}
+		for _, id := range tc.wantIDs {
+			if _, ok := result.Types[id]; !ok {
+				t.Fatalf("%q: missing descriptor %q in %v", tc.lang, id, fields)
+			}
+		}
+		if !tc.wantSame {
+			if named := result.Types[fields["Named"]]; named.Key != "flows.Status" || named.Elem != "int" {
+				t.Fatalf("%q: named map descriptor %#v", tc.lang, named)
+			}
+		}
+	}
+}
