@@ -55,6 +55,17 @@ func (t *translator) nilTargets() map[*ast.Ident]gotypes.Type {
 // nilContextType 返回 nil 在所处位置被赋予的类型：赋值与变量声明的左侧、return 对应的结果、实参对应的形参、
 // 复合字面量的元素、字段或 map 值。其他位置返回 nil。stack 是 x 的祖先，最内层在末尾。
 func (t *translator) nilContextType(x ast.Expr, stack []ast.Node) gotypes.Type {
+	// 括号不改变 nil 的上下文：(nil) 与 nil 取同一个目标类型。
+	for len(stack) > 0 {
+		paren, ok := stack[len(stack)-1].(*ast.ParenExpr)
+		if !ok {
+			break
+		}
+		x, stack = paren, stack[:len(stack)-1]
+	}
+	if len(stack) == 0 {
+		return nil
+	}
 	switch p := stack[len(stack)-1].(type) {
 	case *ast.AssignStmt:
 		if len(p.Lhs) == len(p.Rhs) {
@@ -106,7 +117,12 @@ func (t *translator) nilContextType(x ast.Expr, stack []ast.Node) gotypes.Type {
 			}
 		}
 	case *ast.CompositeLit:
-		return nilCompositeElem(t.info.TypeOf(p), "")
+		// 按位置的 struct 字面量按 x 在元素列表里的下标取字段。
+		for i, elt := range p.Elts {
+			if elt == x {
+				return nilCompositeElem(t.info.TypeOf(p), "", i)
+			}
+		}
 	case *ast.KeyValueExpr:
 		if p.Value != x || len(stack) < 2 {
 			return nil
@@ -119,7 +135,7 @@ func (t *translator) nilContextType(x ast.Expr, stack []ast.Node) gotypes.Type {
 		if key, ok := p.Key.(*ast.Ident); ok {
 			field = key.Name
 		}
-		return nilCompositeElem(t.info.TypeOf(lit), field)
+		return nilCompositeElem(t.info.TypeOf(lit), field, -1)
 	}
 	return nil
 }
@@ -145,8 +161,8 @@ func (t *translator) enclosingResults(stack []ast.Node) *gotypes.Tuple {
 	return nil
 }
 
-// nilCompositeElem 返回复合字面量类型 typ 里元素的类型：slice、数组与 map 是元素类型，struct 是名为 field 的字段类型。
-func nilCompositeElem(typ gotypes.Type, field string) gotypes.Type {
+// nilCompositeElem 返回复合字面量类型 typ 里元素的类型：slice、数组与 map 是元素类型，struct 是名为 field 的字段类型（field 为空时按位置 index）。
+func nilCompositeElem(typ gotypes.Type, field string, index int) gotypes.Type {
 	if typ == nil {
 		return nil
 	}
@@ -158,13 +174,16 @@ func nilCompositeElem(typ gotypes.Type, field string) gotypes.Type {
 	case *gotypes.Map:
 		return current.Elem()
 	case *gotypes.Struct:
+		if field == "" && index >= 0 && index < current.NumFields() {
+			return current.Field(index).Type()
+		}
 		for i := 0; i < current.NumFields(); i++ {
-			if current.Field(i).Name() == field {
+			if field != "" && current.Field(i).Name() == field {
 				return current.Field(i).Type()
 			}
 		}
 	case *gotypes.Pointer:
-		return nilCompositeElem(current.Elem(), field)
+		return nilCompositeElem(current.Elem(), field, index)
 	}
 	return nil
 }

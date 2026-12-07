@@ -128,6 +128,8 @@ var v1KnownCases = []v1KnownCase{
 	{fn: differential.NilArguments, feature: "semantics.collection-nil", v1: `[true,false,true,false]`, row: "类型化 nil（Go 一致）"},
 	{fn: differential.NilInCompositeLiterals, feature: "semantics.collection-nil", v1: `failure`, row: "类型化 nil"},
 	{fn: differential.NilAssignedInClosure, feature: "semantics.collection-nil", v1: `failure`, row: "类型化 nil"},
+	{fn: differential.NilInPositionalStruct, feature: "semantics.collection-nil", v1: `failure`, row: "类型化 nil"},
+	{fn: differential.NilInParentheses, feature: "semantics.collection-nil", v1: `failure`, row: "类型化 nil"},
 	{fn: differential.NilAnyKeepsTypedNil, feature: "semantics.collection-nil", v1: `[false,true,false]`, row: "xs == nil"},
 	// P2d：具名类型身份（v2named.go）。v1 值是 P2d 之前的 main 上实测的冻结结果。
 	{fn: differential.NamedStringLiteralVsUntyped, feature: "semantics.named-type-identity", v1: `[true,true,true,true]`, row: "P2d（Go 一致）"},

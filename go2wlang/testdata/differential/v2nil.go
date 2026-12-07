@@ -97,3 +97,18 @@ func NilAnyKeepsTypedNil() []bool {
 	var b any
 	return []bool{a == nil, b == nil, xs == nil}
 }
+
+func NilInPositionalStruct() []any {
+	h := NilHolder{nil, nil}
+	items := h.Items
+	items = append(items, 1)
+	return []any{len(items), h.Items == nil, h.Attrs == nil, items == nil}
+}
+
+func NilInParentheses() []any {
+	var xs []int
+	xs = (nil)
+	xs = append(xs, 4)
+	var m map[string]int = (nil)
+	return []any{len(xs), xs == nil, len(m), m == nil}
+}
